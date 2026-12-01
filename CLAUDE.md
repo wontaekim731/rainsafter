@@ -7,3 +7,4 @@
 - introP.html: 제휴·파트너용 소개 (introB에서 무료 베타·앱 링크를 모두 뺀 것, noindex). introB를 크게 고치면 같이 맞춤
 - lite.html 버전을 올릴 때 verTag 옆 `<span id="verNote" hidden>`에 바뀐 점 한 줄을 같이 고침 (선생님 화면 새 버전 띠에 그대로 보임)
 - 문제 은행: https://wontaekim731.github.io/rainsafter/bank.html (lite.html 안 '문제 은행' 모듈, 빌드가 cbeta와 함께 bank.html도 만듦 · 로컬 확인은 lite.html?bank). 저장은 기기 안 IndexedDB 'qlbank'
+- ppt.html: 수업 PPT 가리개 (pptx를 넣으면 슬라이드마다 문제 첫 줄 아래 가림 상자 + 누르면/→키로 사라지는 애니메이션, 브라우저 안에서만 처리, lib/jszip-3.10.1.min.js 사용, noindex)

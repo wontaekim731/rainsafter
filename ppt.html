@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>QLEAR 수업 PPT 가리개</title>
+<style>
+:root{--bg:#f2f3f6;--paper:#fff;--ink:#17202e;--muted:#5b6477;--line:#dce0e8;--acc:#c43a55;--ok:#1d8656;--warn:#b7791f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 16px 60px}
+header b{font-size:20px;letter-spacing:.02em}header span{color:var(--muted);margin-left:8px}
+h1{font-size:24px;margin:22px 0 6px}
+p.lead{color:var(--muted);margin:0 0 18px}
+.drop{display:block;background:var(--paper);border:2px dashed var(--line);border-radius:16px;padding:34px 16px;text-align:center;cursor:pointer;transition:border-color .15s}
+.drop.on,.drop:hover{border-color:var(--acc)}
+.drop b{display:block;font-size:18px;margin-bottom:4px}.drop small{color:var(--muted)}
+.opts{display:flex;flex-wrap:wrap;gap:10px 22px;margin:16px 2px;align-items:center}
+.opts label{display:flex;gap:6px;align-items:center}
+select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--paper)}
+button{font:inherit;font-weight:600;border-radius:10px;border:1px solid var(--line);background:var(--paper);padding:9px 16px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.how{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:18px}
+.how h2{font-size:15px;margin:0 0 6px}.how ol{margin:0;padding-left:20px}.how li{margin:2px 0}
+.res{margin-top:20px}
+.sum{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.sum b{font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px}
+.card canvas{width:100%;display:block;border-radius:6px;background:#fff;border:1px solid #eef0f4}
+.card div{font-size:13px;margin-top:6px}.card .x{color:var(--warn)}.card .o{color:var(--ok)}
+.err{color:var(--acc);margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<header><b>QLEAR</b><span>수업 PPT 가리개</span></header>
+<h1>문제 첫 줄만 보이게, 나머지는 가려 드려요</h1>
+<p class="lead">한 슬라이드에 문제 하나씩 만든 PPT를 넣으면, 슬라이드마다 문제의 첫 줄 아래를 가림 상자로 덮어요. 수업 때 가림 상자를 누르면(또는 → 키) 나머지 문제가 나타나요. 파일은 이 컴퓨터 밖으로 나가지 않아요.</p>
+
+<label class="drop" id="drop"><input type="file" id="inp" accept=".pptx" hidden><b>PPT 파일 넣기</b><small>여기로 끌어 오거나 눌러서 .pptx 고르기</small></label>
+
+<div class="opts">
+  <label>보이게 둘 줄 <select id="keep"><option value="1">첫 줄</option><option value="2">두 줄</option><option value="3">세 줄</option></select></label>
+  <label>가림 색 <select id="col"><option value="gray">연한 회색 + "눌러서 보기"</option><option value="white">흰색 (아무 글자 없이)</option></select></label>
+</div>
+
+<div class="res" id="res" hidden>
+  <div class="sum"><b id="sumT"></b><button class="pri" id="dl">가린 PPT 받기</button><span id="sumS" style="color:var(--muted)"></span></div>
+  <p style="margin:0 0 10px;color:var(--muted);font-size:14px">가림 위치가 어긋났으면 미리 보기에서 <b>가리기 시작할 곳을 누르세요.</b> 그 슬라이드만 바로 고쳐져요.</p>
+  <div class="grid" id="grid"></div>
+</div>
+<div class="err" id="err" hidden></div>
+
+<div class="how">
+  <h2>수업할 때</h2>
+  <ol>
+    <li>받은 PPT를 열고 슬라이드 쇼(F5)를 시작해요.</li>
+    <li>첫 줄을 보며 예상하게 한 뒤, <b>가림 상자를 누르면</b> 나머지가 나타나요. <b>→ 키나 스페이스</b>를 눌러도 돼요.</li>
+    <li>펜(Ctrl+P)을 켠 채로는 누르면 필기가 되니, 펜을 켜 둔 채 열 때는 → 키를 쓰세요. 필기는 그대로 남아요.</li>
+    <li>가림 상자 위치가 어긋난 슬라이드는 PPT에서 상자를 끌어 고치면 돼요. 다시 넣어 돌려도 예전 가림 상자는 지우고 새로 만들어요.</li>
+  </ol>
+</div>
+</main>
+<script src="lib/jszip-3.10.1.min.js"></script>
+<script>
+(()=>{
+const NS_P='http://schemas.openxmlformats.org/presentationml/2006/main',NS_A='http://schemas.openxmlformats.org/drawingml/2006/main',NS_R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',NS_REL='http://schemas.openxmlformats.org/package/2006/relationships';
+const TAG='QLEAR 가림';
+const $=id=>document.getElementById(id);
+let OUT=null,OUTNAME='';
+const drop=$('drop'),inp=$('inp');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('on')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('on'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('on');const f=e.dataTransfer.files[0];if(f)run(f)});
+inp.addEventListener('change',()=>{const f=inp.files[0];if(f)run(f);inp.value=''});
+$('dl').onclick=()=>{if(!OUT)return;const a=document.createElement('a');a.href=URL.createObjectURL(OUT);a.download=OUTNAME;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+let LAST=null,OV={};$('keep').onchange=()=>{OV={};if(LAST)run(LAST)};$('col').onchange=()=>{if(LAST)run(LAST)};
+
+const parse=s=>new DOMParser().parseFromString(s,'application/xml');
+const ser=d=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'+new XMLSerializer().serializeToString(d).replace(/^<\?xml[^>]*\?>\s*/,'');
+const kids=(el,ns,name)=>[...el.children].filter(c=>c.namespaceURI===ns&&c.localName===name);
+const kid=(el,ns,name)=>kids(el,ns,name)[0]||null;
+const desc=(el,ns,name)=>el.getElementsByTagNameNS(ns,name);
+const resolve=(base,t)=>{const p=base.split('/');p.pop();for(const s of t.split('/')){if(s==='..')p.pop();else if(s!=='.')p.push(s)}return p.join('/')};
+
+async function run(file){
+  if(file!==LAST)OV={};LAST=file;$('err').hidden=true;$('res').hidden=true;OUT=null;
+  try{
+    const zip=await JSZip.loadAsync(file);
+    const pres=parse(await zip.file('ppt/presentation.xml').async('string'));
+    const prel=parse(await zip.file('ppt/_rels/presentation.xml.rels').async('string'));
+    const rmap={};for(const r of desc(prel,NS_REL,'Relationship'))rmap[r.getAttribute('Id')]=r.getAttribute('Target');
+    const sz=desc(pres,NS_P,'sldSz')[0],SW=+sz.getAttribute('cx'),SH=+sz.getAttribute('cy');
+    const ids=[...desc(pres,NS_P,'sldId')].map(e=>e.getAttributeNS(NS_R,'id'));
+    const grid=$('grid');grid.innerHTML='';let ok=0,skip=0;
+    const keep=+$('keep').value,col=$('col').value;
+    for(let i=0;i<ids.length;i++){
+      const path=resolve('ppt/presentation.xml',rmap[ids[i]]);
+      const r=await doSlide(zip,path,{keep,col,SW,SH,ov:OV[i+1]});
+      if(r.ok)ok++;else skip++;
+      card(grid,i+1,r,SW,SH);
+    }
+    OUT=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',compression:'DEFLATE'});
+    OUTNAME=file.name.replace(/\.pptx$/i,'')+'_가림.pptx';
+    $('sumT').textContent=`슬라이드 ${ids.length}장 중 ${ok}장 가림`;
+    $('sumS').textContent=skip?`${skip}장은 그대로 두었어요(아래 노란 글씨)`:'';
+    $('res').hidden=false;
+  }catch(e){console.error(e);$('err').textContent='이 파일을 읽지 못했어요. PowerPoint에서 .pptx로 저장한 파일인지 확인해 주세요. ('+(e&&e.message||e)+')';$('err').hidden=false}
+}
+
+/* 한 슬라이드: 예전 가림 지우기 → 문제(가장 큰 그림, 없으면 가장 긴 글상자) 찾기 → 첫 줄 아래 위치 → 가림 상자 + 애니메이션 */
+async function doSlide(zip,path,o){
+  const doc=parse(await zip.file(path).async('string'));
+  const relPath=path.replace(/slides\/(slide\d+\.xml)$/,'slides/_rels/$1.rels');
+  const rels={};if(zip.file(relPath)){const rd=parse(await zip.file(relPath).async('string'));for(const r of desc(rd,NS_REL,'Relationship'))rels[r.getAttribute('Id')]={t:r.getAttribute('Target'),m:r.getAttribute('TargetMode')}}
+  const tree=desc(doc,NS_P,'spTree')[0];if(!tree)return {ok:false,why:'빈 슬라이드'};
+  const oldIds=removeOld(doc,tree);
+  const res={ok:false,why:'',img:null,box:null,cover:null};
+  // 후보
+  let best=null;
+  for(const el of tree.children){
+    if(el.namespaceURI!==NS_P)continue;
+    const xf=xfrmOf(el);if(!xf)continue;const area=xf.cx*xf.cy;
+    if(el.localName==='pic'){const b=desc(el,NS_A,'blip')[0];if(!b)continue;const rid=b.getAttributeNS(NS_R,'embed');if(!rid||!rels[rid]||rels[rid].m==='External')continue;
+      const c={kind:'pic',el,xf,area,media:resolve(path,rels[rid].t),src:srcRect(el)};if(!best||best.kind!=='pic'||area>best.area)best=c}
+    else if(el.localName==='sp'&&(!best||best.kind!=='pic')){const tx=kid(el,NS_P,'txBody');if(!tx)continue;const t=[...desc(tx,NS_A,'t')].map(x=>x.textContent).join('').trim();if(t.length<8)continue;
+      const c={kind:'sp',el,xf,area,len:t.length,tx};if(!best||t.length>best.len)best=c}
+  }
+  // 문제 그림이 있어도 슬라이드의 작은 장식 그림(로고 등)일 수 있다 → 슬라이드 넓이의 4% 안 되면 글상자 쪽을 본다
+  if(!best){fin();return Object.assign(res,{why:'문제 그림이나 글을 못 찾음'})}
+  res.box=best.xf;
+  let cut=null;
+  if(best.kind==='pic'){
+    const f=zip.file(best.media);
+    if(!f||!/\.(png|jpe?g|gif|bmp|webp)$/i.test(best.media)){fin();return Object.assign(res,{why:'그림 형식을 못 읽음('+best.media.split('.').pop()+')'})}
+    const blob=new Blob([await f.async('uint8array')],{type:/\.png$/i.test(best.media)?'image/png':/\.gif$/i.test(best.media)?'image/gif':/\.bmp$/i.test(best.media)?'image/bmp':/\.webp$/i.test(best.media)?'image/webp':'image/jpeg'});
+    const bmp=await createImageBitmap(blob);
+    const L=lines(bmp,best.src);res.img={bmp,src:best.src};res.lines=L;
+    // 맨 위가 '01 로그의 정의' 같은 번호 줄(폭이 절반이 안 되는 짧은 줄)이면 세지 않는다
+    const h0=L.length>o.keep+1&&L[0].r-L[0].l<0.45&&L[1].r-L[1].l>L[0].r-L[0].l?1:0;res.hdr=h0;
+    if(L.length<=o.keep+h0){fin();return Object.assign(res,{why:L.length?`줄이 ${L.length}개뿐이라 가릴 게 없음`:'글줄을 못 찾음'})}
+    const y=(L[o.keep-1+h0].b+L[o.keep+h0].t)/2;   // 0~1 (그림 높이 기준)
+    cut={y:best.xf.y+Math.round(y*best.xf.cy),bot:best.xf.y+best.xf.cy};
+  }else{
+    // 글상자: 첫 문단 글자 크기로 줄 높이를 어림한다
+    const bp=kid(best.tx,NS_A,'bodyPr');const tIns=bp&&bp.hasAttribute('tIns')?+bp.getAttribute('tIns'):45720;
+    let szv=0;for(const r of desc(best.tx,NS_A,'rPr')){if(r.hasAttribute('sz')){szv=+r.getAttribute('sz');break}}if(!szv)szv=1800;
+    let scale=1;const na=bp&&kid(bp,NS_A,'normAutofit');if(na&&na.hasAttribute('fontScale'))scale=+na.getAttribute('fontScale')/100000;
+    const lh=Math.round(szv/100*scale*1.2*12700);
+    const y=best.xf.y+tIns+lh*o.keep+Math.round(lh*0.15);
+    if(y>=best.xf.y+best.xf.cy-lh*0.5){fin();return Object.assign(res,{why:'글이 한 줄뿐인 것 같음'})}
+    cut={y,bot:best.xf.y+best.xf.cy};res.est=1;
+  }
+  if(o.ov!=null&&o.ov>best.xf.y&&o.ov<best.xf.y+best.xf.cy){cut={y:Math.round(o.ov),bot:best.xf.y+best.xf.cy};res.man=1}   /* 미리 보기에서 직접 누른 위치 */
+  // 가림 상자: 문제 폭 전체, 첫 줄 아래부터 문제 끝까지(조금 여유)
+  const pad=Math.round(o.SW*0.004);
+  const cv={x:Math.max(0,best.xf.x-pad),y:cut.y,cx:Math.min(o.SW,best.xf.x+best.xf.cx+pad)-Math.max(0,best.xf.x-pad),cy:Math.min(o.SH,cut.bot+pad)-cut.y};
+  const nid=maxId(doc)+1;
+  const sp=coverEl(doc,nid,cv,o.col);
+  best.el.after(sp);
+  addAnim(doc,nid,oldIds);
+  res.ok=true;res.cover=cv;
+  fin();return res;
+  function fin(){zip.file(path,ser(doc))}
+}
+
+function xfrmOf(el){const x=desc(el,NS_A,'xfrm')[0];if(!x)return null;const off=kid(x,NS_A,'off'),ext=kid(x,NS_A,'ext');if(!off||!ext)return null;return {x:+off.getAttribute('x'),y:+off.getAttribute('y'),cx:+ext.getAttribute('cx'),cy:+ext.getAttribute('cy')}}
+function srcRect(el){const s=desc(el,NS_A,'srcRect')[0];const g=k=>s&&s.hasAttribute(k)?+s.getAttribute(k)/100000:0;return {l:g('l'),t:g('t'),r:g('r'),b:g('b')}}
+function maxId(doc){let m=1;for(const c of desc(doc,NS_P,'cNvPr'))m=Math.max(m,+c.getAttribute('id')||0);return m}
+
+/* 그림에서 글줄 찾기: 가로로 잉크가 있는 줄을 모으고, 가까운 띠(분수·지수 위아래)는 한 줄로 합친다. 반환 t,b는 보이는(잘린) 그림 높이 기준 0~1 */
+function lines(bmp,src){
+  const sx=bmp.width*src.l,sy=bmp.height*src.t,sw=bmp.width*(1-src.l-src.r),sh=bmp.height*(1-src.t-src.b);
+  const W=Math.min(900,Math.round(sw)),H=Math.max(1,Math.round(sh*W/sw));
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(bmp,sx,sy,sw,sh,0,0,W,H);
+  const d=g.getImageData(0,0,W,H).data,row=new Float32Array(H);
+  const x0=Math.round(W*0.01),x1=Math.round(W*0.99);
+  for(let y=0;y<H;y++){let n=0;for(let x=x0;x<x1;x++){const k=(y*W+x)*4;const a=d[k+3];if(a<40)continue;if(d[k]*0.3+d[k+1]*0.59+d[k+2]*0.11<150)n++}row[y]=n}
+  const th=Math.max(1,(x1-x0)*0.003);let B=[],s=-1;
+  for(let y=0;y<=H;y++){const on=y<H&&row[y]>=th;if(on&&s<0)s=y;if(!on&&s>=0){B.push({t:s,b:y});s=-1}}
+  B=B.filter(b=>b.b-b.t>=2);
+  if(!B.length)return [];
+  // 위아래 테두리선(그림 전체 폭의 70% 넘게 까만 얇은 줄) 빼기
+  B=B.filter(b=>{if(b.b-b.t>4)return true;let mx=0;for(let y=b.t;y<b.b;y++)mx=Math.max(mx,row[y]);return mx<(x1-x0)*0.7});
+  const hs=B.map(b=>b.b-b.t).sort((a,b)=>a-b),med=hs[Math.floor(hs.length/2)]||8;
+  const L=[];for(const b of B){const p=L[L.length-1];if(p&&b.t-p.b<med*0.45)p.b=b.b;else L.push({t:b.t,b:b.b})}
+  const out=L.filter(l=>l.b-l.t>=Math.max(3,med*0.35));
+  for(const l of out){let xl=W,xr=0;for(let y=l.t;y<l.b;y++)for(let x=x0;x<x1;x++){const k=(y*W+x)*4;if(d[k+3]>=40&&d[k]*0.3+d[k+1]*0.59+d[k+2]*0.11<150){if(x<xl)xl=x;if(x>xr)xr=x}}l.l=xl/W;l.r=xr/W}
+  return out.map(l=>({t:l.t/H,b:l.b/H,l:l.l,r:l.r}));
+}
+
+function coverEl(doc,id,v,col){
+  const gray=col!=='white';
+  const xml=`<p:sp xmlns:p="${NS_P}" xmlns:a="${NS_A}"><p:nvSpPr><p:cNvPr id="${id}" name="${TAG} ${id}" descr="QLEAR 수업 PPT 가리개가 만든 가림 상자"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${v.x}" y="${v.y}"/><a:ext cx="${v.cx}" cy="${v.cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="${gray?'F3F4F6':'FFFFFF'}"/></a:solidFill>${gray?'<a:ln w="9525"><a:solidFill><a:srgbClr val="C9CDD6"/></a:solidFill><a:prstDash val="dash"/></a:ln>':'<a:ln><a:noFill/></a:ln>'}</p:spPr><p:txBody><a:bodyPr wrap="square" anchor="ctr" rtlCol="0"><a:noAutofit/></a:bodyPr><a:lstStyle/><a:p><a:pPr algn="ctr"/>${gray?'<a:r><a:rPr lang="ko-KR" altLang="en-US" sz="1600" dirty="0"><a:solidFill><a:srgbClr val="9AA1AE"/></a:solidFill></a:rPr><a:t>눌러서 보기</a:t></a:r>':'<a:endParaRPr lang="ko-KR" altLang="en-US" dirty="0"/>'}</a:p></p:txBody></p:sp>`;
+  return doc.importNode(parse(xml).documentElement,true);
+}
+
+/* 예전에 만든 가림 상자와 그 애니메이션 지우기 (다시 돌려도 겹치지 않게) */
+function removeOld(doc,tree){
+  const ids=new Set();for(const sp of [...kids(tree,NS_P,'sp')]){const c=desc(sp,NS_P,'cNvPr')[0];if(c&&(c.getAttribute('name')||'').startsWith(TAG)){ids.add(c.getAttribute('id'));sp.remove()}}
+  if(!ids.size)return ids;
+  const tm=desc(doc,NS_P,'timing')[0];if(!tm)return ids;
+  const hit=n=>[...desc(n,NS_P,'spTgt')].some(t=>ids.has(t.getAttribute('spid')));
+  // 클릭 순서(mainSeq) 안의 해당 단계, 누르기(interactiveSeq) 전체, bldP
+  for(const seq of [...desc(tm,NS_P,'seq')]){const ct=kid(seq,NS_P,'cTn');if(!ct)continue;const nt=ct.getAttribute('nodeType');
+    if(nt==='interactiveSeq'){const st=desc(ct,NS_P,'stCondLst')[0];if(st&&hit(st))seq.remove();continue}
+    if(nt==='mainSeq'){const cl=kid(ct,NS_P,'childTnLst');if(cl)for(const par of [...kids(cl,NS_P,'par')])if(hit(par))par.remove()}}
+  for(const b of [...desc(tm,NS_P,'bldP')])if(ids.has(b.getAttribute('spid')))b.remove();
+  // 남은 애니메이션이 없으면 timing 통째로
+  if(!desc(tm,NS_P,'spTgt').length)tm.remove();
+  return ids;
+}
+
+/* 애니메이션: ① 가림 상자를 누르면 사라짐(트리거) ② → 키·스페이스로도 사라짐(클릭 순서 맨 끝) */
+function addAnim(doc,spid){
+  const sld=doc.documentElement;let tm=kid(sld,NS_P,'timing');
+  let cid=1;const nx=()=>++cid;
+  if(tm){for(const c of desc(tm,NS_P,'cTn'))cid=Math.max(cid,+c.getAttribute('id')||0)}
+  const eff=(grp,node)=>{const a=nx(),b=nx(),c=nx(),d=nx(),e=nx();return `<p:par><p:cTn id="${a}" fill="hold"><p:stCondLst><p:cond delay="${node==='mainSeq'?'indefinite':'0'}"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="${b}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="${c}" presetID="10" presetClass="exit" presetSubtype="0" fill="hold" grpId="${grp}" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:animEffect transition="out" filter="fade"><p:cBhvr><p:cTn id="${d}" dur="400"/><p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl></p:cBhvr></p:animEffect><p:set><p:cBhvr><p:cTn id="${e}" dur="1" fill="hold"><p:stCondLst><p:cond delay="399"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="hidden"/></p:to></p:set></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>`};
+  const W=x=>`<w xmlns:p="${NS_P}">${x}</w>`;
+  const frag=x=>[...doc.importNode(parse(W(x)).documentElement,true).children];
+  if(!tm){
+    const r=nx(),m=nx();
+    const x=`<p:timing xmlns:p="${NS_P}"><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="${m}" dur="indefinite" nodeType="mainSeq"><p:childTnLst/></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst><p:bldLst/></p:timing>`;
+    tm=doc.importNode(parse(x).documentElement,true);
+    const ext=kid(sld,NS_P,'extLst');if(ext)sld.insertBefore(tm,ext);else sld.appendChild(tm);
+  }
+  const root=[...desc(tm,NS_P,'cTn')].find(c=>c.getAttribute('nodeType')==='tmRoot');
+  const rootL=kid(root,NS_P,'childTnLst');
+  let main=[...desc(tm,NS_P,'cTn')].find(c=>c.getAttribute('nodeType')==='mainSeq');
+  if(!main){const m=nx();for(const n of frag(`<p:seq concurrent="1" nextAc="seek"><p:cTn id="${m}" dur="indefinite" nodeType="mainSeq"><p:childTnLst/></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>`))rootL.insertBefore(n,rootL.firstChild);main=[...desc(tm,NS_P,'cTn')].find(c=>c.getAttribute('nodeType')==='mainSeq')}
+  let mainL=kid(main,NS_P,'childTnLst');if(!mainL){mainL=doc.createElementNS(NS_P,'p:childTnLst');main.appendChild(mainL)}
+  for(const n of frag(eff(0,'mainSeq')))mainL.appendChild(n);
+  const iq=nx();
+  for(const n of frag(`<p:seq concurrent="1" nextAc="seek"><p:cTn id="${iq}" restart="whenNotActive" fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq"><p:stCondLst><p:cond evt="onClick" delay="0"><p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl></p:cond></p:stCondLst><p:endSync evt="end" delay="0"><p:rtn val="all"/></p:endSync><p:childTnLst>${eff(1,'inter')}</p:childTnLst></p:cTn><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl></p:cond></p:nextCondLst></p:seq>`))rootL.appendChild(n);
+  let bl=kid(tm,NS_P,'bldLst');if(!bl){bl=doc.createElementNS(NS_P,'p:bldLst');tm.appendChild(bl)}
+  for(const n of frag(`<p:bldP spid="${spid}" grpId="0" animBg="1"/><p:bldP spid="${spid}" grpId="1" animBg="1"/>`))bl.appendChild(n);
+}
+
+/* 미리 보기: 슬라이드 비율 그대로, 문제 그림 + 가림 상자 */
+function card(grid,n,r,SW,SH){
+  const el=document.createElement('div');el.className='card';const c=document.createElement('canvas');const W=420,H=Math.round(W*SH/SW);c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);const k=W/SW;
+  if(r.box){const b=r.box;if(r.img){const s=r.img.src,bm=r.img.bmp;g.drawImage(bm,bm.width*s.l,bm.height*s.t,bm.width*(1-s.l-s.r),bm.height*(1-s.t-s.b),b.x*k,b.y*k,b.cx*k,b.cy*k)}else{g.fillStyle='#e9ecf2';g.fillRect(b.x*k,b.y*k,b.cx*k,b.cy*k);g.fillStyle='#8a93a3';g.font='13px sans-serif';g.fillText('글상자',b.x*k+6,b.y*k+16)}}
+  if(r.cover){const v=r.cover;g.fillStyle='rgba(196,58,85,.28)';g.fillRect(v.x*k,v.y*k,v.cx*k,v.cy*k);g.strokeStyle='#c43a55';g.lineWidth=2;g.strokeRect(v.x*k,v.y*k,v.cx*k,v.cy*k)}
+  if(r.box){c.style.cursor='crosshair';c.title='가리기 시작할 곳을 누르세요';c.onclick=e=>{const R=c.getBoundingClientRect();OV[n]=(e.clientY-R.top)/R.height*SH;run(LAST)}}
+  el.appendChild(c);const d=document.createElement('div');d.innerHTML=`<b>${n}</b> · `+(r.ok?`<span class="o">${r.man?'직접 고른 위치부터 가림':r.est?'글상자 · 줄 높이 어림으로 가림':r.hdr?'번호 줄 빼고 첫 줄 아래 가림':'첫 줄 아래 가림'}</span>`:`<span class="x">그대로 둠 · ${r.why}</span>`);el.appendChild(d);grid.appendChild(el);
+}
+})();
+</script>
+</body>
+</html>
