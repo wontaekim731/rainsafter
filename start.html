@@ -176,7 +176,7 @@ function renderStart() {
 }
 const head = (t, s) => h('div', {}, h('h1', {}, t), h('p', { class: 'sub' }, s));
 function foot() { app.append(h('div', { class: 'foot' }, h('button', { type: 'button', class: 'link', style: S.ch.length ? null : 'visibility:hidden', onclick: back }, '‹ 이전'),
-  P && S.view === 'start' && LS.getItem(KEY) ? h('button', { type: 'button', class: 'link dim', onclick: () => { S.view = 'bank'; render(); } }, '문제 찾기로 →') : h('span'))); }
+  P && S.view === 'start' && LS.getItem(KEY) ? h('button', { type: 'button', class: 'link dim', onclick: () => { S.view = 'bank'; render(); } }, '문제 찾기로 →') : h('a', { class: 'link dim', href: 'taxonomy.html', style: 'text-decoration:none' }, '고급 설정 →'))); }
 function pick(v) { S.ch.push(v); render(); }
 function back() { if (S.ch[2] && S.checks.length) { const c = S.checks.pop(); S.queue.unshift(c.it); P.corrections = P.corrections.filter(x => x.text !== c.it.text); return render(); } if (S.ch[2]) { S.queue = []; } S.ch.pop(); render(); }
 /* 확인할 문제: 기준 문제집이 아닌 책에서, 서로 다른 큰 유형으로 3개 */
@@ -260,6 +260,7 @@ function renderBank() {
         S.fix === it.id ? pickerCard(P, it, lb, async t => { P.corrections = P.corrections.filter(c => c.text !== it.text); if (t.from.includes(it.code) === false || t !== bigOf(P, it.code)) P.corrections.push({ text: it.text, to: t.id }); S.fix = null; S.sel = { big: t.id }; S.open[t.id] = true; await save(); render(); }, () => { S.fix = null; render(); }) : null)); }); }
   app.append(h('div', { class: 'split' }, h('div', { class: 'side' }, treeCard(P, items, false)), right));
   app.append(h('div', { class: 'foot' }, h('button', { type: 'button', class: 'link dim', onclick: () => { S.view = 'start'; S.ch = []; S.checks = []; S.queue = []; render(); } }, '기준 문제집 다시 고르기'),
+    h('a', { class: 'link dim', href: 'taxonomy.html', style: 'text-decoration:none' }, '유형 하나하나 손보기 (고급) →'),
     h('button', { type: 'button', class: 'link dim', onclick: () => { if (confirmReset()) { LS.removeItem(KEY); P = null; S.view = 'start'; S.ch = []; render(); } } }, '초안 지우기')));
 }
 const confirmReset = () => true;

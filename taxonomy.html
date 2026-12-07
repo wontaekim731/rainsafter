@@ -176,7 +176,7 @@ function render() {
   app.innerHTML = ''; KEYS = null;
   const steps = S.ch[3] === '둘로 나누기' ? 5 + Math.max(5, S.ex.length + S.queue.length) : S.ch[3] === '다른 유형과 합치기' ? 6 : 5;
   const at = S.ch[3] === '둘로 나누기' ? S.ch.length + S.ex.length : S.ch.length;
-  app.append(h('div', { class: 'top' }, h('b', {}, '우리 학원 유형 체계 손보기'), h('span', {}, (POOL.demo ? h('span', { class: 'mode' }, '예시 문제로 시험 중') : null), ' ', sc.kind === 'done' || sc.kind === 'summary' ? '확인' : (at + 1) + ' / ' + steps)));
+  app.append(h('div', { class: 'top' }, h('b', {}, '우리 학원 유형 체계 손보기 (고급)'), h('span', {}, (POOL.demo ? h('span', { class: 'mode' }, '예시 문제로 시험 중') : null), ' ', sc.kind === 'done' || sc.kind === 'summary' ? '확인' : (at + 1) + ' / ' + steps)));
   app.append(h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(at / steps * 100)) + '%' })));
   app.append(h('div', { class: 'crumbs' }, crumbs().map(c => h('span', {}, c))));
   if (S.ch[2] && !S.saved) app.append(typeCard(sc.kind === 'q' && S.ch.length === 3));
@@ -189,7 +189,7 @@ function render() {
   else if (sc.kind === 'check') renderExample(S.check);
   else if (sc.kind === 'summary') renderSummary();
   else if (sc.kind === 'done') renderDone();
-  app.append(h('div', { class: 'foot' }, h('button', { type: 'button', class: 'link', style: S.ch.length || S.check ? '' : 'visibility:hidden', onclick: back }, '‹ 이전'), h('button', { type: 'button', class: 'link dim', onclick: restart }, '처음부터')));
+  app.append(h('div', { class: 'foot' }, h('button', { type: 'button', class: 'link', style: S.ch.length || S.check ? '' : 'visibility:hidden', onclick: back }, '‹ 이전'), h('span', { style: 'display:flex;gap:16px' }, h('a', { class: 'link dim', href: 'start.html', style: 'text-decoration:none' }, '‹ 처음 시작·문제 찾기로'), h('button', { type: 'button', class: 'link dim', onclick: restart }, '처음부터'))));
 }
 /* 고른 유형 표시: 이름·코드·문제 수 + (어떻게 바꿀지 고를 때) 문제 몇 개 미리보기 */
 function typeCard(full) {
