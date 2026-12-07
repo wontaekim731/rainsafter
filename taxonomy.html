@@ -155,13 +155,14 @@ function optList(opts, onPick) { return h('div', { class: 'opts', role: 'radiogr
 let KEYS = null;
 function pick(v) { if (v === '__type') { S.typing = true; return render(); } S.ch.push(v); S.typing = false; S.saved = false; afterPick(); }
 async function afterPick() { const [, , code, act, d1] = S.ch;
-  if (act === '둘로 나누기' && d1 && S.ch.length === 5 && !S.ex.length && !S.queue.length) { POOL = await poolOf(code); nextBatch(); }
+  if (code && S.ch.length === 3) POOL = await poolOf(code);
+  if (act === '둘로 나누기' && d1 && S.ch.length === 5 && !S.ex.length && !S.queue.length) { if (!POOL.pool.length) POOL = await poolOf(code); nextBatch(); }
   if (act === '우리는 안 써요' && d1 === 'no') { S.ch = S.ch.slice(0, 3); }
   render(); }
 function back() { if (S.check) { S.check = null; return render(); } if (S.typing) { S.typing = false; return render(); }
   if (S.ch[3] === '둘로 나누기' && S.ch.length === 5 && (S.ex.length || S.queue.length)) { if (S.ex.length) { const last = S.ex.pop(); S.queue.unshift({ src: last.src, text: last.text }); } else { S.queue = []; S.ch.pop(); } S.saved = false; return render(); }
-  S.ch.pop(); S.saved = false; render(); }
-function restart() { Object.assign(S, { ch: [], ex: [], queue: [], saved: false, typing: false, check: null }); render(); }
+  S.ch.pop(); if (S.ch.length < 3) { POOL = { pool: [], fresh: [], demo: true }; S.morePrev = false; } S.saved = false; render(); }
+function restart() { POOL = { pool: [], fresh: [], demo: true }; Object.assign(S, { morePrev: false, ch: [], ex: [], queue: [], saved: false, typing: false, check: null }); render(); }
 
 function render() {
   const sc = S.check ? { kind: 'check' } : screen();
@@ -171,6 +172,7 @@ function render() {
   app.append(h('div', { class: 'top' }, h('b', {}, '우리 학원 유형 체계 손보기'), h('span', {}, (POOL.demo ? h('span', { class: 'mode' }, '예시 문제로 시험 중') : null), ' ', sc.kind === 'done' || sc.kind === 'summary' ? '확인' : (at + 1) + ' / ' + steps)));
   app.append(h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(at / steps * 100)) + '%' })));
   app.append(h('div', { class: 'crumbs' }, crumbs().map(c => h('span', {}, c))));
+  if (S.ch[2] && !S.saved) app.append(typeCard(sc.kind === 'q' && S.ch.length === 3));
   if (sc.kind === 'q') { app.append(h('div', {}, h('h1', {}, sc.title), h('p', { class: 'sub' }, sc.sub))); app.append(optList(sc.opts, pick)); KEYS = sc.opts.map(o => () => pick(o.val)); }
   else if (sc.kind === 'input') { const inp = h('input', { class: 'txt', type: 'text', placeholder: '예: 부등식 정수해', 'aria-label': '이름' });
     const ok = () => { const v = inp.value.trim(); if (v) { S.typing = false; S.ch.push(v); afterPick(); } };
@@ -181,6 +183,21 @@ function render() {
   else if (sc.kind === 'summary') renderSummary();
   else if (sc.kind === 'done') renderDone();
   app.append(h('div', { class: 'foot' }, h('button', { type: 'button', class: 'link', style: S.ch.length || S.check ? '' : 'visibility:hidden', onclick: back }, '‹ 이전'), h('button', { type: 'button', class: 'link dim', onclick: restart }, '처음부터')));
+}
+/* 고른 유형 표시: 이름·코드·문제 수 + (어떻게 바꿀지 고를 때) 문제 몇 개 미리보기 */
+function typeCard(full) {
+  const code = S.ch[2], P = loadProfile(scope()), n = POOL.pool.length;
+  const head = h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
+    h('span', { class: 'note', style: 'font-weight:700;color:#2F5BFF' }, '선택한 유형'),
+    h('span', { class: 'chip', style: 'background:#0F172A' }, code), h('b', { style: 'font-size:16px' }, nameOf(P, code)),
+    h('span', { class: 'note' }, E.subjects[E.subjectOf(code)] + ' · ' + (n ? '문제 ' + n + '개' + (POOL.demo ? ' (예시)' : '') : '은행에 문제 없음')));
+  const kids = [head];
+  if (full && n) {
+    const list = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, POOL.pool.slice(0, S.morePrev ? 12 : 3).map(p => h('div', { style: 'display:flex;flex-direction:column;gap:2px;border-top:1px solid #F1F5F9;padding-top:8px' }, h('span', { class: 'note' }, p.src), h('span', { style: 'font-size:14px;line-height:1.6' }, p.text))));
+    kids.push(list);
+    if (n > 3) kids.push(h('button', { type: 'button', class: 'link', style: 'font-size:13px;color:#2F5BFF;align-self:flex-start', onclick: () => { S.morePrev = !S.morePrev; render(); } }, S.morePrev ? '접기' : '이 유형 문제 ' + n + '개 모두 보기'));
+  }
+  return h('div', { class: 'card', style: 'border:2px solid #2F5BFF;background:#F8FAFF;gap:10px;padding:16px 18px' }, kids);
 }
 /* 예시 문제 한 개: 프로그램이 정한 라벨 → 내가 바꿀 라벨 */
 function renderExample(chk) {
