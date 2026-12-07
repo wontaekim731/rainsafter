@@ -62,6 +62,16 @@ input.txt{height:50px;border:2px solid #CBD5E1;border-radius:12px;padding:0 14px
 .picker{gap:10px}.plist{display:flex;flex-direction:column;gap:4px;max-height:320px;overflow:auto;border:1px solid #E2E8F0;border-radius:12px;padding:6px}
 .prow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;font-size:15px}.prow:hover{background:#F5F7FF}.prow.cur{background:#F1F5F9}
 .newtype{display:flex;flex-direction:column;gap:8px;background:#F8FAFC;border-radius:12px;padding:12px}
+.draw{gap:12px;border:2px solid #2F5BFF}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lbl{min-width:84px;font-size:13px;font-weight:700;color:#475569}
+.stp{display:flex;align-items:center;gap:6px}.ck{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}.ck input{width:18px;height:18px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{font:inherit;font-size:13px;border:1px solid #CBD5E1;border-radius:999px;padding:5px 12px;background:#fff;cursor:pointer}.seg button.on{background:#0F172A;border-color:#0F172A;color:#fff;font-weight:700}
+.more{background:#F8FAFC;border-radius:12px;padding:10px 12px}.more summary{cursor:pointer;font-size:13px;font-weight:700;color:#2F5BFF}.more[open]{display:flex;flex-direction:column;gap:10px}.more[open] summary{margin-bottom:4px}
+.pts{width:56px;height:32px;border:1px solid #CBD5E1;border-radius:8px;font:inherit;padding:0 6px}
+.picked{display:flex;flex-direction:column;gap:6px;border-top:1px solid #E2E8F0;padding-top:12px}
+.warn{font-size:12px;font-weight:700;color:#9A3412;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:5px 9px}
+.dl{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px}.dl.d상{background:#FEE2E2;color:#B91C1C}.dl.d중{background:#FEF3C7;color:#92400E}.dl.d하{background:#DCFCE7;color:#166534}
+.conn{max-width:520px;margin:40px auto 0;display:flex;flex-direction:column;gap:16px}.logo{width:36px;height:36px;border-radius:10px;background:#2F5BFF;color:#fff;display:flex;align-items:center;justify-content:center;font-family:Space Grotesk,sans-serif;font-weight:700}
+.cstep{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:14px 16px}.cstep.off{opacity:.45}.cstep .num{flex:none;width:28px;height:28px;border-radius:50%;background:#E6ECFF;color:#2F5BFF;font-weight:700;display:flex;align-items:center;justify-content:center}.cstep.done .num{background:#2F5BFF;color:#fff}
 .empty{background:#fff;border:1px dashed #CBD5E1;border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 </style>
 
@@ -117,7 +127,8 @@ const LS = (() => { try { localStorage.setItem('qlear.t', '1'); return localStor
 const KEY = 'qlear.tree.me', PREFIX = 'SB';
 const A = () => (window.QLEAR_ACADEMY && window.QLEAR_ACADEMY.connected && window.QLEAR_ACADEMY.connected()) ? window.QLEAR_ACADEMY : null;
 let P = null; try { P = JSON.parse(LS.getItem(KEY) || 'null'); } catch (e) {}
-const S = { view: P ? 'bank' : 'start', ch: [], open: {}, sel: null, cart: new Set(), similar: null, checks: [] };
+let AC = null; try { AC = JSON.parse(LS.getItem('qlear.demo.ac') || 'null'); } catch (e) {}
+const S = { view: !AC ? 'connect' : P ? 'bank' : 'start', login: false, ch: [], open: {}, sel: null, cart: new Set(), similar: null, checks: [] };
 /* 기준 문제집 차례 → 우리 학원 유형 트리 (큰 유형 번호 SB-01…) */
 function buildTree(subj, book) { let n = 0; const sc = SCHEMES[subj];
   return { id: 'me', prefix: PREFIX, subject: subj, book, corrections: [],
@@ -146,12 +157,32 @@ const optList = (opts) => h('div', { class: 'opts', role: 'radiogroup' }, opts.m
   h('span', { class: 'n' }, i + 1), h('span', { class: 't' }, h('b', {}, o.label), o.hint ? h('span', {}, o.hint) : null), h('span', { class: 'go', 'aria-hidden': 'true' }, '›'))));
 let KEYS = null;
 
+/* ── ⓪ 학원 DB 접속: 로그인 + 학원 코드 (시험판은 예시 학원으로 접속) ── */
+function renderConnect() {
+  const code = h('input', { class: 'txt', type: 'text', placeholder: '학원 코드 (예: SAEBOM)', 'aria-label': '학원 코드', autocomplete: 'off', style: 'text-transform:uppercase;letter-spacing:.08em' });
+  const go = async () => { const v = code.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length < 4) { S.err = '학원 코드는 4자 이상이에요'; return render(); }
+    const real = window.QLEAR_ACADEMY; if (real && real.connect) { try { const a = await real.connect(v); AC = { name: a.name, code: v, role: a.role }; } catch (e) { S.err = e.message; return render(); } }
+    else AC = { name: '새봄수학학원', code: v, role: 'teacher', demo: true };
+    LS.setItem('qlear.demo.ac', JSON.stringify(AC)); S.err = null; S.view = P ? 'bank' : 'start'; render(); };
+  code.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  app.append(h('div', { class: 'conn' },
+    h('div', { style: 'display:flex;align-items:center;gap:10px' }, h('span', { class: 'logo' }, 'Q'), h('b', { style: 'font-family:Space Grotesk,sans-serif;font-size:20px' }, 'QLEAR'), h('span', { class: 'note' }, '학원 문제 은행')),
+    h('h1', {}, '학원 문제 은행에 접속해 주세요'),
+    h('p', { class: 'sub' }, '학원 DB에 접속해야 문제 은행이 열려요. 문제와 그림은 학원 안(이 컴퓨터나 학원 공유 폴더)에 저장돼요.'),
+    h('div', { class: 'cstep' + (S.login ? ' done' : '') }, h('span', { class: 'num' }, S.login ? '✓' : '1'), h('div', { style: 'flex:1' }, h('b', {}, '로그인'), h('div', { class: 'note' }, S.login ? '선생님 계정으로 로그인했어요 (예시)' : '지금 쓰는 Google 계정 그대로')),
+      S.login ? null : h('button', { type: 'button', class: 'ghost', style: 'padding:0 16px', onclick: () => { S.login = true; render(); } }, 'Google로 로그인')),
+    h('div', { class: 'cstep' + (S.login ? '' : ' off') }, h('span', { class: 'num' }, '2'), h('div', { style: 'flex:1;display:flex;flex-direction:column;gap:8px' }, h('b', {}, '학원 코드'), h('div', { class: 'note' }, '원장님께 받은 코드예요. 처음이면 이 학원 선생님으로 가입돼요.'), S.login ? code : null)),
+    S.err ? h('div', { class: 'warn' }, S.err) : null,
+    h('button', { type: 'button', class: 'primary', disabled: S.login ? null : 'disabled', style: S.login ? null : 'opacity:.4;cursor:default', onclick: S.login ? go : null }, '학원 DB 접속'),
+    h('p', { class: 'note' }, '시험판: 아무 코드나 4자 이상 넣으면 예시 학원(새봄수학학원)으로 접속돼요.')));
+  if (S.login) setTimeout(() => code.focus(), 0);
+}
 /* ── 처음 시작 ── */
 const BOOKS = ['고쟁이', '블랙라벨', '자이스토리', '마플 시너지'];
 function renderStart() {
   const [subj, book] = S.ch, step = S.ch.length >= 2 ? (S.ch[2] ? 3 + S.checks.length : 2) : S.ch.length;
   const total = 6, at = Math.min(step, total);
-  app.append(h('div', { class: 'top' }, h('b', {}, '처음 시작하기 · 기준 문제집으로 우리 학원 유형 만들기'), h('span', {}, at >= total ? '완료' : (at + 1) + ' / ' + total)),
+  app.append(h('div', { class: 'top' }, h('b', {}, (AC ? AC.name + ' · ' : '') + '처음 시작하기 · 기준 문제집으로 우리 학원 유형 만들기'), h('span', {}, at >= total ? '완료' : (at + 1) + ' / ' + total)),
     h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(at / total * 100) + '%' })),
     h('div', { class: 'crumbs' }, [subj && SCHEMES[subj].subject, book].filter(Boolean).map(c => h('span', {}, c))));
   let opts = [];
@@ -241,19 +272,72 @@ function treeCard(T, items, preview) {
 function moveSelect(T, t, c) { const sel = h('select', { class: 'mv', 'aria-label': (E.names[c] || c) + ' 옮기기', onchange: async e => { const to = bigById(T, e.target.value); if (!to) return; t.from = t.from.filter(x => x !== c); to.from.push(c); S.open[to.id] = true; await save(); render(); } },
   h('option', { value: '' }, '옮기기'), T.tree.flatMap(u => u.types).filter(x => x !== t).map(x => h('option', { value: x.id }, x.id + ' ' + x.name))); return sel; }
 
+/* ── 예시 문제 속성 (초안: 실제로는 문제 등록 때 정함) ── */
+const hash = s => { let x = 0; for (const c of String(s)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
+const diffOf = it => it.diff || ['하', '중', '상'][hash(it.id + 'd') % 3];
+const kindOf = it => it.kind || (hash(it.id + 'k') % 4 === 0 ? '주관식' : '객관식');
+const curOf = it => it.curriculum || (/수Ⅰ|수학Ⅰ/.test(it.src) ? '2015' : '2022');
+const solvedOf = it => hash(it.id + 's') % 5 === 0, lastExamOf = it => hash(it.id + 'e') % 7 === 0;
+/* 뽑기 설정: 가지마다 따로 기억 */
+function cfgOf(key, pool) { if (!S.cfg) S.cfg = {}; if (!S.cfg[key]) { const n = Math.min(5, pool.length); S.cfg[key] = { 상: Math.round(n * 0.2), 중: n - Math.round(n * 0.2) - Math.round(n * 0.3), 하: Math.round(n * 0.3), solved: true, last: true, books: null, exam: true, kind: '섞기', cur: '모두', pts: 4, order: '쉬운 순', picked: [], fixed: [] }; } return S.cfg[key]; }
+function drawPanel(key, pool) {
+  const c = cfgOf(key, pool), total = c.상 + c.중 + c.하;
+  const books = {}; pool.forEach(it => { const b = bookOf(it.src); books[b] = (books[b] || 0) + 1; });
+  const ok = it => (!c.solved || !solvedOf(it)) && (!c.last || !lastExamOf(it)) && (!c.books || c.books.includes(bookOf(it.src))) && (c.kind === '섞기' || kindOf(it) === c.kind) && (c.cur === '모두' || curOf(it) === c.cur);
+  const avail = pool.filter(ok), byD = d => avail.filter(it => diffOf(it) === d).length;
+  const step = (label, k, max) => h('div', { class: 'stp' }, h('span', { class: 'note', style: 'min-width:20px;font-weight:700;color:#334155' }, label),
+    h('button', { type: 'button', class: 'mini', 'aria-label': label + ' 줄이기', onclick: () => { c[k] = Math.max(0, c[k] - 1); render(); } }, '−'), h('b', { style: 'min-width:22px;text-align:center' }, c[k]),
+    h('button', { type: 'button', class: 'mini', 'aria-label': label + ' 늘리기', onclick: () => { c[k]++; render(); } }, '+'), h('span', { class: 'note' }, '있음 ' + max));
+  const chk = (label, k, hint) => h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: c[k] ? 'checked' : null, onchange: e => { c[k] = e.target.checked; render(); } }), h('span', {}, label), hint ? h('span', { class: 'note' }, hint) : null);
+  const seg = (k, vals) => h('div', { class: 'seg' }, vals.map(v => h('button', { type: 'button', class: c[k] === v ? 'on' : '', onclick: () => { c[k] = v; render(); } }, v)));
+  /* 뽑기: 난이도별 개수만큼, 고정한 문제는 그대로 */
+  const draw = (keepFixed) => { const fixed = keepFixed ? c.picked.filter(id => c.fixed.includes(id)) : []; const used = new Set(fixed); const out = fixed.slice();
+    const need = { 상: c.상, 중: c.중, 하: c.하 }; fixed.forEach(id => { const it = pool.find(x => x.id === id); if (it) need[diffOf(it)]--; });
+    for (const d of ['하', '중', '상']) { const cand = avail.filter(it => diffOf(it) === d && !used.has(it.id)).sort((a, b) => hash(a.id + S.seed) - hash(b.id + S.seed)); cand.slice(0, Math.max(0, need[d])).forEach(it => { out.push(it.id); used.add(it.id); }); }
+    S.seed = (S.seed || 0) + 1; c.picked = out; c.fixed = c.fixed.filter(id => out.includes(id)); render(); };
+  const more = h('details', { class: 'more', open: S.moreOpen ? 'open' : null }, h('summary', { onclick: () => { S.moreOpen = !S.moreOpen; } }, '더 보기 · 출처 문제집, 객관식/주관식, 교육과정, 배점·순서'),
+    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '출처 문제집'), h('div', { class: 'seg' }, h('button', { type: 'button', class: !c.books ? 'on' : '', onclick: () => { c.books = null; render(); } }, '전체 문제집 ' + pool.length),
+      Object.keys(books).map(b => h('button', { type: 'button', class: c.books && c.books.includes(b) ? 'on' : '', onclick: () => { const cur = c.books || []; c.books = cur.includes(b) ? cur.filter(x => x !== b) : cur.concat([b]); if (!c.books.length) c.books = null; render(); } }, b + ' ' + books[b])))),
+    h('div', { class: 'row' }, h('span', { class: 'lbl' }, ''), chk('기출 포함', 'exam', '평가원·교육청 (초안 예시엔 없음)')),
+    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '문제 형식'), seg('kind', ['섞기', '객관식', '주관식'])),
+    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '교육과정'), seg('cur', ['모두', '2022', '2015'])),
+    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '배점·순서'), h('input', { type: 'number', min: 1, max: 10, value: c.pts, class: 'pts', 'aria-label': '문항당 배점', onchange: e => { c.pts = +e.target.value || 4; render(); } }), h('span', { class: 'note' }, '점씩'), seg('order', ['쉬운 순', '섞기'])));
+  const card = h('div', { class: 'card draw' },
+    h('div', { style: 'display:flex;align-items:baseline;gap:8px;flex-wrap:wrap' }, h('b', { style: 'font-size:16px' }, '이 유형에서 시험지 문제 뽑기'), h('span', { class: 'note' }, '조건에 맞는 문제 ' + avail.length + '개 / 전체 ' + pool.length + '개')),
+    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '문항 수 ' + total), h('div', { style: 'display:flex;gap:14px;flex-wrap:wrap' }, step('상', '상', byD('상')), step('중', '중', byD('중')), step('하', '하', byD('하')))),
+    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '중복 빼기'), h('div', { style: 'display:flex;gap:14px;flex-wrap:wrap' }, chk('이 반이 푼 문제', 'solved', '고2-A반'), chk('지난 시험에 낸 문제', 'last'))),
+    more,
+    h('button', { type: 'button', class: 'primary', onclick: () => draw(false) }, total + '문제 뽑기'));
+  if (c.picked.length) {
+    const got = c.picked.map(id => pool.find(x => x.id === id)).filter(Boolean).sort((a, b) => c.order === '쉬운 순' ? '하중상'.indexOf(diffOf(a)) - '하중상'.indexOf(diffOf(b)) : 0);
+    const short = total - got.length;
+    card.append(h('div', { class: 'picked' }, h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, h('b', {}, '뽑은 문제 ' + got.length + '개 · ' + got.length * c.pts + '점'),
+      short > 0 ? h('span', { class: 'warn' }, '조건에 맞는 문제가 ' + short + '개 모자라요. 조건을 풀거나 문제집을 더 올려 주세요') : null,
+      h('span', { style: 'margin-left:auto;display:flex;gap:6px' }, h('button', { type: 'button', class: 'mini', onclick: () => draw(true) }, '고정 빼고 다시 뽑기'),
+        h('button', { type: 'button', class: 'mini on', onclick: () => { got.forEach(it => S.cart.add(it.id)); render(); } }, '시험지에 모두 담기'))),
+      got.map((it, i) => { const fx = c.fixed.includes(it.id); return h('div', { class: 'twin' }, h('b', { style: 'font-family:Space Grotesk,sans-serif;width:22px' }, i + 1), h('span', { class: 'book' }, bookOf(it.src)), h('span', { class: 'dl d' + diffOf(it) }, diffOf(it)), h('span', { class: 'note' }, kindOf(it)),
+        h('div', { style: 'flex:1 1 60%;min-width:0' }, M('', it.text)),
+        h('span', { style: 'margin-left:auto;display:flex;gap:6px;flex:none' }, h('button', { type: 'button', class: 'mini' + (fx ? ' on' : ''), onclick: () => { c.fixed = fx ? c.fixed.filter(x => x !== it.id) : c.fixed.concat([it.id]); render(); } }, fx ? '고정됨' : '고정'),
+          h('button', { type: 'button', class: 'mini', onclick: () => { const alt = avail.find(x => diffOf(x) === diffOf(it) && !c.picked.includes(x.id)); if (alt) { c.picked = c.picked.map(x => x === it.id ? alt.id : x); } else { alert0(); } render(); } }, '이것만 다시'))); })));
+  }
+  return card; }
+const alert0 = () => { S.toast = '같은 난이도에서 바꿀 문제가 더 없어요'; setTimeout(() => { S.toast = null; render(); }, 1800); };
 /* ── 문제 찾기: 왼쪽 트리, 오른쪽 그 가지 문제 ── */
 function renderBank() {
   const items = itemsOf(P.subject);
-  app.append(h('div', { class: 'top' }, h('b', {}, '문제 찾기 · ' + SCHEMES[P.subject].subject), h('span', {}, '기준 문제집 ', h('b', {}, P.book), ' · 시험지에 담음 ', h('b', { style: 'color:#2F5BFF' }, S.cart.size), '개')));
+  app.append(h('div', { class: 'top' }, h('b', {}, (AC ? AC.name + ' · ' : '') + '문제 찾기 · ' + SCHEMES[P.subject].subject), h('span', {}, '기준 문제집 ', h('b', {}, P.book), ' · 시험지에 담음 ', h('b', { style: 'color:#2F5BFF' }, S.cart.size), '개')));
   const right = h('div', { class: 'pane' });
   const list = !S.sel ? [] : items.filter(it => S.sel.code ? it.code === S.sel.code && labelOf(P, it) && labelOf(P, it).id === S.sel.big : (labelOf(P, it) || {}).id === S.sel.big);
   if (!S.sel) right.append(h('div', { class: 'empty' }, h('b', {}, '왼쪽 트리에서 유형을 눌러 주세요'), h('span', { class: 'note' }, '큰 유형을 누르면 그 아래 문제 전부, ▸ 를 눌러 펼친 세부 유형을 누르면 그 유형 문제만 보여요. 세부 유형 옆 "옮기기"로 다른 큰 유형 아래로 옮길 수 있어요 (합치기·나누기).')));
   else { const b = bigById(P, S.sel.big);
     right.append(h('div', { class: 'path' }, h('span', { class: 'chip' }, b.id), ' ', h('b', {}, b.name), S.sel.code ? h('span', { class: 'note' }, '  ›  ' + (E.names[S.sel.code] || S.sel.code)) : null, h('span', { class: 'note', style: 'margin-left:auto' }, list.length + '문제')));
+    if (list.length) right.append(drawPanel(S.sel.big + '/' + (S.sel.code || ''), list));
+    if (S.toast) right.append(h('div', { class: 'warn' }, S.toast));
+    if (list.length) right.append(h('div', { class: 'note', style: 'font-weight:700;color:#334155;padding-top:4px' }, '이 유형 문제 전체'));
     if (!list.length) right.append(h('div', { class: 'empty' }, h('span', { class: 'note' }, '이 유형 문제가 아직 없어요. 문제 모으기에서 문제집을 올리면 여기 쌓여요.')));
     list.forEach(it => { const lb = labelOf(P, it), inCart = S.cart.has(it.id), fixed = (P.corrections || []).some(c => c.text === it.text);
       right.append(h('div', { class: 'item' }, h('div', { class: 'note' }, it.src), M('ptext sm', it.text),
-        h('div', { class: 'tags' }, h('span', { class: 'chip' }, lb.id), h('span', {}, lb.name), h('span', { class: 'note' }, '엔진: ' + (E.names[it.code] || it.code)), fixed ? h('span', { class: 'fix' }, '선생님이 고침') : null,
+        h('div', { class: 'tags' }, h('span', { class: 'chip' }, lb.id), h('span', {}, lb.name), h('span', { class: 'note' }, '엔진: ' + (E.names[it.code] || it.code)), h('span', { class: 'dl d' + diffOf(it) }, diffOf(it)), h('span', { class: 'note' }, kindOf(it)), fixed ? h('span', { class: 'fix' }, '선생님이 고침') : null,
           h('span', { style: 'margin-left:auto;display:flex;gap:6px' }, h('button', { type: 'button', class: 'mini', onclick: () => { S.fix = S.fix === it.id ? null : it.id; S.pq = ''; render(); } }, '유형 바꾸기'), h('button', { type: 'button', class: 'mini', onclick: () => { S.similar = S.similar === it.id ? null : it.id; render(); } }, '쌍둥이 찾기'),
             h('button', { type: 'button', class: 'mini' + (inCart ? ' on' : ''), onclick: () => { inCart ? S.cart.delete(it.id) : S.cart.add(it.id); render(); } }, inCart ? '담음 ✓' : '시험지에 담기'))),
         S.similar === it.id ? similarBox(it, items) : null,
@@ -261,6 +345,7 @@ function renderBank() {
   app.append(h('div', { class: 'split' }, h('div', { class: 'side' }, treeCard(P, items, false)), right));
   app.append(h('div', { class: 'foot' }, h('button', { type: 'button', class: 'link dim', onclick: () => { S.view = 'start'; S.ch = []; S.checks = []; S.queue = []; render(); } }, '기준 문제집 다시 고르기'),
     h('a', { class: 'link dim', href: 'taxonomy.html', style: 'text-decoration:none' }, '유형 하나하나 손보기 (고급) →'),
+    h('button', { type: 'button', class: 'link dim', onclick: () => { LS.removeItem('qlear.demo.ac'); AC = null; S.login = false; S.view = 'connect'; render(); } }, '접속 끊기'),
     h('button', { type: 'button', class: 'link dim', onclick: () => { if (confirmReset()) { LS.removeItem(KEY); P = null; S.view = 'start'; S.ch = []; render(); } } }, '초안 지우기')));
 }
 const confirmReset = () => true;
@@ -280,7 +365,7 @@ function similarBox(it, items) {
       h('button', { type: 'button', class: 'mini' + (inC ? ' on' : ''), onclick: () => { inC ? S.cart.delete(x.id) : S.cart.add(x.id); render(); } }, inC ? '담음 ✓' : '담기'))))); });
   return box; }
 
-function render() { app.innerHTML = ''; KEYS = null; app.className = 'wrap' + (S.view === 'bank' ? ' wide' : ''); S.view === 'bank' && P ? renderBank() : renderStart(); }
+function render() { app.innerHTML = ''; KEYS = null; app.className = 'wrap' + (S.view === 'bank' ? ' wide' : ''); S.view === 'connect' || !AC ? renderConnect() : S.view === 'bank' && P ? renderBank() : renderStart(); }
 document.addEventListener('keydown', e => { if (/INPUT|SELECT/.test(e.target.tagName)) return; const n = +e.key; if (KEYS && n >= 1 && n <= KEYS.length) KEYS[n - 1](); });
 S.queue = []; render();
 </script>
