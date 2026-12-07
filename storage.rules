@@ -1,0 +1,27 @@
+rules_version = '2';
+// QLEAR 학원 문제 은행 이미지 규칙: Firebase 콘솔 → Storage → 규칙(Rules)에 그대로 붙여 넣고 [게시]
+// 학원 구성원(Firestore academies/{aid}/members/{uid})만 그 학원 파일을 읽고 쓴다
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isMember(aid) {
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/academies/$(aid)/members/$(request.auth.uid));
+    }
+    function isOwner(aid) {
+      return request.auth != null &&
+        firestore.get(/databases/(default)/documents/academies/$(aid)).data.ownerUid == request.auth.uid;
+    }
+    // 문항 이미지: 2MB 이하 그림
+    match /academies/{aid}/items/{file} {
+      allow read: if isMember(aid);
+      allow write: if isMember(aid) && request.resource.size < 2 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow delete: if isMember(aid);
+    }
+    // 학원 로고·아이콘: 구성원이 읽고 원장만 바꾼다, 1MB 이하 그림
+    match /academies/{aid}/brand/{file} {
+      allow read: if isMember(aid);
+      allow write: if isOwner(aid) && request.resource.size < 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow delete: if isOwner(aid);
+    }
+  }
+}

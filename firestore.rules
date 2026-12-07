@@ -53,5 +53,44 @@ service cloud.firestore {
       allow read, delete: if request.auth != null && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
       allow create: if request.auth != null && request.resource.data.from == request.auth.uid;
     }
+      // ===== 학원 (학원용 문제 은행 1단계) =====
+    // 학원 코드 → 학원. 로그인한 사람은 코드로 학원을 찾고, 그 학원 원장만 코드를 만들고 지운다
+    match /academyCodes/{c} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && isOwner(request.resource.data.aid);
+      allow delete: if request.auth != null && isOwner(resource.data.aid);
+    }
+    // 학원: 구성원이 읽고, 원장이 만들고 고친다
+    match /academies/{aid} {
+      allow read: if isMember(aid);
+      allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isOwner(aid) && request.resource.data.ownerUid == resource.data.ownerUid;
+      // 구성원: 본인과 원장이 읽는다. 원장은 자기 자신을 owner로, 강사는 유효한 학원 코드로 자기 것만 teacher로 만든다
+      match /members/{uid} {
+        allow read: if request.auth != null && (request.auth.uid == uid || isMember(aid));
+        allow create: if request.auth != null && request.auth.uid == uid && (
+          (request.resource.data.role == 'owner' && get(/databases/$(db)/documents/academies/$(aid)).data.ownerUid == uid) ||
+          (request.resource.data.role == 'teacher' && exists(/databases/$(db)/documents/academyCodes/$(request.resource.data.code)) &&
+            get(/databases/$(db)/documents/academyCodes/$(request.resource.data.code)).data.aid == aid));
+        allow delete: if request.auth != null && (request.auth.uid == uid || isOwner(aid));
+      }
+      // 문제집·문항: 구성원이 읽고 쓴다. 지우기는 만든 사람 또는 원장
+      match /books/{bid} {
+        allow read, create, update: if isMember(aid);
+        allow delete: if isOwner(aid) || (isMember(aid) && resource.data.createdBy == request.auth.uid);
+      }
+      match /items/{iid} {
+        allow read: if isMember(aid);
+        allow create: if isMember(aid) && request.resource.data.createdBy == request.auth.uid;
+        allow update: if isMember(aid) && request.resource.data.createdBy == resource.data.createdBy;
+        allow delete: if isOwner(aid) || (isMember(aid) && resource.data.createdBy == request.auth.uid);
+      }
+    }
+    function isMember(aid) {
+      return request.auth != null && exists(/databases/$(db)/documents/academies/$(aid)/members/$(request.auth.uid));
+    }
+    function isOwner(aid) {
+      return request.auth != null && get(/databases/$(db)/documents/academies/$(aid)).data.ownerUid == request.auth.uid;
+    }
   }
 }
