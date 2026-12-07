@@ -53,7 +53,7 @@ service cloud.firestore {
       allow read, delete: if request.auth != null && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
       allow create: if request.auth != null && request.resource.data.from == request.auth.uid;
     }
-      // ===== 학원 (학원용 문제 은행 1단계) =====
+      // ===== 학원 (학원용 문제 은행 1단계: 접속·구성원·브랜드·유형 체계만. 문제는 학원 로컬) =====
     // 학원 코드 → 학원. 로그인한 사람은 코드로 학원을 찾고, 그 학원 원장만 코드를 만들고 지운다
     match /academyCodes/{c} {
       allow read: if request.auth != null;
@@ -74,16 +74,11 @@ service cloud.firestore {
             get(/databases/$(db)/documents/academyCodes/$(request.resource.data.code)).data.aid == aid));
         allow delete: if request.auth != null && (request.auth.uid == uid || isOwner(aid));
       }
-      // 문제집·문항: 구성원이 읽고 쓴다. 지우기는 만든 사람 또는 원장
-      match /books/{bid} {
-        allow read, create, update: if isMember(aid);
-        allow delete: if isOwner(aid) || (isMember(aid) && resource.data.createdBy == request.auth.uid);
-      }
-      match /items/{iid} {
+      // 우리 학원 유형 체계: 'academy' 문서는 원장이, 선생님 조정은 각자 자기 uid 문서만 쓴다
+      // 문제·이미지는 서버에 두지 않는다 (학원 로컬 저장, docs/academy-bank-step1.md)
+      match /taxonomy/{who} {
         allow read: if isMember(aid);
-        allow create: if isMember(aid) && request.resource.data.createdBy == request.auth.uid;
-        allow update: if isMember(aid) && request.resource.data.createdBy == resource.data.createdBy;
-        allow delete: if isOwner(aid) || (isMember(aid) && resource.data.createdBy == request.auth.uid);
+        allow write: if (who == 'academy' && isOwner(aid)) || (isMember(aid) && request.auth.uid == who);
       }
     }
     function isMember(aid) {
