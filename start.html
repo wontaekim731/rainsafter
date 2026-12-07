@@ -23,7 +23,7 @@ h1{margin:0;font-size:28px;font-weight:900;line-height:1.3}.sub{margin:8px 0 0;f
 .opt .t{flex:1;display:flex;flex-direction:column;gap:3px}.opt .t b{font-size:17px}.opt .t span{font-size:13px;color:#64748B}
 .opt .go{color:#94A3B8;font-size:20px}
 .card{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
-.ptext{font-size:18px;line-height:1.7}
+.ptext{font-size:18px;line-height:1.9;display:block}.ptext.sm{font-size:15px}.katex{font-size:1.08em}
 .labels{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;border-top:1px solid #F1F5F9;padding-top:14px}
 .lab{flex:1 1 200px;display:flex;flex-direction:column;gap:5px;border-radius:12px;padding:12px 14px;background:#F8FAFC}
 .lab small{font-size:12px;color:#64748B}.lab b{font-size:16px}.lab em{font-style:normal;font-size:12px;color:#94A3B8}
@@ -64,6 +64,8 @@ input.txt{height:50px;border:2px solid #CBD5E1;border-radius:12px;padding:0 14px
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<link rel="stylesheet" href="lib/katex-0.16.47/katex.min.css">
+<script src="lib/katex-0.16.47/katex.min.js"></script>
 <script src="lib/qlear-engine.js"></script>
 <script>
 /* 예시 차례 (실제 책 차례를 읽어 오는 건 다음 단계): 과목 > 대단원 > 큰 유형(기준 문제집 차례) > 엔진 세부 유형 */
@@ -82,28 +84,28 @@ const SCHEMES = {
 };
 /* 예시 문제 [출처, 글, 엔진 유형] */
 const ITEMS = [
- ['자이스토리 대수 p.8 3번','∛2 × ⁶√16 을 간단히 하시오.','Q01'],['블랙라벨 대수 p.9 7번','(√(2∛4))³ 보다 큰 최소의 자연수는?','Q01'],
- ['고쟁이 대수 p.10 12번','3^(a+b) = 4, 2^(a−b) = 5 일 때 3^(a²−b²) 의 값은?','Q04'],['마플 대수 p.11 5번','2^(5/2) × 2^(−1/2) 의 값은?','Q03'],
- ['자이스토리 대수 p.15 9번','log2 12 − log2 3 의 값은?','Q07'],['블랙라벨 대수 p.17 14번','log_(x−1)(5 − x) 가 정의되기 위한 정수 x 의 개수는?','Q06'],
- ['고쟁이 대수 p.18 8번','log 2 = a, log 3 = b 일 때 log 18 을 a, b 로 나타내면?','Q08'],['마플 대수 p.22 4번','상용로그 log 3.14 = 0.4969 일 때 log 314 의 값은?','Q10'],
- ['자이스토리 대수 p.24 11번','어떤 소리의 세기 I 와 데시벨 L 사이에 L = 10 log(I/I₀) 가 성립할 때 …','Q05'],
- ['블랙라벨 대수 p.30 6번','함수 y = 2^(x−1) + 3 의 그래프의 점근선의 방정식은?','Q11'],['고쟁이 대수 p.31 10번','−1 ≤ x ≤ 2 에서 함수 y = 3^(x+1) − 2 의 최댓값과 최솟값의 합은?','Q12'],
- ['마플 대수 p.33 15번','세 수 A = ∛3, B = ⁴√5, C = ⁶√10 의 대소를 비교하시오.','Q13'],['자이스토리 대수 p.35 19번','함수 f(x) = log2(x − 1) 의 역함수의 그래프가 지나는 점은?','Q16'],
- ['블랙라벨 대수 p.38 21번','두 곡선 y = 2^x 와 y = log2 x 가 직선 y = −x + k 와 만나는 두 점 사이의 거리가 √2 일 때 k 는?','Q15'],
- ['고쟁이 대수 p.40 3번','방정식 4^x − 3·2^(x+1) + 8 = 0 의 모든 실근의 합은?','Q18'],
- ['자이스토리 대수 p.47 29번','부등식 log3(x + 2) < 2 를 만족시키는 정수 x 의 개수는?','Q19'],['블랙라벨 대수 p.52 8번','방정식 log2(x + 1) + log2(x − 1) = 3 의 실근을 구하시오.','Q19'],
- ['고쟁이 대수 p.41 17번','부등식 log2(x − 3) ≤ 4 를 만족시키는 자연수 x 의 개수는?','Q19'],['마플 대수 p.61 22번','두 부등식 log3 x < 2, log(x − 1) > 0 을 동시에 만족시키는 정수 x 의 최댓값과 최솟값의 합은?','Q19'],
- ['블랙라벨 대수 p.60 30번','곡선 y = |log2 x| 와 직선 y = k 가 만나는 두 점의 x 좌표의 곱이 … 일 때 (고난도)','Q20'],
- ['자이스토리 대수 p.70 4번','중심각의 크기가 π/3, 반지름의 길이가 6 인 부채꼴의 넓이는?','Q21'],['고쟁이 대수 p.73 9번','sin θ + cos θ = 1/2 일 때 sin θ cos θ 의 값은?','Q22'],
- ['마플 대수 p.78 12번','함수 y = 2 sin(3x − π) + 1 의 주기와 최댓값은?','Q24'],['블랙라벨 대수 p.82 16번','0 ≤ x < 2π 에서 방정식 2cos²x − sin x − 1 = 0 의 모든 해의 합은?','Q26'],
- ['자이스토리 대수 p.88 21번','삼각형 ABC 에서 a = 7, b = 5, C = 120° 일 때 c 의 값은?','Q28'],['고쟁이 대수 p.90 6번','삼각형 ABC 에서 A = 45°, B = 60°, a = 4 일 때 b 의 값은?','Q27'],
- ['마플 대수 p.100 3번','첫째항이 3, 공차가 4 인 등차수열의 제10항은?','Q30'],['자이스토리 대수 p.104 11번','첫째항이 2, 공비가 3 인 등비수열의 첫째항부터 제5항까지의 합은?','Q33'],
- ['블랙라벨 대수 p.110 8번','Σ_(k=1)^(10) (2k + 1) 의 값은?','Q36'],['고쟁이 대수 p.118 5번','a₁ = 1, a_(n+1) = 2a_n + 1 로 정의된 수열에서 a₅ 의 값은?','Q39'],
- ['자이스토리 확통 p.21 7번','x + y + z = 7 을 만족시키는 음이 아닌 정수 x, y, z 의 순서쌍의 개수는?','PSQ05'],['블랙라벨 확통 p.18 12번','같은 사탕 8개를 3명에게 남김없이 나누어 주는 방법의 수는?','PSQ05'],
- ['고쟁이 확통 p.12 4번','6명이 원탁에 둘러앉는 방법의 수는?','PSQ01'],['마플 확통 p.14 9번','A, A, B, B, C 를 일렬로 나열하는 방법의 수는?','PSQ02'],
- ['자이스토리 확통 p.30 3번','(x + 2)^5 의 전개식에서 x³ 의 계수는?','PSQ08'],['블랙라벨 확통 p.40 6번','주사위를 두 번 던질 때 나온 눈의 합이 7 일 확률은?','PSQ09'],
- ['고쟁이 확통 p.48 10번','P(A) = 1/3, P(B|A) = 1/2 일 때 P(A∩B) 는?','PSQ11'],['마플 확통 p.60 14번','확률변수 X 가 이항분포 B(20, 1/4) 을 따를 때 V(X) 는?','PSQ15'],
- ['자이스토리 확통 p.70 8번','정규분포 N(50, 4²) 을 따르는 X 에 대하여 P(X ≥ 58) 은?','PSQ17']
+ ['자이스토리 대수 p.8 3번','$\\sqrt[3]{2}\\times\\sqrt[6]{16}$ 을 간단히 하시오.','Q01'],['블랙라벨 대수 p.9 7번','$\\left(\\sqrt{2\\sqrt[3]{4}}\\right)^{3}$ 보다 큰 최소의 자연수는?','Q01'],
+ ['고쟁이 대수 p.10 12번','$3^{a+b}=4,\\ 2^{a-b}=5$ 일 때 $3^{a^2-b^2}$ 의 값은?','Q04'],['마플 대수 p.11 5번','$2^{\\frac{5}{2}}\\times2^{-\\frac{1}{2}}$ 의 값은?','Q03'],
+ ['자이스토리 대수 p.15 9번','$\\log_2 12-\\log_2 3$ 의 값은?','Q07'],['블랙라벨 대수 p.17 14번','$\\log_{x-1}(5-x)$ 가 정의되기 위한 정수 $x$ 의 개수는?','Q06'],
+ ['고쟁이 대수 p.18 8번','$\\log 2=a,\\ \\log 3=b$ 일 때 $\\log 18$ 을 $a,\\ b$ 로 나타내면?','Q08'],['마플 대수 p.22 4번','$\\log 3.14=0.4969$ 일 때 $\\log 314$ 의 값은?','Q10'],
+ ['자이스토리 대수 p.24 11번','소리의 세기 $I$ 와 데시벨 $L$ 사이에 $L=10\\log\\dfrac{I}{I_0}$ 가 성립할 때, 세기가 $100$ 배가 되면 $L$ 은 얼마나 커지는가?','Q05'],
+ ['블랙라벨 대수 p.30 6번','함수 $y=2^{x-1}+3$ 의 그래프의 점근선의 방정식은?','Q11'],['고쟁이 대수 p.31 10번','$-1\\le x\\le 2$ 에서 함수 $y=3^{x+1}-2$ 의 최댓값과 최솟값의 합은?','Q12'],
+ ['마플 대수 p.33 15번','세 수 $A=\\sqrt[3]{3},\\ B=\\sqrt[4]{5},\\ C=\\sqrt[6]{10}$ 의 대소를 비교하시오.','Q13'],['자이스토리 대수 p.35 19번','함수 $f(x)=\\log_2(x-1)$ 의 역함수의 그래프가 지나는 점은?','Q16'],
+ ['블랙라벨 대수 p.38 21번','두 곡선 $y=2^x,\\ y=\\log_2 x$ 가 직선 $y=-x+k$ 와 만나는 두 점 사이의 거리가 $\\sqrt{2}$ 일 때 $k$ 의 값은?','Q15'],
+ ['고쟁이 대수 p.40 3번','방정식 $4^x-3\\cdot2^{x+1}+8=0$ 의 모든 실근의 합은?','Q18'],
+ ['자이스토리 대수 p.47 29번','부등식 $\\log_3(x+2)<2$ 를 만족시키는 정수 $x$ 의 개수는?','Q19'],['블랙라벨 대수 p.52 8번','방정식 $\\log_2(x+1)+\\log_2(x-1)=3$ 의 실근을 구하시오.','Q19'],
+ ['고쟁이 대수 p.41 17번','부등식 $\\log_2(x-3)\\le 4$ 를 만족시키는 자연수 $x$ 의 개수는?','Q19'],['마플 대수 p.61 22번','두 부등식 $\\log_3 x<2,\\ \\log(x-1)>0$ 을 동시에 만족시키는 정수 $x$ 의 최댓값과 최솟값의 합은?','Q19'],
+ ['블랙라벨 대수 p.60 30번','곡선 $y=|\\log_2 x|$ 와 직선 $y=k$ 가 만나는 두 점의 $x$ 좌표를 $\\alpha,\\ \\beta$ 라 할 때, $\\beta=4\\alpha$ 를 만족시키는 $k$ 의 값은?','Q20'],
+ ['자이스토리 대수 p.70 4번','중심각의 크기가 $\\dfrac{\\pi}{3}$, 반지름의 길이가 $6$ 인 부채꼴의 넓이는?','Q21'],['고쟁이 대수 p.73 9번','$\\sin\\theta+\\cos\\theta=\\dfrac{1}{2}$ 일 때 $\\sin\\theta\\cos\\theta$ 의 값은?','Q22'],
+ ['마플 대수 p.78 12번','함수 $y=2\\sin(3x-\\pi)+1$ 의 주기와 최댓값은?','Q24'],['블랙라벨 대수 p.82 16번','$0\\le x<2\\pi$ 에서 방정식 $2\\cos^2x-\\sin x-1=0$ 의 모든 해의 합은?','Q26'],
+ ['자이스토리 대수 p.88 21번','삼각형 $\\mathrm{ABC}$ 에서 $a=7,\\ b=5,\\ C=120^\\circ$ 일 때 $c$ 의 값은?','Q28'],['고쟁이 대수 p.90 6번','삼각형 $\\mathrm{ABC}$ 에서 $A=45^\\circ,\\ B=60^\\circ,\\ a=4$ 일 때 $b$ 의 값은?','Q27'],
+ ['마플 대수 p.100 3번','첫째항이 $3$, 공차가 $4$ 인 등차수열의 제$10$항은?','Q30'],['자이스토리 대수 p.104 11번','첫째항이 $2$, 공비가 $3$ 인 등비수열의 첫째항부터 제$5$항까지의 합은?','Q33'],
+ ['블랙라벨 대수 p.110 8번','$\\displaystyle\\sum_{k=1}^{10}(2k+1)$ 의 값은?','Q36'],['고쟁이 대수 p.118 5번','$a_1=1,\\ a_{n+1}=2a_n+1$ 로 정의된 수열 $\\{a_n\\}$ 에서 $a_5$ 의 값은?','Q39'],
+ ['자이스토리 확통 p.21 7번','$x+y+z=7$ 을 만족시키는 음이 아닌 정수 $x,\\ y,\\ z$ 의 순서쌍 $(x,\\ y,\\ z)$ 의 개수는?','PSQ05'],['블랙라벨 확통 p.18 12번','같은 사탕 $8$개를 $3$명에게 남김없이 나누어 주는 방법의 수는?','PSQ05'],
+ ['고쟁이 확통 p.12 4번','$6$명이 원탁에 둘러앉는 방법의 수는?','PSQ01'],['마플 확통 p.14 9번','$\\mathrm{A,\\ A,\\ B,\\ B,\\ C}$ 를 일렬로 나열하는 방법의 수는?','PSQ02'],
+ ['자이스토리 확통 p.30 3번','$(x+2)^5$ 의 전개식에서 $x^3$ 의 계수는?','PSQ08'],['블랙라벨 확통 p.40 6번','주사위를 두 번 던질 때 나온 눈의 합이 $7$ 일 확률은?','PSQ09'],
+ ['고쟁이 확통 p.48 10번','$\\mathrm{P}(A)=\\dfrac{1}{3},\\ \\mathrm{P}(B\\mid A)=\\dfrac{1}{2}$ 일 때 $\\mathrm{P}(A\\cap B)$ 는?','PSQ11'],['마플 확통 p.60 14번','확률변수 $X$ 가 이항분포 $\\mathrm{B}\\left(20,\\ \\dfrac{1}{4}\\right)$ 을 따를 때 $\\mathrm{V}(X)$ 는?','PSQ15'],
+ ['자이스토리 확통 p.70 8번','정규분포 $\\mathrm{N}(50,\\ 4^2)$ 을 따르는 확률변수 $X$ 에 대하여 $\\mathrm{P}(X\\ge 58)$ 은?','PSQ17']
 ].map(([src, text, code], i) => ({ id: 'd' + i, src, text, code }));
 /* ── 상태·저장 ── */
 const E = window.QLEAR_ENGINE;
@@ -125,6 +127,13 @@ const bigById = (T, id) => { for (const u of T.tree) for (const t of u.types) if
 function labelOf(T, it) { const c = (T.corrections || []).find(c => c.text === it.text); return (c && bigById(T, c.to)) || bigOf(T, it.code); }
 const itemsOf = subj => ITEMS.filter(it => E.subjectOf(it.code) === subj);
 
+/* ── 수식: 글 속 $…$ 를 KaTeX로 그림 (KaTeX가 없으면 글 그대로) ── */
+const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function mathHTML(t) { return String(t || '').split(/(\$[^$]+\$)/).map(p => { if (p.length > 2 && p[0] === '$' && p[p.length - 1] === '$') { const tex = p.slice(1, -1);
+  try { return window.katex ? katex.renderToString(tex, { throwOnError: false, output: 'html' }) : esc(tex); } catch (e) { return esc(tex); } } return esc(p); }).join(''); }
+const M = (cls, t) => { const el = document.createElement('span'); el.className = cls; el.innerHTML = mathHTML(t); return el; };
+/* 비슷한 글 비교·검색용: 수식 기호를 걷어 낸 글 */
+const plain = t => String(t || '').replace(/\\(dfrac|frac|sqrt|left|right|displaystyle|mathrm|log|sin|cos|times|cdot|le|ge|mid|cap|circ|pi|theta|alpha|beta|sum)/g, ' $1 ').replace(/[{}$\\^_]/g, ' ');
 /* ── 그리기 도구 ── */
 const app = document.getElementById('app');
 const h = (tag, attrs, ...kids) => { const el = document.createElement(tag); for (const k in attrs || {}) { const v = attrs[k]; if (v == null || v === false) continue; if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); }
@@ -173,7 +182,7 @@ function pickChecks(T, subj) { const own = (S.ch[1] || '').split(' ')[0]; const 
 function renderCheck() {
   const it = S.queue[0], b = labelOf(P, it), flat = P.tree.flatMap(u => u.types), i = flat.indexOf(b), alt = flat[i + 1] || flat[i - 1];
   app.append(head('이 유형이 맞나요?', '확인 ' + (S.checks.length + 1) + ' / 3 · 다른 문제집 문제를 우리 학원 유형으로 나눠 봤어요.'));
-  app.append(h('div', { class: 'card' }, h('span', { class: 'note' }, it.src), h('span', { class: 'ptext' }, it.text),
+  app.append(h('div', { class: 'card' }, h('span', { class: 'note' }, it.src), M('ptext', it.text),
     h('div', { class: 'labels' }, h('div', { class: 'lab' }, h('small', {}, '프로그램이 정한 유형'), h('b', {}, b.id + ' ' + b.name), h('em', {}, '엔진 유형: ' + (E.names[it.code] || it.code))),
       h('span', { class: 'arrow' }, '→'), h('div', { class: 'lab mine' }, h('small', {}, '내가 바꿀 유형'), h('b', {}, '아래에서 골라 주세요'), h('em', {}, '맞으면 그대로')))));
   const done = (ok, to) => { S.checks.push({ it, ok }); if (to) P.corrections.push({ text: it.text, to: to.id }); S.queue.shift(); render(); };
@@ -211,7 +220,7 @@ function renderBank() {
     right.append(h('div', { class: 'path' }, h('span', { class: 'chip' }, b.id), ' ', h('b', {}, b.name), S.sel.code ? h('span', { class: 'note' }, '  ›  ' + (E.names[S.sel.code] || S.sel.code)) : null, h('span', { class: 'note', style: 'margin-left:auto' }, list.length + '문제')));
     if (!list.length) right.append(h('div', { class: 'empty' }, h('span', { class: 'note' }, '이 유형 문제가 아직 없어요. 문제 모으기에서 문제집을 올리면 여기 쌓여요.')));
     list.forEach(it => { const lb = labelOf(P, it), inCart = S.cart.has(it.id), fixed = (P.corrections || []).some(c => c.text === it.text);
-      right.append(h('div', { class: 'item' }, h('div', { class: 'note' }, it.src), h('div', { class: 'ptext', style: 'font-size:15px' }, it.text),
+      right.append(h('div', { class: 'item' }, h('div', { class: 'note' }, it.src), M('ptext sm', it.text),
         h('div', { class: 'tags' }, h('span', { class: 'chip' }, lb.id), h('span', {}, lb.name), h('span', { class: 'note' }, '엔진: ' + (E.names[it.code] || it.code)), fixed ? h('span', { class: 'fix' }, '선생님이 고침') : null,
           h('span', { style: 'margin-left:auto;display:flex;gap:6px' }, h('button', { type: 'button', class: 'mini', onclick: () => { S.similar = S.similar === it.id ? null : it.id; render(); } }, '비슷한 문제'),
             h('button', { type: 'button', class: 'mini' + (inCart ? ' on' : ''), onclick: () => { inCart ? S.cart.delete(it.id) : S.cart.add(it.id); render(); } }, inCart ? '담음 ✓' : '시험지에 담기'))),
@@ -221,8 +230,8 @@ function renderBank() {
     h('button', { type: 'button', class: 'link dim', onclick: () => { if (confirmReset()) { LS.removeItem(KEY); P = null; S.view = 'start'; S.ch = []; render(); } } }, '초안 지우기')));
 }
 const confirmReset = () => true;
-function similarBox(it, items) { const sims = items.filter(x => x.id !== it.id).map(x => ({ x, s: E.simText(it.text, x.text) + ((labelOf(P, x) || {}).id === (labelOf(P, it) || {}).id ? 0.15 : 0) })).sort((a, b) => b.s - a.s).slice(0, 3);
-  return h('div', { class: 'sim' }, h('b', { style: 'font-size:13px' }, '비슷한 문제 (같은 유형 우선, 쌍둥이 문제지 후보)'), sims.map(({ x }) => h('div', { class: 'note', style: 'color:#334155' }, (labelOf(P, x) || {}).id + ' · ' + x.src + ' — ' + x.text))); }
+function similarBox(it, items) { const sims = items.filter(x => x.id !== it.id).map(x => ({ x, s: E.simText(plain(it.text), plain(x.text)) + ((labelOf(P, x) || {}).id === (labelOf(P, it) || {}).id ? 0.15 : 0) })).sort((a, b) => b.s - a.s).slice(0, 3);
+  return h('div', { class: 'sim' }, h('b', { style: 'font-size:13px' }, '비슷한 문제 (같은 유형 우선, 쌍둥이 문제지 후보)'), sims.map(({ x }) => h('div', { class: 'note', style: 'color:#334155' }, (labelOf(P, x) || {}).id + ' · ' + x.src + ' — ', M('', x.text)))); }
 
 function render() { app.innerHTML = ''; KEYS = null; app.className = 'wrap' + (S.view === 'bank' ? ' wide' : ''); S.view === 'bank' && P ? renderBank() : renderStart(); }
 document.addEventListener('keydown', e => { if (/INPUT|SELECT/.test(e.target.tagName)) return; const n = +e.key; if (KEYS && n >= 1 && n <= KEYS.length) KEYS[n - 1](); });

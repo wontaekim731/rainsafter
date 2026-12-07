@@ -23,7 +23,7 @@ h1{margin:0;font-size:28px;font-weight:900;line-height:1.3}.sub{margin:8px 0 0;f
 .opt .t{flex:1;display:flex;flex-direction:column;gap:3px}.opt .t b{font-size:17px}.opt .t span{font-size:13px;color:#64748B}
 .opt .go{color:#94A3B8;font-size:20px}
 .card{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
-.ptext{font-size:18px;line-height:1.7}
+.ptext{font-size:18px;line-height:1.9}.katex{font-size:1.08em}
 .labels{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;border-top:1px solid #F1F5F9;padding-top:14px}
 .lab{flex:1 1 200px;display:flex;flex-direction:column;gap:5px;border-radius:12px;padding:12px 14px;background:#F8FAFC}
 .lab small{font-size:12px;color:#64748B}.lab b{font-size:16px}.lab em{font-style:normal;font-size:12px;color:#94A3B8}
@@ -46,44 +46,51 @@ input.txt{height:50px;border:2px solid #CBD5E1;border-radius:12px;padding:0 14px
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<link rel="stylesheet" href="lib/katex-0.16.47/katex.min.css">
+<script src="lib/katex-0.16.47/katex.min.js"></script>
 <script src="lib/qlear-engine.js"></script>
 <script>
 const DEMO={
 Q19:{pool:[
-['자이스토리 수Ⅰ p.47 29번','부등식 log3(x+2) < 2 를 만족시키는 정수 x 의 개수는?'],
-['블랙라벨 수Ⅰ p.52 8번','방정식 log2(x+1) + log2(x−1) = 3 의 실근을 구하시오.'],
-['고쟁이 수Ⅰ p.40 17번','부등식 log2(x−3) ≤ 4 를 만족시키는 자연수 x 의 개수는?'],
-['학원 교재 2단원 11번','부등식 log2 x + log2(x−2) ≤ 3 의 해가 α ≤ x ≤ β 일 때 α+β 의 값은?'],
-['마플 수Ⅰ p.61 22번','두 부등식 log3 x < 2, log(x−1) > 0 을 동시에 만족시키는 정수 x 의 최댓값과 최솟값의 합은?'],
-['자이스토리 수Ⅰ p.48 31번','방정식 (log2 x)² − 3log2 x + 2 = 0 의 두 근의 곱은?'],
-['블랙라벨 수Ⅰ p.53 12번','부등식 log½(x−1) > −3 을 만족시키는 정수 x 의 개수는?'],
-['고쟁이 수Ⅰ p.41 2번','방정식 log x + log(x−3) = 1 의 해를 구하시오.'],
-['학원 교재 2단원 14번','부등식 (log3 x)² − log3 x⁴ + 3 < 0 을 만족시키는 자연수 x 의 개수는?'],
-['마플 수Ⅰ p.62 25번','x 에 대한 방정식 log2(x−a) = log4 x 가 실근을 갖도록 하는 a 의 값의 범위는?'],
-['자이스토리 수Ⅰ p.49 35번','부등식 2log2(x−1) < log2(x+5) 의 해는?'],
-['블랙라벨 수Ⅰ p.54 15번','부등식 log2(x²−6x+8) ≤ 3 을 만족시키는 정수 x 의 개수는?']],
+['자이스토리 수Ⅰ p.47 29번','부등식 $\\log_3(x+2)<2$ 를 만족시키는 정수 $x$ 의 개수는?'],
+['블랙라벨 수Ⅰ p.52 8번','방정식 $\\log_2(x+1)+\\log_2(x-1)=3$ 의 실근을 구하시오.'],
+['고쟁이 수Ⅰ p.40 17번','부등식 $\\log_2(x-3)\\le 4$ 를 만족시키는 자연수 $x$ 의 개수는?'],
+['학원 교재 2단원 11번','부등식 $\\log_2 x+\\log_2(x-2)\\le 3$ 의 해가 $\\alpha\\le x\\le\\beta$ 일 때 $\\alpha+\\beta$ 의 값은?'],
+['마플 수Ⅰ p.61 22번','두 부등식 $\\log_3 x<2,\\ \\log(x-1)>0$ 을 동시에 만족시키는 정수 $x$ 의 최댓값과 최솟값의 합은?'],
+['자이스토리 수Ⅰ p.48 31번','방정식 $(\\log_2 x)^2-3\\log_2 x+2=0$ 의 두 근의 곱은?'],
+['블랙라벨 수Ⅰ p.53 12번','부등식 $\\log_{\\frac{1}{2}}(x-1)>-3$ 을 만족시키는 정수 $x$ 의 개수는?'],
+['고쟁이 수Ⅰ p.41 2번','방정식 $\\log x+\\log(x-3)=1$ 의 해를 구하시오.'],
+['학원 교재 2단원 14번','부등식 $(\\log_3 x)^2-\\log_3 x^4+3<0$ 을 만족시키는 자연수 $x$ 의 개수는?'],
+['마플 수Ⅰ p.62 25번','$x$ 에 대한 방정식 $\\log_2(x-a)=\\log_4 x$ 가 실근을 갖도록 하는 $a$ 의 값의 범위는?'],
+['자이스토리 수Ⅰ p.49 35번','부등식 $2\\log_2(x-1)<\\log_2(x+5)$ 의 해는?'],
+['블랙라벨 수Ⅰ p.54 15번','부등식 $\\log_2(x^2-6x+8)\\le 3$ 을 만족시키는 정수 $x$ 의 개수는?']],
 fresh:[
-['오늘 올림 · 고쟁이 수Ⅰ p.43 3번','부등식 log5(x−2) < 1 을 만족시키는 정수 x 의 개수는?'],
-['오늘 올림 · 고쟁이 수Ⅰ p.43 5번','방정식 log3(x+4) = 2 의 해를 구하시오.'],
-['오늘 올림 · 고쟁이 수Ⅰ p.44 9번','부등식 log2(x+1) ≥ 2 의 해 중 가장 작은 자연수는?'],
-['오늘 올림 · 고쟁이 수Ⅰ p.44 12번','방정식 (log x)² − log x² − 3 = 0 의 두 근의 곱은?']]},
+['오늘 올림 · 고쟁이 수Ⅰ p.43 3번','부등식 $\\log_5(x-2)<1$ 을 만족시키는 정수 $x$ 의 개수는?'],
+['오늘 올림 · 고쟁이 수Ⅰ p.43 5번','방정식 $\\log_3(x+4)=2$ 의 해를 구하시오.'],
+['오늘 올림 · 고쟁이 수Ⅰ p.44 9번','부등식 $\\log_2(x+1)\\ge 2$ 의 해 중 가장 작은 자연수는?'],
+['오늘 올림 · 고쟁이 수Ⅰ p.44 12번','방정식 $(\\log x)^2-\\log x^2-3=0$ 의 두 근의 곱은?']]},
 PSQ05:{pool:[
-['자이스토리 확통 p.21 7번','x + y + z = 7 을 만족시키는 음이 아닌 정수 x, y, z 의 순서쌍 (x, y, z) 의 개수는?'],
-['블랙라벨 확통 p.18 12번','같은 사탕 8개를 3명의 학생에게 남김없이 나누어 주는 방법의 수는?'],
-['고쟁이 확통 p.30 4번','a + b + c + d = 12 를 만족시키는 자연수 a, b, c, d 의 순서쌍의 개수는?'],
-['학원 교재 3단원 15번','(x + y + z)⁶ 의 전개식에서 서로 다른 항의 개수는?'],
-['마플 확통 p.25 9번','x + y + z ≤ 5 를 만족시키는 음이 아닌 정수 x, y, z 의 순서쌍의 개수는?'],
-['자이스토리 확통 p.22 10번','흰 공 6개를 서로 다른 상자 4개에 나누어 넣는 방법의 수는? (빈 상자가 있어도 된다)'],
-['블랙라벨 확통 p.19 15번','x + y + 2z = 10 을 만족시키는 음이 아닌 정수 x, y, z 의 순서쌍의 개수는?'],
-['고쟁이 확통 p.31 6번','같은 종류의 볼펜 7자루를 4명에게 적어도 한 자루씩 나누어 주는 방법의 수는?'],
-['학원 교재 3단원 18번','숫자 1, 2, 3 중에서 중복을 허락하여 5개를 택하는 조합의 수는?'],
-['마플 확통 p.26 12번','x + y + z = 9 를 만족시키는 홀수인 자연수 x, y, z 의 순서쌍의 개수는?']],
+['자이스토리 확통 p.21 7번','$x+y+z=7$ 을 만족시키는 음이 아닌 정수 $x,\\ y,\\ z$ 의 순서쌍 $(x,\\ y,\\ z)$ 의 개수는?'],
+['블랙라벨 확통 p.18 12번','같은 사탕 $8$개를 $3$명의 학생에게 남김없이 나누어 주는 방법의 수는?'],
+['고쟁이 확통 p.30 4번','$a+b+c+d=12$ 를 만족시키는 자연수 $a,\\ b,\\ c,\\ d$ 의 순서쌍의 개수는?'],
+['학원 교재 3단원 15번','$(x+y+z)^6$ 의 전개식에서 서로 다른 항의 개수는?'],
+['마플 확통 p.25 9번','$x+y+z\\le 5$ 를 만족시키는 음이 아닌 정수 $x,\\ y,\\ z$ 의 순서쌍의 개수는?'],
+['자이스토리 확통 p.22 10번','흰 공 $6$개를 서로 다른 상자 $4$개에 나누어 넣는 방법의 수는? (빈 상자가 있어도 된다)'],
+['블랙라벨 확통 p.19 15번','$x+y+2z=10$ 을 만족시키는 음이 아닌 정수 $x,\\ y,\\ z$ 의 순서쌍의 개수는?'],
+['고쟁이 확통 p.31 6번','같은 종류의 볼펜 $7$자루를 $4$명에게 적어도 한 자루씩 나누어 주는 방법의 수는?'],
+['학원 교재 3단원 18번','숫자 $1,\\ 2,\\ 3$ 중에서 중복을 허락하여 $5$개를 택하는 조합의 수는?'],
+['마플 확통 p.26 12번','$x+y+z=9$ 를 만족시키는 홀수인 자연수 $x,\\ y,\\ z$ 의 순서쌍의 개수는?']],
 fresh:[
-['오늘 올림 · 고쟁이 확통 p.32 2번','a + b + c = 8 을 만족시키는 음이 아닌 정수 a, b, c 의 순서쌍의 개수는?'],
-['오늘 올림 · 고쟁이 확통 p.32 5번','같은 공 5개를 서로 다른 주머니 3개에 나누어 넣는 방법의 수는?'],
-['오늘 올림 · 고쟁이 확통 p.33 8번','x + y + z + w = 6 을 만족시키는 자연수의 순서쌍의 개수는?'],
-['오늘 올림 · 고쟁이 확통 p.33 11번','(a + b)⁴ (x + y)³ 의 전개식에서 서로 다른 항의 개수는?']]}
+['오늘 올림 · 고쟁이 확통 p.32 2번','$a+b+c=8$ 을 만족시키는 음이 아닌 정수 $a,\\ b,\\ c$ 의 순서쌍의 개수는?'],
+['오늘 올림 · 고쟁이 확통 p.32 5번','같은 공 $5$개를 서로 다른 주머니 $3$개에 나누어 넣는 방법의 수는?'],
+['오늘 올림 · 고쟁이 확통 p.33 8번','$x+y+z+w=6$ 을 만족시키는 자연수의 순서쌍의 개수는?'],
+['오늘 올림 · 고쟁이 확통 p.33 11번','$(a+b)^4(x+y)^3$ 의 전개식에서 서로 다른 항의 개수는?']]}
 };
+/* ── 수식: 글 속 $…$ 를 KaTeX로 그림 ── */
+const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function mathHTML(t) { return String(t || '').split(/(\$[^$]+\$)/).map(p => { if (p.length > 2 && p[0] === '$' && p[p.length - 1] === '$') { const tex = p.slice(1, -1);
+  try { return window.katex ? katex.renderToString(tex, { throwOnError: false, output: 'html' }) : esc(tex); } catch (e) { return esc(tex); } } return esc(p); }).join(''); }
+const M = (tag, cls, t, style) => { const el = document.createElement(tag); if (cls) el.className = cls; if (style) el.setAttribute('style', style); el.innerHTML = mathHTML(t); return el; };
 /* ── 상태 ── */
 const E = window.QLEAR_ENGINE;
 const A = () => (window.QLEAR_ACADEMY && window.QLEAR_ACADEMY.connected && window.QLEAR_ACADEMY.connected()) ? window.QLEAR_ACADEMY : null;
@@ -193,7 +200,7 @@ function typeCard(full) {
     h('span', { class: 'note' }, E.subjects[E.subjectOf(code)] + ' · ' + (n ? '문제 ' + n + '개' + (POOL.demo ? ' (예시)' : '') : '은행에 문제 없음')));
   const kids = [head];
   if (full && n) {
-    const list = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, POOL.pool.slice(0, S.morePrev ? 12 : 3).map(p => h('div', { style: 'display:flex;flex-direction:column;gap:2px;border-top:1px solid #F1F5F9;padding-top:8px' }, h('span', { class: 'note' }, p.src), h('span', { style: 'font-size:14px;line-height:1.6' }, p.text))));
+    const list = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, POOL.pool.slice(0, S.morePrev ? 12 : 3).map(p => h('div', { style: 'display:flex;flex-direction:column;gap:2px;border-top:1px solid #F1F5F9;padding-top:8px' }, h('span', { class: 'note' }, p.src), M('span', '', p.text, 'font-size:14px;line-height:1.8'))));
     kids.push(list);
     if (n > 3) kids.push(h('button', { type: 'button', class: 'link', style: 'font-size:13px;color:#2F5BFF;align-self:flex-start', onclick: () => { S.morePrev = !S.morePrev; render(); } }, S.morePrev ? '접기' : '이 유형 문제 ' + n + '개 모두 보기'));
   }
@@ -208,7 +215,7 @@ function renderExample(chk) {
     S.ex.push(rec); S.queue.shift(); render(); };
   app.append(h('div', {}, h('h1', {}, chk ? '이 문제 라벨을 확인해 주세요' : '이 문제는 어디에 넣을까요?'),
     h('p', { class: 'sub' }, chk ? '새로 들어온 문제예요. 고른 답은 기준에 다시 반영돼요.' : '예시 ' + (S.ex.length + 1) + ' · 프로그램이 헷갈려하는 문제부터 보여 드려요. 맞으면 그대로, 아니면 바꿀 라벨을 골라 주세요.')));
-  app.append(h('div', { class: 'card' }, h('span', { class: 'note' }, p.src), h('span', { class: 'ptext' }, p.text),
+  app.append(h('div', { class: 'card' }, h('span', { class: 'note' }, p.src), M('span', 'ptext', p.text),
     h('div', { class: 'labels' }, h('div', { class: 'lab' }, h('small', {}, '프로그램이 정한 라벨'), h('b', {}, prog), h('em', {}, '확신 ' + Math.round(d.conf * 100) + '%')),
       h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'), h('div', { class: 'lab mine' }, h('small', {}, '내가 바꿀 라벨'), h('b', {}, '아래에서 골라 주세요'), h('em', {}, '맞으면 그대로')))));
   const toOf = label => label === nu ? 'new' : 'old';
@@ -262,7 +269,7 @@ function renderFresh(P, code) {
   const rows = fresh.map(p => { const r = E.applyProfile({ text: p.text, mathText: '', subject: E.subjectOf(code), top: [{ code, name: E.names[code], subject: E.subjectOf(code), p: 1 }] }, P, 1); return { p, t: r.top[0] }; });
   app.append(h('div', { class: 'card' }, h('b', {}, '새로 들어온 문제도 새 라벨로'),
     h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, '문제'), h('th', {}, '프로그램이 정한 라벨'), h('th', {}, '우리 학원 라벨'), h('th', {}, ''))),
-      h('tbody', {}, rows.map(({ p, t }) => h('tr', {}, h('td', {}, h('div', { class: 'note' }, p.src), p.text.length > 44 ? p.text.slice(0, 44) + '…' : p.text), h('td', {}, E.names[code]),
+      h('tbody', {}, rows.map(({ p, t }) => h('tr', {}, h('td', {}, h('div', { class: 'note' }, p.src), M('span', '', p.text)), h('td', {}, E.names[code]),
         h('td', { class: t && t.code !== code ? 'chg' : '' }, t ? (t.code !== code ? t.code + ' ' : '') + t.name : '숨김'),
         h('td', {}, t && t.confirm ? h('button', { type: 'button', class: 'chk', onclick: () => { S.check = p; render(); } }, '확인 ' + Math.round((t.splitConf || 0) * 100) + '%') : h('span', { class: 'ok' }, t && t.splitConf ? Math.round(t.splitConf * 100) + '%' : '')))))),
     h('span', { class: 'note' }, '"확인"을 누르면 프로그램 라벨 → 내가 바꿀 라벨 화면이 열려요. 고른 답은 기준에 다시 쌓여요.')));
