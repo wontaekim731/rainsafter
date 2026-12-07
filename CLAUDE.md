@@ -10,3 +10,4 @@
 - ppt.html: 수업 PPT 가리개 (pptx를 넣으면 슬라이드마다 문제 첫 줄 아래 가림 상자 + 누르면/→키로 사라지는 애니메이션, 브라우저 안에서만 처리, lib/jszip-3.10.1.min.js 사용, noindex)
 - lib/qlear-engine.js: 문제 분류 엔진 공유본 (사진 → 유형 순위, `QLEAR_ENGINE.classify(그림,{subject})`). 다른 페이지·프로젝트는 `<script src="https://wontaekim731.github.io/rainsafter/lib/qlear-engine.js">` 한 줄로 씀. fillin.html의 ENG(vec·rules·engine-v5)를 고치면 이 파일도 같이 맞춤
 - taxonomy.html: 우리 학원 유형 체계 손보기 (선다형 단계 화면 · 유형 나누기는 예시 문제에 "그대로/바꾸기"로 답하면 엔진의 learnSplit·splitDecide가 기준을 만듦 · 학원 로컬 은행에 문제가 없으면 예시 문제로 동작 · 저장은 기기 localStorage, 학원 DB 접속 시 서버 유형 체계에도, noindex)
+- start.html: 처음 시작 + 문제 찾기 초안 (기준 문제집 차례 → 우리 학원 유형 트리: 과목 > 대단원 > 큰 유형 > 엔진 세부 유형. 3문제 확인, 왼쪽 트리·오른쪽 문제, 세부 유형 '옮기기'로 합치기·나누기. 차례·문제는 예시 데이터, 저장은 localStorage 'qlear.tree.me', 학원 DB 접속 시 서버에도, noindex). taxonomy.html은 고급 화면

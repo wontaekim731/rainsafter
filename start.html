@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>처음 시작 · 우리 학원 유형 트리 · QLEAR</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F6F7F9;color:#0F172A;font-family:'Noto Sans KR',sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 60px;display:flex;flex-direction:column;gap:20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;color:#475569}
+.top b{color:#0F172A}
+.mode{font-size:12px;padding:4px 10px;border-radius:999px;background:#FFF7ED;color:#9A3412;font-weight:700}
+.bar{height:6px;background:#E2E8F0;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:#2F5BFF;border-radius:999px;transition:width .2s}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;min-height:26px}.crumbs span{padding:4px 10px;border-radius:999px;background:#E6ECFF;color:#2F5BFF;font-size:12px;font-weight:700}
+h1{margin:0;font-size:28px;font-weight:900;line-height:1.3}.sub{margin:8px 0 0;font-size:15px;color:#475569;line-height:1.6}
+.opts{display:flex;flex-direction:column;gap:12px}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:16px;padding:16px 20px;background:#fff;border:2px solid #E2E8F0;border-radius:16px}
+.opt:hover,.opt:focus-visible{border-color:#2F5BFF;background:#F5F7FF}
+.opt .n{flex:none;width:34px;height:34px;border-radius:10px;background:#F1F5F9;color:#475569;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700}
+.opt .t{flex:1;display:flex;flex-direction:column;gap:3px}.opt .t b{font-size:17px}.opt .t span{font-size:13px;color:#64748B}
+.opt .go{color:#94A3B8;font-size:20px}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.ptext{font-size:18px;line-height:1.7}
+.labels{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;border-top:1px solid #F1F5F9;padding-top:14px}
+.lab{flex:1 1 200px;display:flex;flex-direction:column;gap:5px;border-radius:12px;padding:12px 14px;background:#F8FAFC}
+.lab small{font-size:12px;color:#64748B}.lab b{font-size:16px}.lab em{font-style:normal;font-size:12px;color:#94A3B8}
+.lab.mine{background:#F5F7FF;border:2px dashed #93A9FF}.lab.mine small,.lab.mine b{color:#2F5BFF}
+.arrow{align-self:center;color:#94A3B8;font-size:20px}
+.chip{display:inline-block;padding:4px 9px;border-radius:7px;background:#0F766E;color:#fff;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid #E2E8F0;border-radius:10px;overflow:hidden}
+th{background:#F1F5F9;text-align:left;padding:8px 10px}td{padding:9px 10px;border-top:1px solid #F1F5F9;vertical-align:top}
+.chg{color:#2F5BFF;font-weight:700}.same{color:#94A3B8}.ok{color:#94A3B8;font-size:12px}
+.chk{all:unset;cursor:pointer;white-space:nowrap;color:#C2410C;font-weight:700;font-size:12px;border:1px solid #FDBA74;border-radius:6px;padding:3px 8px;background:#FFF7ED}
+.primary{height:54px;border:0;border-radius:14px;background:#2F5BFF;color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
+.ghost{height:46px;border:1px solid #CBD5E1;border-radius:12px;background:#fff;font:inherit;font-size:15px;cursor:pointer}
+.foot{display:flex;justify-content:space-between;align-items:center}
+.link{border:0;background:transparent;font:inherit;font-size:15px;color:#475569;cursor:pointer;padding:8px 0}.link.dim{color:#94A3B8;font-size:14px}
+.rule{background:#F8FAFC;border-radius:12px;padding:14px;font-size:14px;line-height:1.6;display:flex;flex-direction:column;gap:6px}
+.word{display:inline-block;padding:2px 8px;border-radius:6px;background:#E6ECFF;color:#2F5BFF;font-weight:700;margin-right:4px}
+input.txt{height:50px;border:2px solid #CBD5E1;border-radius:12px;padding:0 14px;font:inherit;font-size:17px;width:100%}
+.note{font-size:12px;color:#94A3B8;line-height:1.6}
+.wrap.wide{max-width:1180px}
+.split{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}.side{flex:1 1 340px;max-width:420px}.pane{flex:2 1 480px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.tree{gap:2px;padding:10px}.tunit{display:flex;flex-direction:column;gap:2px}
+.trow{display:flex;align-items:center;gap:6px;border-radius:10px;padding:4px 6px}.trow.unit{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:6px;padding:10px 6px 4px;font-size:13px;color:#475569}
+.trow.big.on,.trow.leaf.on{background:#EEF2FF;outline:2px solid #2F5BFF}.trow.leaf{margin-left:28px}
+.tw{all:unset;cursor:pointer;width:26px;height:26px;line-height:26px;text-align:center;color:#64748B;font-size:15px;flex:none;border-radius:6px}.tw:hover{background:#F1F5F9}
+.tname{all:unset;cursor:pointer;flex:1;min-width:0;padding:6px 2px;font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.trow.leaf .tname{font-size:13px;color:#334155}
+.code{font-family:'Space Grotesk',sans-serif;font-size:11px;color:#94A3B8}
+.cnt{flex:none;min-width:26px;text-align:center;font-family:'Space Grotesk',sans-serif;font-size:12px;color:#64748B;background:#F1F5F9;border-radius:999px;padding:2px 8px}
+.mv{flex:none;font:inherit;font-size:12px;border:1px solid #CBD5E1;border-radius:7px;padding:3px 4px;background:#fff;color:#475569;max-width:96px}
+.path{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:16px}
+.item{background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.tags{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.mini{font:inherit;font-size:12px;border:1px solid #CBD5E1;border-radius:8px;padding:5px 9px;background:#fff;cursor:pointer}.mini.on{background:#2F5BFF;border-color:#2F5BFF;color:#fff;font-weight:700}
+.fix{font-size:11px;font-weight:700;color:#9A3412;background:#FFEDD5;border-radius:999px;padding:2px 8px}
+.sim{background:#F8FAFC;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.empty{background:#fff;border:1px dashed #CBD5E1;border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+</style>
+
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="lib/qlear-engine.js"></script>
+<script>
+/* 예시 차례 (실제 책 차례를 읽어 오는 건 다음 단계): 과목 > 대단원 > 큰 유형(기준 문제집 차례) > 엔진 세부 유형 */
+const SCHEMES = {
+  M1: { subject: '대수', units: [
+    { unit: 'Ⅰ. 지수함수와 로그함수', types: [['거듭제곱근과 지수', ['Q01','Q02','Q03','Q04']], ['로그의 뜻과 계산', ['Q06','Q07','Q08','Q09']], ['상용로그와 실생활 활용', ['Q05','Q10']],
+      ['지수·로그함수의 그래프', ['Q11','Q12','Q13','Q16']], ['그래프의 활용 (교점·도형)', ['Q14','Q15','Q17']], ['지수·로그 방정식과 부등식', ['Q18','Q19']], ['지수·로그 고난도', ['Q20']]] },
+    { unit: 'Ⅱ. 삼각함수', types: [['일반각과 호도법', ['Q21']], ['삼각함수의 뜻과 성질', ['Q22','Q23']], ['삼각함수의 그래프', ['Q24','Q25']], ['삼각방정식·부등식', ['Q26']], ['사인법칙과 코사인법칙', ['Q27','Q28','Q29']]] },
+    { unit: 'Ⅲ. 수열', types: [['등차수열과 등비수열', ['Q30','Q31','Q32','Q33','Q34']], ['Σ와 여러 가지 수열', ['Q35','Q36','Q37','Q38']], ['귀납적 정의와 수학적 귀납법', ['Q39','Q40']]] }
+  ] },
+  PS: { subject: '확률과 통계', units: [
+    { unit: 'Ⅰ. 경우의 수', types: [['여러 가지 순열', ['PSQ01','PSQ02','PSQ03']], ['중복조합과 분할', ['PSQ04','PSQ05','PSQ06']], ['이항정리', ['PSQ07','PSQ08']]] },
+    { unit: 'Ⅱ. 확률', types: [['확률의 뜻과 덧셈정리', ['PSQ09','PSQ10']], ['조건부확률과 독립', ['PSQ11','PSQ12','PSQ13']]] },
+    { unit: 'Ⅲ. 통계', types: [['확률분포와 이항분포', ['PSQ14','PSQ15']], ['정규분포와 추정', ['PSQ16','PSQ17','PSQ18']]] }
+  ] }
+};
+/* 예시 문제 [출처, 글, 엔진 유형] */
+const ITEMS = [
+ ['자이스토리 대수 p.8 3번','∛2 × ⁶√16 을 간단히 하시오.','Q01'],['블랙라벨 대수 p.9 7번','(√(2∛4))³ 보다 큰 최소의 자연수는?','Q01'],
+ ['고쟁이 대수 p.10 12번','3^(a+b) = 4, 2^(a−b) = 5 일 때 3^(a²−b²) 의 값은?','Q04'],['마플 대수 p.11 5번','2^(5/2) × 2^(−1/2) 의 값은?','Q03'],
+ ['자이스토리 대수 p.15 9번','log2 12 − log2 3 의 값은?','Q07'],['블랙라벨 대수 p.17 14번','log_(x−1)(5 − x) 가 정의되기 위한 정수 x 의 개수는?','Q06'],
+ ['고쟁이 대수 p.18 8번','log 2 = a, log 3 = b 일 때 log 18 을 a, b 로 나타내면?','Q08'],['마플 대수 p.22 4번','상용로그 log 3.14 = 0.4969 일 때 log 314 의 값은?','Q10'],
+ ['자이스토리 대수 p.24 11번','어떤 소리의 세기 I 와 데시벨 L 사이에 L = 10 log(I/I₀) 가 성립할 때 …','Q05'],
+ ['블랙라벨 대수 p.30 6번','함수 y = 2^(x−1) + 3 의 그래프의 점근선의 방정식은?','Q11'],['고쟁이 대수 p.31 10번','−1 ≤ x ≤ 2 에서 함수 y = 3^(x+1) − 2 의 최댓값과 최솟값의 합은?','Q12'],
+ ['마플 대수 p.33 15번','세 수 A = ∛3, B = ⁴√5, C = ⁶√10 의 대소를 비교하시오.','Q13'],['자이스토리 대수 p.35 19번','함수 f(x) = log2(x − 1) 의 역함수의 그래프가 지나는 점은?','Q16'],
+ ['블랙라벨 대수 p.38 21번','두 곡선 y = 2^x 와 y = log2 x 가 직선 y = −x + k 와 만나는 두 점 사이의 거리가 √2 일 때 k 는?','Q15'],
+ ['고쟁이 대수 p.40 3번','방정식 4^x − 3·2^(x+1) + 8 = 0 의 모든 실근의 합은?','Q18'],
+ ['자이스토리 대수 p.47 29번','부등식 log3(x + 2) < 2 를 만족시키는 정수 x 의 개수는?','Q19'],['블랙라벨 대수 p.52 8번','방정식 log2(x + 1) + log2(x − 1) = 3 의 실근을 구하시오.','Q19'],
+ ['고쟁이 대수 p.41 17번','부등식 log2(x − 3) ≤ 4 를 만족시키는 자연수 x 의 개수는?','Q19'],['마플 대수 p.61 22번','두 부등식 log3 x < 2, log(x − 1) > 0 을 동시에 만족시키는 정수 x 의 최댓값과 최솟값의 합은?','Q19'],
+ ['블랙라벨 대수 p.60 30번','곡선 y = |log2 x| 와 직선 y = k 가 만나는 두 점의 x 좌표의 곱이 … 일 때 (고난도)','Q20'],
+ ['자이스토리 대수 p.70 4번','중심각의 크기가 π/3, 반지름의 길이가 6 인 부채꼴의 넓이는?','Q21'],['고쟁이 대수 p.73 9번','sin θ + cos θ = 1/2 일 때 sin θ cos θ 의 값은?','Q22'],
+ ['마플 대수 p.78 12번','함수 y = 2 sin(3x − π) + 1 의 주기와 최댓값은?','Q24'],['블랙라벨 대수 p.82 16번','0 ≤ x < 2π 에서 방정식 2cos²x − sin x − 1 = 0 의 모든 해의 합은?','Q26'],
+ ['자이스토리 대수 p.88 21번','삼각형 ABC 에서 a = 7, b = 5, C = 120° 일 때 c 의 값은?','Q28'],['고쟁이 대수 p.90 6번','삼각형 ABC 에서 A = 45°, B = 60°, a = 4 일 때 b 의 값은?','Q27'],
+ ['마플 대수 p.100 3번','첫째항이 3, 공차가 4 인 등차수열의 제10항은?','Q30'],['자이스토리 대수 p.104 11번','첫째항이 2, 공비가 3 인 등비수열의 첫째항부터 제5항까지의 합은?','Q33'],
+ ['블랙라벨 대수 p.110 8번','Σ_(k=1)^(10) (2k + 1) 의 값은?','Q36'],['고쟁이 대수 p.118 5번','a₁ = 1, a_(n+1) = 2a_n + 1 로 정의된 수열에서 a₅ 의 값은?','Q39'],
+ ['자이스토리 확통 p.21 7번','x + y + z = 7 을 만족시키는 음이 아닌 정수 x, y, z 의 순서쌍의 개수는?','PSQ05'],['블랙라벨 확통 p.18 12번','같은 사탕 8개를 3명에게 남김없이 나누어 주는 방법의 수는?','PSQ05'],
+ ['고쟁이 확통 p.12 4번','6명이 원탁에 둘러앉는 방법의 수는?','PSQ01'],['마플 확통 p.14 9번','A, A, B, B, C 를 일렬로 나열하는 방법의 수는?','PSQ02'],
+ ['자이스토리 확통 p.30 3번','(x + 2)^5 의 전개식에서 x³ 의 계수는?','PSQ08'],['블랙라벨 확통 p.40 6번','주사위를 두 번 던질 때 나온 눈의 합이 7 일 확률은?','PSQ09'],
+ ['고쟁이 확통 p.48 10번','P(A) = 1/3, P(B|A) = 1/2 일 때 P(A∩B) 는?','PSQ11'],['마플 확통 p.60 14번','확률변수 X 가 이항분포 B(20, 1/4) 을 따를 때 V(X) 는?','PSQ15'],
+ ['자이스토리 확통 p.70 8번','정규분포 N(50, 4²) 을 따르는 X 에 대하여 P(X ≥ 58) 은?','PSQ17']
+].map(([src, text, code], i) => ({ id: 'd' + i, src, text, code }));
+/* ── 상태·저장 ── */
+const E = window.QLEAR_ENGINE;
+const LS = (() => { try { localStorage.setItem('qlear.t', '1'); return localStorage; } catch (e) { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; } })();
+const KEY = 'qlear.tree.me', PREFIX = 'SB';
+const A = () => (window.QLEAR_ACADEMY && window.QLEAR_ACADEMY.connected && window.QLEAR_ACADEMY.connected()) ? window.QLEAR_ACADEMY : null;
+let P = null; try { P = JSON.parse(LS.getItem(KEY) || 'null'); } catch (e) {}
+const S = { view: P ? 'bank' : 'start', ch: [], open: {}, sel: null, cart: new Set(), similar: null, checks: [] };
+/* 기준 문제집 차례 → 우리 학원 유형 트리 (큰 유형 번호 SB-01…) */
+function buildTree(subj, book) { let n = 0; const sc = SCHEMES[subj];
+  return { id: 'me', prefix: PREFIX, subject: subj, book, corrections: [],
+    tree: sc.units.map(u => ({ unit: u.unit, types: u.types.map(([name, from]) => ({ id: PREFIX + '-' + String(++n).padStart(2, '0'), name, from: from.slice() })) })) }; }
+/* 트리를 엔진 profile 모양으로 (types = 큰 유형, from = 엔진 세부 유형) */
+const toProfile = T => ({ id: T.id, prefix: T.prefix, types: T.tree.flatMap(u => u.types), corrections: T.corrections, tree: T.tree, book: T.book, subject: T.subject });
+async function save() { LS.setItem(KEY, JSON.stringify(P)); const ac = A(); if (ac) { try { await ac.saveTaxonomy('me', toProfile(P)); } catch (e) { console.warn('[tree] 서버 저장 실패', e); } } }
+const bigOf = (T, code) => { for (const u of T.tree) for (const t of u.types) if (t.from.includes(code)) return t; return null; };
+const bigById = (T, id) => { for (const u of T.tree) for (const t of u.types) if (t.id === id) return t; return null; };
+/* 문제 하나의 우리 학원 유형: 선생님이 고친 게 있으면 그것, 없으면 엔진 유형이 든 가지 */
+function labelOf(T, it) { const c = (T.corrections || []).find(c => c.text === it.text); return (c && bigById(T, c.to)) || bigOf(T, it.code); }
+const itemsOf = subj => ITEMS.filter(it => E.subjectOf(it.code) === subj);
+
+/* ── 그리기 도구 ── */
+const app = document.getElementById('app');
+const h = (tag, attrs, ...kids) => { const el = document.createElement(tag); for (const k in attrs || {}) { const v = attrs[k]; if (v == null || v === false) continue; if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); }
+  kids.flat().forEach(c => c != null && c !== false && el.append(c.nodeType ? c : document.createTextNode(String(c)))); return el; };
+const optList = (opts) => h('div', { class: 'opts', role: 'radiogroup' }, opts.map((o, i) => h('button', { type: 'button', class: 'opt', role: 'radio', disabled: o.off ? 'disabled' : null, style: o.off ? 'opacity:.45;cursor:default' : null, onclick: o.off ? null : o.go },
+  h('span', { class: 'n' }, i + 1), h('span', { class: 't' }, h('b', {}, o.label), o.hint ? h('span', {}, o.hint) : null), h('span', { class: 'go', 'aria-hidden': 'true' }, '›'))));
+let KEYS = null;
+
+/* ── 처음 시작 ── */
+const BOOKS = ['고쟁이', '블랙라벨', '자이스토리', '마플 시너지'];
+function renderStart() {
+  const [subj, book] = S.ch, step = S.ch.length >= 2 ? (S.ch[2] ? 3 + S.checks.length : 2) : S.ch.length;
+  const total = 6, at = Math.min(step, total);
+  app.append(h('div', { class: 'top' }, h('b', {}, '처음 시작하기 · 기준 문제집으로 우리 학원 유형 만들기'), h('span', {}, at >= total ? '완료' : (at + 1) + ' / ' + total)),
+    h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(at / total * 100) + '%' })),
+    h('div', { class: 'crumbs' }, [subj && SCHEMES[subj].subject, book].filter(Boolean).map(c => h('span', {}, c))));
+  let opts = [];
+  if (!subj) { app.append(head('어느 과목부터 시작할까요?', '고등부 2022 개정 과목이에요. 다른 과목은 나중에 같은 방식으로 추가해요.'));
+    opts = [{ label: '대수', hint: '지수·로그, 삼각함수, 수열', go: () => pick('M1') }, { label: '확률과 통계', hint: '경우의 수, 확률, 통계', go: () => pick('PS') },
+      { label: '공통수학1 · 공통수학2 · 미적분Ⅰ', hint: '초안에서는 준비 중', off: true }]; }
+  else if (!book) { app.append(head('제일 좋아하는 문제집을 골라 주세요', '이 문제집 차례가 우리 학원 큰 유형이 돼요. 수업에서 가장 많이 쓰는 책이면 좋아요.'));
+    opts = BOOKS.map(b => ({ label: b + ' ' + SCHEMES[subj].subject, hint: '앱이 이미 읽을 줄 아는 책', go: () => pick(b + ' ' + SCHEMES[subj].subject) }))
+      .concat([{ label: '우리 학원 교재 올리기', hint: 'PDF·스캔에서 차례 읽기 (다음 단계)', off: true }]); }
+  else if (!S.ch[2]) { const T = buildTree(subj, book), n = T.tree.reduce((a, u) => a + u.types.length, 0);
+    app.append(head('이 차례로 큰 유형 ' + n + '개를 만들었어요', '줄기만 보여요. 큰 유형을 누르면 그 아래 들어간 엔진 세부 유형(가지)이 펼쳐져요.'));
+    app.append(treeCard(T, itemsOf(subj), true));
+    app.append(h('p', { class: 'note' }, '초안이라 차례는 예시예요. 책마다 실제 차례를 읽어 오는 건 다음 단계예요.'));
+    opts = [{ label: '이대로 시작할게요', hint: '다른 책 문제 3개로 맞는지 확인해요', go: () => { P = T; S.checks = []; S.queue = pickChecks(T, subj); S.ch.push('ok'); render(); } }]; }
+  else if (S.queue.length) { renderCheck(); return foot(); }
+  else { const ok = S.checks.filter(c => c.ok).length;
+    app.append(head('준비 끝!', '"' + book + '" 차례로 우리 학원 유형을 만들었어요. 이제 다른 문제집을 올려도 이 유형으로 나눠져요.'));
+    app.append(h('div', { class: 'card' }, h('span', {}, '확인한 문제 3개 중 프로그램이 맞힌 것 ', h('b', { style: 'color:#2F5BFF;font-size:20px' }, ok), ' 개'),
+      h('span', { class: 'note' }, '고친 답은 저장해서, 비슷한 문제가 오면 선생님 답을 따라가요.')));
+    opts = [{ label: '문제 찾기 화면으로', hint: '왼쪽 유형 트리, 오른쪽 그 유형 문제', go: async () => { await save(); S.view = 'bank'; S.sel = null; render(); } }]; }
+  app.append(optList(opts)); KEYS = opts.filter(o => !o.off).map(o => o.go); foot();
+}
+const head = (t, s) => h('div', {}, h('h1', {}, t), h('p', { class: 'sub' }, s));
+function foot() { app.append(h('div', { class: 'foot' }, h('button', { type: 'button', class: 'link', style: S.ch.length ? null : 'visibility:hidden', onclick: back }, '‹ 이전'),
+  P && S.view === 'start' && LS.getItem(KEY) ? h('button', { type: 'button', class: 'link dim', onclick: () => { S.view = 'bank'; render(); } }, '문제 찾기로 →') : h('span'))); }
+function pick(v) { S.ch.push(v); render(); }
+function back() { if (S.ch[2] && S.checks.length) { const c = S.checks.pop(); S.queue.unshift(c.it); P.corrections = P.corrections.filter(x => x.text !== c.it.text); return render(); } if (S.ch[2]) { S.queue = []; } S.ch.pop(); render(); }
+/* 확인할 문제: 기준 문제집이 아닌 책에서, 서로 다른 큰 유형으로 3개 */
+function pickChecks(T, subj) { const own = (S.ch[1] || '').split(' ')[0]; const seen = new Set(), out = [];
+  for (const it of itemsOf(subj)) { if (it.src.indexOf(own) === 0) continue; const b = bigOf(T, it.code); if (!b || seen.has(b.id)) continue; seen.add(b.id); out.push(it); }
+  return [out[0], out[Math.floor(out.length / 2)], out[out.length - 1]].filter(Boolean); }
+function renderCheck() {
+  const it = S.queue[0], b = labelOf(P, it), flat = P.tree.flatMap(u => u.types), i = flat.indexOf(b), alt = flat[i + 1] || flat[i - 1];
+  app.append(head('이 유형이 맞나요?', '확인 ' + (S.checks.length + 1) + ' / 3 · 다른 문제집 문제를 우리 학원 유형으로 나눠 봤어요.'));
+  app.append(h('div', { class: 'card' }, h('span', { class: 'note' }, it.src), h('span', { class: 'ptext' }, it.text),
+    h('div', { class: 'labels' }, h('div', { class: 'lab' }, h('small', {}, '프로그램이 정한 유형'), h('b', {}, b.id + ' ' + b.name), h('em', {}, '엔진 유형: ' + (E.names[it.code] || it.code))),
+      h('span', { class: 'arrow' }, '→'), h('div', { class: 'lab mine' }, h('small', {}, '내가 바꿀 유형'), h('b', {}, '아래에서 골라 주세요'), h('em', {}, '맞으면 그대로')))));
+  const done = (ok, to) => { S.checks.push({ it, ok }); if (to) P.corrections.push({ text: it.text, to: to.id }); S.queue.shift(); render(); };
+  const opts = [{ label: '맞아요 · ' + b.id + ' ' + b.name, hint: '프로그램 유형 그대로', go: () => done(true) }, { label: '→ ' + alt.id + ' ' + alt.name, hint: '이 유형으로 바꾸기', go: () => done(false, alt) },
+    { label: '건너뛰기', hint: '애매해요', go: () => done(false) }];
+  app.append(optList(opts)); KEYS = opts.map(o => o.go);
+}
+/* 유형 트리: 단원 > 큰 유형(줄기) > 엔진 세부 유형(가지) */
+function treeCard(T, items, preview) {
+  const cnt = {}; items.forEach(it => { const b = labelOf(T, it); if (b) cnt[b.id] = (cnt[b.id] || 0) + 1; cnt[it.code] = (cnt[it.code] || 0) + 1; });
+  return h('div', { class: 'tree card' }, T.tree.map((u, ui) => h('div', { class: 'tunit' },
+    h('button', { type: 'button', class: 'trow unit', onclick: () => { S.open['u' + ui] = S.open['u' + ui] === false; render(); } }, h('span', { class: 'tw' }, S.open['u' + ui] === false ? '▸' : '▾'), h('b', {}, u.unit)),
+    S.open['u' + ui] === false ? null : u.types.map(t => { const op = !!S.open[t.id], on = S.sel && S.sel.big === t.id && !S.sel.code;
+      return h('div', {}, h('div', { class: 'trow big' + (on ? ' on' : '') },
+        h('button', { type: 'button', class: 'tw', 'aria-label': op ? '접기' : '펼치기', onclick: () => { S.open[t.id] = !op; render(); } }, op ? '▾' : '▸'),
+        h('button', { type: 'button', class: 'tname', onclick: () => { if (preview) { S.open[t.id] = !op; } else { S.sel = { big: t.id }; S.similar = null; } render(); } }, h('span', { class: 'chip' }, t.id), ' ', t.name),
+        h('span', { class: 'cnt' }, cnt[t.id] || 0)),
+        op ? t.from.map(c => { const onc = S.sel && S.sel.code === c; return h('div', { class: 'trow leaf' + (onc ? ' on' : '') },
+          h('button', { type: 'button', class: 'tname', onclick: () => { if (!preview) { S.sel = { big: t.id, code: c }; S.similar = null; render(); } } }, E.names[c] || c, h('span', { class: 'code' }, c)),
+          h('span', { class: 'cnt' }, cnt[c] || 0),
+          preview ? null : moveSelect(T, t, c)); }) : null); }))));
+}
+/* 가지 옮기기: 엔진 세부 유형 하나를 다른 큰 유형 아래로 (= 합치기·나누기) */
+function moveSelect(T, t, c) { const sel = h('select', { class: 'mv', 'aria-label': (E.names[c] || c) + ' 옮기기', onchange: async e => { const to = bigById(T, e.target.value); if (!to) return; t.from = t.from.filter(x => x !== c); to.from.push(c); S.open[to.id] = true; await save(); render(); } },
+  h('option', { value: '' }, '옮기기'), T.tree.flatMap(u => u.types).filter(x => x !== t).map(x => h('option', { value: x.id }, x.id + ' ' + x.name))); return sel; }
+
+/* ── 문제 찾기: 왼쪽 트리, 오른쪽 그 가지 문제 ── */
+function renderBank() {
+  const items = itemsOf(P.subject);
+  app.append(h('div', { class: 'top' }, h('b', {}, '문제 찾기 · ' + SCHEMES[P.subject].subject), h('span', {}, '기준 문제집 ', h('b', {}, P.book), ' · 시험지에 담음 ', h('b', { style: 'color:#2F5BFF' }, S.cart.size), '개')));
+  const right = h('div', { class: 'pane' });
+  const list = !S.sel ? [] : items.filter(it => S.sel.code ? it.code === S.sel.code && labelOf(P, it) && labelOf(P, it).id === S.sel.big : (labelOf(P, it) || {}).id === S.sel.big);
+  if (!S.sel) right.append(h('div', { class: 'empty' }, h('b', {}, '왼쪽 트리에서 유형을 눌러 주세요'), h('span', { class: 'note' }, '큰 유형을 누르면 그 아래 문제 전부, ▸ 를 눌러 펼친 세부 유형을 누르면 그 유형 문제만 보여요. 세부 유형 옆 "옮기기"로 다른 큰 유형 아래로 옮길 수 있어요 (합치기·나누기).')));
+  else { const b = bigById(P, S.sel.big);
+    right.append(h('div', { class: 'path' }, h('span', { class: 'chip' }, b.id), ' ', h('b', {}, b.name), S.sel.code ? h('span', { class: 'note' }, '  ›  ' + (E.names[S.sel.code] || S.sel.code)) : null, h('span', { class: 'note', style: 'margin-left:auto' }, list.length + '문제')));
+    if (!list.length) right.append(h('div', { class: 'empty' }, h('span', { class: 'note' }, '이 유형 문제가 아직 없어요. 문제 모으기에서 문제집을 올리면 여기 쌓여요.')));
+    list.forEach(it => { const lb = labelOf(P, it), inCart = S.cart.has(it.id), fixed = (P.corrections || []).some(c => c.text === it.text);
+      right.append(h('div', { class: 'item' }, h('div', { class: 'note' }, it.src), h('div', { class: 'ptext', style: 'font-size:15px' }, it.text),
+        h('div', { class: 'tags' }, h('span', { class: 'chip' }, lb.id), h('span', {}, lb.name), h('span', { class: 'note' }, '엔진: ' + (E.names[it.code] || it.code)), fixed ? h('span', { class: 'fix' }, '선생님이 고침') : null,
+          h('span', { style: 'margin-left:auto;display:flex;gap:6px' }, h('button', { type: 'button', class: 'mini', onclick: () => { S.similar = S.similar === it.id ? null : it.id; render(); } }, '비슷한 문제'),
+            h('button', { type: 'button', class: 'mini' + (inCart ? ' on' : ''), onclick: () => { inCart ? S.cart.delete(it.id) : S.cart.add(it.id); render(); } }, inCart ? '담음 ✓' : '시험지에 담기'))),
+        S.similar === it.id ? similarBox(it, items) : null)); }); }
+  app.append(h('div', { class: 'split' }, h('div', { class: 'side' }, treeCard(P, items, false)), right));
+  app.append(h('div', { class: 'foot' }, h('button', { type: 'button', class: 'link dim', onclick: () => { S.view = 'start'; S.ch = []; S.checks = []; S.queue = []; render(); } }, '기준 문제집 다시 고르기'),
+    h('button', { type: 'button', class: 'link dim', onclick: () => { if (confirmReset()) { LS.removeItem(KEY); P = null; S.view = 'start'; S.ch = []; render(); } } }, '초안 지우기')));
+}
+const confirmReset = () => true;
+function similarBox(it, items) { const sims = items.filter(x => x.id !== it.id).map(x => ({ x, s: E.simText(it.text, x.text) + ((labelOf(P, x) || {}).id === (labelOf(P, it) || {}).id ? 0.15 : 0) })).sort((a, b) => b.s - a.s).slice(0, 3);
+  return h('div', { class: 'sim' }, h('b', { style: 'font-size:13px' }, '비슷한 문제 (같은 유형 우선, 쌍둥이 문제지 후보)'), sims.map(({ x }) => h('div', { class: 'note', style: 'color:#334155' }, (labelOf(P, x) || {}).id + ' · ' + x.src + ' — ' + x.text))); }
+
+function render() { app.innerHTML = ''; KEYS = null; app.className = 'wrap' + (S.view === 'bank' ? ' wide' : ''); S.view === 'bank' && P ? renderBank() : renderStart(); }
+document.addEventListener('keydown', e => { if (/INPUT|SELECT/.test(e.target.tagName)) return; const n = +e.key; if (KEYS && n >= 1 && n <= KEYS.length) KEYS[n - 1](); });
+S.queue = []; render();
+</script>
+</body>
+</html>
