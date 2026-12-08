@@ -11257,7 +11257,7 @@ function bkVisible(){const F=QB.f,q=QB.qtxt.toLowerCase();return QB.items.filter
 function bkFacet(key,get,label){const M=new Map();for(const it of QB.items){const vs=get(it);for(const v of (Array.isArray(vs)?vs:[vs])){if(v==null)continue;M.set(v,(M.get(v)||0)+1)}}return M}
 /* v47.295 원태 '문제 은행 프로그램을 여기에 붙여야지': 시험판(start.html, 같은 주소)이 bank.html?bank&in=start 를 안에 띄운다.
    시험판 → {type:'qlbank-start', hint, handle}: 정리 결과와 이미 허락받은 폴더를 받아 바로 읽기. 문제 은행 → {type:'qlbank-status'}: 권·문항·정답·유형 수와 읽는 중인 책 */
-const BK_IN=(()=>{try{return new URLSearchParams(location.search).get('in')==='start'&&window.parent!==window}catch(e){return false}})();
+const BK_IN=(()=>{try{return (new URLSearchParams(location.search).get('in')==='start'||/[#&]in-start\b/.test(location.hash))&&window.parent!==window}catch(e){return false}})();
 function bkPost(now){if(!BK_IN)return;const go=()=>{QB._pt=0;try{parent.postMessage({type:'qlbank-status',loaded:!!QB.loaded,books:QB.books.length,items:QB.items.length,keys:QB.items.filter(i=>i.key).length,eng:QB.items.filter(i=>i.eng).length,busy:!!(QB.busy||QB.cls),cur:QB.curB?bnName(QB.curB):'',txt:String(QB.curTxt||'').replace(/<[^>]+>/g,'')},location.origin)}catch(e){}};if(now){clearTimeout(QB._pt);go();return}if(!QB._pt)QB._pt=setTimeout(go,700)}
 if(BK_IN)addEventListener('message',async e=>{if(e.origin!==location.origin||e.source!==parent)return;const d=e.data||{};if(d.type!=='qlbank-start')return;
   for(let i=0;i<80&&!QB.loaded;i++)await new Promise(r=>setTimeout(r,100));
