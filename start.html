@@ -76,6 +76,7 @@ input.txt{height:50px;border:2px solid #CBD5E1;border-radius:12px;padding:0 14px
 .adv{position:relative}.adv summary{list-style:none;cursor:pointer;font-size:13px;color:#64748B;padding:6px 8px}.adv summary::-webkit-details-marker{display:none}
 .advbox,.menu{position:absolute;right:0;top:100%;z-index:5;background:#fff;border:1px solid #E2E8F0;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.12);padding:6px;display:flex;flex-direction:column;min-width:200px}
 .advbox button,.advbox a,.menu button{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;font-size:14px;color:#0F172A}.advbox button:hover,.advbox a:hover,.menu button:hover{background:#F1F5F9}.menu{min-width:140px}
+.home{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:12px;border:1px solid #E2E8F0;background:#fff}.home:hover{border-color:#2F5BFF}.home b{font-size:15px}.logo.sm{width:28px;height:28px;border-radius:8px;font-size:14px}
 .warn{font-size:12px;font-weight:700;color:#9A3412;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:5px 9px}
 .dl{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px}.dl.d상{background:#FEE2E2;color:#B91C1C}.dl.d중{background:#FEF3C7;color:#92400E}.dl.d하{background:#DCFCE7;color:#166534}
 .conn{max-width:520px;margin:40px auto 0;display:flex;flex-direction:column;gap:16px}.logo{width:36px;height:36px;border-radius:10px;background:#2F5BFF;color:#fff;display:flex;align-items:center;justify-content:center;font-family:Space Grotesk,sans-serif;font-weight:700}
@@ -186,7 +187,7 @@ function renderConnect() {
 const BOOKS = ['고쟁이', '블랙라벨', '자이스토리', '마플 시너지'];
 function renderStart() {
   const subj = S.subj || 'M1', name = SCHEMES[subj].subject;
-  app.append(h('div', { class: 'top' }, h('b', {}, (AC ? AC.name + ' · ' : '') + '처음 시작'), h('span', {}, '한 번만 하면 돼요')));
+  app.append(h('div', { class: 'top' }, P ? homeBtn() : h('b', {}, (AC ? AC.name + ' · ' : '') + '처음 시작'), h('span', {}, '한 번만 하면 돼요')));
   app.append(head('제일 많이 쓰는 문제집을 골라 주세요', '이 책 차례대로 우리 학원 유형이 만들어져요. 다른 책 문제도 이 유형으로 나눠져요.'));
   app.append(h('div', { class: 'seg', style: 'margin-bottom:4px' }, [['M1', '대수'], ['PS', '확률과 통계']].map(([k, v]) => h('button', { type: 'button', class: subj === k ? 'on' : '', onclick: () => { S.subj = k; render(); } }, v))));
   const opts = BOOKS.map(b => ({ label: b + ' ' + name, hint: '', go: async () => { P = buildTree(subj, b + ' ' + name); await save(); S.view = 'bank'; S.tab = 'find'; S.sel = null; render(); } }))
@@ -324,6 +325,9 @@ function examPanel(items) {
   }
   return card; }
 const alert0 = () => { S.toast = '범위 안 같은 난이도에서 바꿀 문제가 더 없어요'; setTimeout(() => { S.toast = null; render(); }, 1800); };
+/* 홈 버튼: 어디서든 한 번에 메인(문제 찾기 첫 화면)으로. 열린 메뉴·설정·쌍둥이도 모두 닫음 */
+function goHome() { Object.assign(S, { view: 'bank', tab: 'find', sel: null, menu: null, similar: null, fix: null, moreOpen: false, toast: null }); render(); window.scrollTo(0, 0); }
+const homeBtn = () => h('button', { type: 'button', class: 'home', 'aria-label': '홈으로', onclick: goHome }, h('span', { class: 'logo sm' }, 'Q'), h('b', {}, '홈'), h('span', { class: 'note' }, (AC ? AC.name + ' · ' : '') + (P ? SCHEMES[P.subject].subject : '')));
 /* ── 메인: 탭 2개 (문제 찾기 · 시험지 만들기) + 고급 메뉴 ── */
 function renderBank() {
   const items = itemsOf(P.subject), tab = S.tab || 'find';
@@ -333,7 +337,7 @@ function renderBank() {
     h('button', { type: 'button', onclick: () => { S.view = 'start'; render(); } }, '기준 문제집 바꾸기'),
     h('button', { type: 'button', onclick: () => { LS.removeItem('qlear.demo.ac'); AC = null; S.view = 'connect'; render(); } }, '접속 끊기'),
     h('button', { type: 'button', onclick: () => { LS.removeItem(KEY); P = null; S.view = 'start'; render(); } }, '처음부터 다시')));
-  app.append(h('div', { class: 'top' }, h('b', {}, (AC ? AC.name + ' · ' : '') + SCHEMES[P.subject].subject), h('div', { class: 'tabs' },
+  app.append(h('div', { class: 'top' }, homeBtn(), h('div', { class: 'tabs' },
     h('button', { type: 'button', class: tab === 'find' ? 'on' : '', onclick: () => { S.tab = 'find'; render(); } }, '문제 찾기'),
     h('button', { type: 'button', class: tab === 'exam' ? 'on' : '', onclick: () => { S.tab = 'exam'; render(); } }, '시험지 만들기', S.cart.size ? h('span', { class: 'badge' }, S.cart.size) : null)), adv));
   const right = h('div', { class: 'pane' });
