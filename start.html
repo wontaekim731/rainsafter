@@ -81,6 +81,7 @@ input.txt{height:50px;border:2px solid #CBD5E1;border-radius:12px;padding:0 14px
 .hbig{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid #E2E8F0;border-radius:18px;padding:28px 24px;min-height:150px}.hbig:hover{border-color:#2F5BFF;box-shadow:0 6px 20px rgba(47,91,255,.12)}
 .hbig b{font-size:22px;color:#0F172A}.hbig span{font-size:14px;color:#475569}.hbig .go{position:absolute;right:20px;bottom:18px;font-size:26px;color:#2F5BFF}
 .drop{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;border:2px dashed #93A6FF;background:#F5F7FF;border-radius:18px;padding:36px 20px;text-align:center}.drop:hover{background:#EEF2FF}.drop b{font-size:18px;color:#2F5BFF}
+.lrow{display:grid;grid-template-columns:1fr 90px 1.2fr;gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid #F1F5F9}.lrow.head{font-size:12px;color:#64748B;font-weight:700}
 .warn{font-size:12px;font-weight:700;color:#9A3412;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:5px 9px}
 .dl{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px}.dl.d상{background:#FEE2E2;color:#B91C1C}.dl.d중{background:#FEF3C7;color:#92400E}.dl.d하{background:#DCFCE7;color:#166534}
 .conn{max-width:520px;margin:40px auto 0;display:flex;flex-direction:column;gap:16px}.logo{width:36px;height:36px;border-radius:10px;background:#2F5BFF;color:#fff;display:flex;align-items:center;justify-content:center;font-family:Space Grotesk,sans-serif;font-weight:700}
@@ -152,7 +153,7 @@ async function save() { LS.setItem(KEY, JSON.stringify(P)); const ac = A(); if (
 const bigOf = (T, code) => { for (const u of T.tree) for (const t of u.types) if (t.from.includes(code)) return t; return null; };
 const bigById = (T, id) => { for (const u of T.tree) for (const t of u.types) if (t.id === id) return t; return null; };
 /* 문제 하나의 우리 학원 유형: 선생님이 고친 게 있으면 그것, 없으면 엔진 유형이 든 가지 */
-function labelOf(T, it) { const c = (T.corrections || []).find(c => c.text === it.text); return (c && bigById(T, c.to)) || bigOf(T, it.code); }
+function labelOf(T, it) { const c = (T.corrections || []).find(c => c.text === it.text); return (c && bigById(T, c.to)) || (T.bookLabels && T.bookLabels[bookWord(it.src)] ? tocLabelOf(bookWord(it.src), it) : null) || bigOf(T, it.code); }
 /* 모은 문제집: 과목마다 책 이름 첫 낱말 (고쟁이·블랙라벨·자이스토리·마플). 모은 책 문제만 찾기·시험지에 나옴 */
 const COLLKEY = 'qlear.coll.me', bookWord = src => String(src || '').split(' ')[0];
 const collOf = subj => { let c = {}; try { c = JSON.parse(LS.getItem(COLLKEY) || '{}'); } catch (e) {} return c[subj] || (P && P.subject === subj ? [bookWord(P.book)] : []); };
@@ -353,8 +354,45 @@ function renderHome(items) {
     h('div', { class: 'card', style: 'gap:8px' }, h('b', {}, '최근 만든 시험지'),
       list.length ? list.slice(0, 5).map(e => h('div', { class: 'twin' }, h('b', {}, e.name), h('span', { class: 'note' }, e.date + ' · ' + e.n + '문제 · ' + e.pts + '점'))) : h('span', { class: 'note' }, '아직 없어요. 시험지 만들기에서 [저장·인쇄]를 누르면 여기 쌓여요.'))));
 }
+/* ── 문제집 라벨 붙이기: 차례(단원 + 시작 쪽)를 확인하면 그 책 문제 전체에 유형 라벨. 엔진과 다른 문제만 묻기 ── */
+const pageOf = it => +((String(it.src).match(/p\.(\d+)/) || [])[1] || 0);
+function tocRows(w) { /* 시험판: 예시 문제 쪽에서 차례를 흉내 (실제로는 책 차례 쪽을 읽음) */
+  if (P.bookLabels && P.bookLabels[w]) return P.bookLabels[w];
+  const its = allItemsOf(P.subject).filter(it => bookWord(it.src) === w), by = {};
+  its.forEach(it => { const b = bigOf(P, it.code); if (b) by[b.id] = Math.min(by[b.id] || 1e9, pageOf(it)); });
+  return Object.keys(by).sort((a, b) => by[a] - by[b]).map(id => ({ name: bigById(P, id).name, from: by[id], to: id })); }
+const tocLabelOf = (w, it) => { const rows = (P.bookLabels || {})[w]; if (!rows) return null; let r = null; for (const x of rows) if (pageOf(it) >= x.from) r = x; return r ? bigById(P, r.to) : null; };
+function renderLabel() {
+  const w = S.labelBook, subj = P.subject, its = allItemsOf(subj).filter(it => bookWord(it.src) === w), rows = S.rows || (S.rows = JSON.parse(JSON.stringify(tocRows(w))));
+  S.eng = S.eng || {};
+  const need = its.filter(it => !(it.id in S.eng));
+  if (need.length && !S.engBusy) { S.engBusy = true; (async () => { for (const it of need) { try { const r = await E.classifyText(plain(it.text), { subject: subj }); const t = (r.top || r || [])[0]; S.eng[it.id] = t ? (t.code || t.id || t[0]) : null; } catch (e) { S.eng[it.id] = null; } } S.engBusy = false; render(); })(); }
+  const types = P.tree.flatMap(u => u.types), saved = !!(P.bookLabels && P.bookLabels[w]);
+  const box = h('div', { class: 'home-wrap' }, h('button', { type: 'button', class: 'link', style: 'align-self:flex-start', onclick: () => { S.labelBook = null; S.rows = null; render(); } }, '‹ 문제 모으기로'),
+    h('h1', {}, w + ' ' + SCHEMES[subj].subject + ' 라벨 붙이기'),
+    h('p', { class: 'sub' }, '책 차례에서 단원과 시작 쪽을 읽었어요. 쪽과 유형이 맞는지만 보고 저장하면, 이 책 문제 전체에 유형 라벨이 붙어요.'));
+  const tbl = h('div', { class: 'card', style: 'gap:6px' }, h('div', { class: 'lrow head' }, h('span', {}, '차례 단원'), h('span', {}, '시작 쪽'), h('span', {}, '우리 학원 유형')),
+    rows.map((r, i) => h('div', { class: 'lrow' }, h('b', {}, (i + 1) + '. ' + r.name),
+      h('input', { type: 'number', class: 'pts', value: r.from, 'aria-label': r.name + ' 시작 쪽', onchange: e => { r.from = +e.target.value || r.from; rows.sort((a, b) => a.from - b.from); render(); } }),
+      h('select', { class: 'mv', style: 'max-width:none', 'aria-label': r.name + ' 유형', onchange: e => { r.to = e.target.value; } }, types.map(t => h('option', { value: t.id, selected: t.id === r.to ? 'selected' : null }, t.id + ' ' + t.name))))));
+  box.append(tbl, h('span', { class: 'note' }, '시험판이라 차례는 예시 문제 쪽에서 흉내 냈어요. 실제로는 책의 차례 쪽을 읽어서 채워요. 시중 문제집은 한 번 라벨을 붙이면 모든 학원이 같이 써요.'));
+  box.append(h('button', { type: 'button', class: 'primary', onclick: async () => { P.bookLabels = P.bookLabels || {}; P.bookLabels[w] = rows.map(r => ({ ...r })); await save(); S.toast = '라벨 저장: ' + its.length + '문제'; render(); setTimeout(() => { S.toast = null; render(); }, 1800); } }, saved ? '라벨 다시 저장' : '이대로 라벨 저장 (' + its.length + '문제)'));
+  if (S.toast) box.append(h('div', { class: 'warn', style: 'background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast));
+  if (saved) {
+    if (S.engBusy) box.append(h('span', { class: 'note' }, '엔진이 문제를 읽는 중이에요…'));
+    else { const res = its.map(it => { const toc = tocLabelOf(w, it), eng = S.eng[it.id] ? bigOf(P, S.eng[it.id]) : null, fix = (P.corrections || []).find(c => c.text === it.text); return { it, toc, eng, fix }; });
+      const diff = res.filter(r => r.toc && r.eng && r.toc.id !== r.eng.id), open = diff.filter(r => !r.fix), same = res.length - diff.length;
+      box.append(h('div', { class: 'card', style: 'gap:8px' }, h('b', {}, '차례 라벨과 엔진이 같은 문제 ' + same + '개 · 다른 문제 ' + diff.length + '개'),
+        h('span', { class: 'note' }, '다른 문제만 골라 주세요. 이 답이 엔진을 가르치는 가장 값진 라벨이에요.' + (diff.length ? '' : ' 다른 문제가 없어요.')),
+        diff.map(({ it, toc, eng, fix }) => h('div', { class: 'twin', style: 'flex-direction:column;align-items:stretch' }, h('div', { style: 'display:flex;gap:8px;align-items:center' }, h('span', { class: 'note' }, it.src), fix ? h('span', { class: 'fix', style: 'background:#DCFCE7;color:#166534' }, '골랐어요 · ' + bigById(P, fix.to).name) : null), M('', it.text),
+          h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, [['차례', toc], ['엔진', eng]].map(([k, t]) => h('button', { type: 'button', class: 'mini' + (fix && fix.to === t.id ? ' on' : ''), onclick: async () => { P.corrections = (P.corrections || []).filter(c => c.text !== it.text); P.corrections.push({ text: it.text, to: t.id }); await save(); render(); } }, k + ' 쪽이 맞아요 · ' + t.id + ' ' + t.name)))))));
+      if (diff.length && !open.length) box.append(h('div', { class: 'warn', style: 'background:#DCFCE7;border-color:#BBF7D0;color:#166534' }, '다 골랐어요. 이 책은 라벨 완료예요.')); }
+  }
+  app.append(box);
+}
 /* ── 문제 모으기: 문제집 올리기 → 문항 자르기 → 유형 나누기 (시험판은 예시 문제집으로 흉내) ── */
 function renderCollect() {
+  if (S.labelBook) return renderLabel();
   const subj = P.subject, coll = collOf(subj), all = allItemsOf(subj), books = {};
   all.forEach(it => { const w = bookWord(it.src); (books[w] = books[w] || []).push(it); });
   const add = w => { S.adding = { w, step: 0 }; render(); const tick = () => { S.adding.step++; if (S.adding.step < 3) { render(); setTimeout(tick, 600); } else { setColl(subj, collOf(subj).concat([w])); S.adding = null; S.toast = w + ' 문제 ' + books[w].length + '개를 모아 유형으로 나눴어요'; render(); setTimeout(() => { S.toast = null; render(); }, 2200); } }; setTimeout(tick, 600); };
@@ -367,7 +405,7 @@ function renderCollect() {
     Object.keys(books).map(w => { const inn = coll.includes(w), base = w === bookWord(P.book);
       return h('div', { class: 'twin' }, h('b', {}, w + ' ' + SCHEMES[subj].subject), base ? h('span', { class: 'fix', style: 'background:#EEF2FF;color:#2F5BFF' }, '기준 문제집') : null,
         h('span', { class: 'note' }, inn ? '예시 ' + books[w].length + '문제 · 유형으로 나눔' : '아직 안 넣음'),
-        h('span', { style: 'margin-left:auto' }, inn ? h('span', { class: 'note' }, '✓') : h('button', { type: 'button', class: 'mini on', disabled: S.adding ? 'disabled' : null, onclick: () => add(w) }, '넣기'))); })));
+        h('span', { style: 'margin-left:auto;display:flex;gap:6px;align-items:center' }, inn ? h('button', { type: 'button', class: 'mini' + (P.bookLabels && P.bookLabels[w] ? '' : ' on'), onclick: () => { S.labelBook = w; S.rows = null; render(); } }, P.bookLabels && P.bookLabels[w] ? '라벨 ✓' : '라벨 붙이기') : h('button', { type: 'button', class: 'mini on', disabled: S.adding ? 'disabled' : null, onclick: () => add(w) }, '넣기'))); })));
   if (coll.length > 1) box.append(h('button', { type: 'button', class: 'primary', onclick: () => { S.tab = 'find'; render(); } }, '모은 문제 보러 가기 →'));
   app.append(box);
 }
