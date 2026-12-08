@@ -530,7 +530,8 @@ function filesCard() {
 /* ── 문제 모으기: 문제집 올리기 → 문항 자르기 → 유형 나누기 (시험판은 예시 문제집으로 흉내) ── */
 /* ── 진짜 문제 은행 끼워 넣기: 같은 주소의 bank.html을 '문제 모으기' 아래에 띄움 (다시 그려도 iframe은 그대로 두어 읽기가 끊기지 않게 app 밖에 둠) ── */
 const BANK_OK = /^https?:$/.test(location.protocol);   /* github.io·로컬은 물론 claude 링크에서도 같은 묶음 안의 bank.html을 띄움 (틀 안에선 폴더 핸들 대신 고른 파일을 넘김) */
-const BANK_SRC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'lite.html?bank&in=start' : 'bank.html?in=start#in-start';
+const BUST = new URLSearchParams(location.search).get('v'), BUSTQ = BUST ? '&v=' + encodeURIComponent(BUST) : '';
+const BANK_SRC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'lite.html?bank&in=start' + BUSTQ : 'bank.html?in=start' + BUSTQ + '#in-start';
 S.bankOn = BANK_OK && LS.getItem('qlear.bank.on') === '1'; S.bank = null;
 let DOCK = null, BANK_READY = false, BANK_Q = null, REAL_T = 0;
 function bankDock() { if (DOCK) return DOCK; DOCK = h('div', { id: 'bankDock', class: 'wrap wide', style: 'display:none' }, h('iframe', { src: BANK_SRC, title: '문제 모으기', style: 'width:100%;height:78vh;min-height:560px;border:1px solid #E2E8F0;border-radius:16px;background:#fff' })); document.body.append(DOCK); return DOCK; }
@@ -572,6 +573,15 @@ function renderCollect() {
   app.append(box);
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 시험지 만들기) + 고급 메뉴 ── */
+/* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
+const START_VER = '12-08.2';
+async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
+  try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
+    await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
+  if (v && v === START_VER && BUST) { S.toast = '이미 최신이에요 (v' + v + ')'; render(); setTimeout(() => { S.toast = null; render(); }, 2500); return; }
+  S.toast = v && v !== START_VER ? '새 버전 v' + v + '을 받아 다시 여는 중…' : '최신으로 다시 여는 중…'; render();
+  const u = new URL(location.href); u.searchParams.set('v', Date.now().toString(36)); location.replace(u.href); }
+const updBtn = () => h('button', { type: 'button', class: 'mini', title: '지금 버전 v' + START_VER + ' · 누르면 새 버전을 받아 다시 열어요', onclick: updNow }, '최신 업데이트 · v' + START_VER);
 function renderBank() {
   const items = itemsOf(P.subject), tab = S.tab || 'find';
   const adv = h('details', { class: 'adv' }, h('summary', {}, '고급 ▾'), h('div', { class: 'advbox' },
@@ -583,8 +593,8 @@ function renderBank() {
   app.append(h('div', { class: 'top' }, homeBtn(), h('div', { class: 'tabs' },
     h('button', { type: 'button', class: tab === 'collect' ? 'on' : '', onclick: () => { S.tab = 'collect'; render(); } }, '문제 모으기'),
     h('button', { type: 'button', class: tab === 'find' ? 'on' : '', onclick: () => { S.tab = 'find'; render(); } }, '문제 찾기'),
-    h('button', { type: 'button', class: tab === 'exam' ? 'on' : '', onclick: () => { S.tab = 'exam'; render(); } }, '시험지 만들기', S.cart.size ? h('span', { class: 'badge' }, S.cart.size) : null)), adv));
-  if (tab === 'home') return renderHome(items);
+    h('button', { type: 'button', class: tab === 'exam' ? 'on' : '', onclick: () => { S.tab = 'exam'; render(); } }, '시험지 만들기', S.cart.size ? h('span', { class: 'badge' }, S.cart.size) : null)), h('div', { style: 'display:flex;gap:8px;align-items:center' }, updBtn(), adv)));
+  if (tab === 'home') { if (S.toast) app.append(h('div', { class: 'warn', style: 'max-width:860px;margin:0 auto 12px;background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast)); return renderHome(items); }
   if (tab === 'collect') return renderCollect();
   const right = h('div', { class: 'pane' });
   if (S.toast) right.append(h('div', { class: 'warn' }, S.toast));
