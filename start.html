@@ -82,7 +82,7 @@ input.txt{height:50px;border:2px solid #CBD5E1;border-radius:12px;padding:0 14px
 .hbig b{font-size:22px;color:#0F172A}.hbig span{font-size:14px;color:#475569}.hbig .go{position:absolute;right:20px;bottom:18px;font-size:26px;color:#2F5BFF}
 .drop{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;border:2px dashed #93A6FF;background:#F5F7FF;border-radius:18px;padding:36px 20px;text-align:center}.drop:hover{background:#EEF2FF}.drop b{font-size:18px;color:#2F5BFF}
 .lrow{display:grid;grid-template-columns:1fr 90px 1.2fr;gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid #F1F5F9}.lrow.head{font-size:12px;color:#64748B;font-weight:700}
-.frow{display:grid;grid-template-columns:1.4fr 1fr 220px 1.1fr;gap:10px;align-items:center;padding:6px 8px;border-radius:10px}.frow.head{font-size:12px;color:#64748B;font-weight:700}.frow.bad{background:#FEF9C3}.frow .fn{font-size:13px;word-break:break-all}
+.frow{display:grid;grid-template-columns:1.2fr 1.3fr 220px 1.1fr;gap:10px;align-items:center;padding:6px 8px;border-radius:10px}.frow.head{font-size:12px;color:#64748B;font-weight:700}.frow.bad{background:#FEF9C3}.frow .fn{font-size:13px;word-break:break-all}
 .primary:disabled{opacity:.4;cursor:default}
 .rst{font-size:12px;font-weight:700}.rs-run{color:#2F5BFF}.rs-done{color:#166534}.rs-err{color:#B91C1C}.rs-wait{color:#64748B}
 .peek{margin-top:6px}.peek img{max-width:220px;border:1px solid #CBD5E1;border-radius:6px;display:block}
@@ -398,13 +398,16 @@ function renderLabel() {
 /* ── 파일 정리: 폴더 속 PDF마다 '어느 책 · 문제/해설'을 프로그램이 먼저 짐작 → 선생님은 애매한 줄만 고르고 → 짝(문제↔해설)이 정해진 뒤에 읽기 ── */
 const DEMO_FILES = { M1: ['자이스토리대수(2025개정).pdf', '자이 대수 정답과해설.pdf', '블랙라벨_대수_본책.pdf', '블랙라벨_대수_해설.pdf', '고쟁이 대수.pdf', '고쟁이대수_답지.pdf', 'scan_0012.pdf', '마플시너지 대수 풀이.pdf', '쎈 대수 (문제+해설 합본).pdf', '수능특강 수학Ⅰ.pdf'],
   PS: ['자이스토리 확통.pdf', '자이스토리 확통 해설.pdf', '블랙라벨확통.pdf', 'scan_0031.pdf', '고쟁이 확통 정답.pdf', '마플 확통 본책.pdf'] };
-const KNOWN = [['자이스토리', /자이/], ['블랙라벨', /블랙\s*라벨|black\s*label/i], ['고쟁이', /고쟁이/], ['마플', /마플|mapl/i], ['쎈', /쎈|ssen/i], ['개념원리', /개념\s*원리/], ['RPM', /rpm|알피엠/i], ['일품', /일품/], ['수학의 정석', /정석/], ['한권으로 완성하는', /한완수/], ['수능특강', /수능\s*특강|수특/], ['수능완성', /수능\s*완성|수완/], ['마더텅', /마더텅/]];
+const KNOWN = [['자이스토리', /자이/], ['블랙라벨', /블랙\s*라벨|black\s*label/i], ['고쟁이', /고쟁이/], ['마플', /마플|mapl/i], ['쎈', /쎈|ssen/i], ['개념원리', /개념\s*원리/], ['RPM', /rpm|알피엠/i], ['일품', /일품/], ['수학의 정석', /정석/], ['한권으로 완성하는', /한완수/], ['수능특강', /수능\s*특강|수특/], ['수능완성', /수능\s*완성|수완/], ['올림포스', /올림포스/], ['마더텅', /마더텅/]];
 const BOTH_RE = /합본|해설\s*포함|정답\s*포함|문제\s*[+&및와]\s*(해설|정답)|문제와\s*해설|full|all\s*in\s*one/i;
 const SOL_RE = /해설|정답|답지|풀이|sol(ution)?s?|answer|해답/i, SUBJ_RE = [['대수', /대수|수학\s*Ⅰ|수학\s*1|수1/i], ['미적분', /미적분/], ['확률과 통계', /확통|확률과\s*통계/], ['기하', /기하/], ['공통수학', /공통\s*수학|고1/]];
 /* 이름에서 책 이름만 남기기: 해설·정답·본책·연도·괄호·기호를 걷어 냄 */
-const bookKey = n => n.replace(/\.pdf$/i, '').replace(BOTH_RE, ' ').replace(SOL_RE, ' ').replace(/본책|문제편?|학생용|\(.*?\)|\[.*?\]|20\d\d|개정|최신/g, ' ').replace(/[_\-.·,]+/g, ' ').replace(/\s+/g, ' ').trim();
+const SOL_ALL = /빠른\s*정답|(빠른\s*)?정답\s*(과|및|&)?\s*해설|정답\s*및\s*풀이|해설|정답|답지|풀이|해답|sol(ution)?s?|answers?/gi;
+const ABBR = [[/자이(?!스토리)/g, '자이스토리'], [/수특/g, '수능특강'], [/수완/g, '수능완성'], [/한완수/g, '한권으로 완성하는'], [/확통/g, '확률과 통계'], [/수\s*1(?!\d)|수학\s*Ⅰ/g, '대수'], [/블랙\s*라벨/g, '블랙라벨']];
+const normRoman = t => ABBR.reduce((a, [re, v]) => a.replace(re, v), t).replace(/Ⅰ/g, '1').replace(/Ⅱ/g, '2').replace(/(\D)\s+I\s*(?=\s|$)/g, '$11').replace(/(\D)\s+II\s*(?=\s|$)/g, '$12');
+const bookKey = n => normRoman(n.replace(/\.pdf$/i, '').replace(/\(\d+\)$/, '').replace(BOTH_RE, ' ').replace(SOL_ALL, ' ').replace(SOL_RE, ' ').replace(/본책|문제편?|학생용|\(.*?\)|\[.*?\]|20\d\d|\d\d\s*개정|개정|최신|기출\s*$/g, ' ').replace(/[_\-.·,]+/g, ' ').replace(/\s+/g, ' ')).replace(/\s+/g, ' ').trim();
 function guessFile(name, path) { const where = (path || '') + ' ' + name, k = KNOWN.find(([, re]) => re.test(where)), sj = SUBJ_RE.find(([, re]) => re.test(where)), both = BOTH_RE.test(name), sol = !both && (SOL_RE.test(name) || SOL_RE.test(path || ''));
-  const key = bookKey(name), book = k ? k[0] + (sj ? ' ' + sj[0] : '') : (/^(scan|img|doc|스캔|새 문서)[\s_\d]*$/i.test(key) || key.length < 2 ? '' : key);
+  const key = bookKey(name), book = /^(scan|img|doc|스캔|새 문서)[\s_\d]*$/i.test(key) || key.length < 2 ? '' : key;
   return { name, path: path || '', book, kind: both ? '문제+해설' : sol ? '해설' : book ? '문제' : '', sure: !!k }; }
 /* 진짜 폴더 고르기: 고른 폴더는 이 브라우저에 기억 (IndexedDB, 파일은 밖으로 안 나감) */
 const DIRDB = () => new Promise((ok, no) => { const r = indexedDB.open('qlear.dir', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -428,7 +431,7 @@ dirGet().then(v => { if (v && v.h) { S.dirHandle = v.h; S.savedDir = { name: v.n
 /* ── 읽기: 고른 폴더의 PDF를 바로 하나씩 읽음 (쪽수 · 글자 PDF/스캔 · 해설 시작 쪽 · 객관식 문항 수). 진행률은 파일·쪽 단위 ── */
 const PDFJS = window.pdfjsLib || null;
 if (PDFJS) PDFJS.GlobalWorkerOptions.workerSrc = window.PDFW_B64 ? URL.createObjectURL(new Blob([Uint8Array.from(atob(window.PDFW_B64), c => c.charCodeAt(0))], { type: 'text/javascript' })) : 'lib/pdf.worker.min.js';
-const SOLP = /정답|해설|풀이|답\s*[:：]/g, ANSL = /(^|\s)\d{1,4}\s*[\)번]\s*[①②③④⑤]/g;
+const SOLP = /정답|해설|풀이|답\s*[:：]/g, ANSL = /(^|\s)\d{1,4}\s*[\)번.]?\s*[①②③④⑤](?!\s*\S{0,6}\s*[②③④⑤])/g;
 async function readOne(f) {
   const file = f.file || (f.handle && await f.handle.getFile()); f.size = file.size;
   const doc = await PDFJS.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, N = doc.numPages; f.pages = N; f.pg = 0;
@@ -444,7 +447,7 @@ async function readOne(f) {
     if (i % 3 === 0) render(); }
   try { doc.destroy(); } catch (e) {}
   f.solFrom = solFrom; f.mc = mc;
-  if (!f.scan) { if (f.kind === '문제' && solFrom > 1) f.kind = '문제+해설'; if (f.kind === '해설' && solFrom === 0 && mc > 3) f.check = '해설인데 해설 쪽을 못 찾았어요'; if (!f.kind && solFrom === 1) f.kind = '해설'; if (!f.kind && mc) f.kind = solFrom > 1 ? '문제+해설' : '문제'; }
+  if (!f.scan) { if (f.kind === '문제' && solFrom > 1) f.kind = '문제+해설';  if (!f.kind && solFrom === 1) f.kind = '해설'; if (!f.kind && mc) f.kind = solFrom > 1 ? '문제+해설' : '문제'; }
 }
 async function readAll() { if (!PDFJS) { S.toast = 'PDF 읽기 도구를 불러오지 못했어요'; return render(); }
   S.reading = true; S.readStop = false; render();
@@ -462,11 +465,12 @@ const stTxt = f => f.st === 'run' ? (f.pages ? '읽는 중 ' + f.pg + '/' + f.pa
 async function peek(f) { if (S.peek === f) { S.peek = null; return render(); } S.peek = f; S.peekImg = null; render();
   try { const file = f.file || await f.handle.getFile(), doc = await PDFJS.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, pg = await doc.getPage(1), vp = pg.getViewport({ scale: 0.6 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
     await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; S.peekImg = c.toDataURL('image/jpeg', 0.8); doc.destroy(); } catch (e) { S.peekImg = null; S.toast = '첫 쪽을 열지 못했어요'; } render(); }
+const sameBook = (a, b) => { if (!a || !b) return false; const x = a.replace(/\s/g, ''), y = b.replace(/\s/g, ''); return x === y || (Math.min(x.length, y.length) >= 4 && (x.includes(y) || y.includes(x))); };
 function filesCard() {
   const subj = P.subject, F = S.files, found = [...new Set(F.map(f => f.book).filter(Boolean))].sort();
-  const pairOf = f => f.kind === '해설' ? F.find(g => g !== f && g.kind === '문제' && g.book && g.book === f.book) : f.kind === '문제' ? F.find(g => g !== f && g.kind === '해설' && g.book && g.book === f.book) : null;
+  const pairOf = f => f.skip ? null : f.kind === '해설' ? F.find(g => g !== f && !g.skip && g.kind === '문제' && sameBook(g.book, f.book)) : f.kind === '문제' ? F.find(g => g !== f && !g.skip && g.kind === '해설' && sameBook(g.book, f.book)) : null;
   const side = k => k === '해설' ? 'S' : 'P', dup = f => f.book && f.kind && F.filter(g => g.book === f.book && g.kind && side(g.kind) === side(f.kind)).length > 1;
-  const bad = f => !f.skip && (!f.book || !f.kind || dup(f) || !!f.check), unsure = F.filter(bad).length, show = S.showAll || F.length <= 12 ? F : F.filter(bad).concat(F.filter(f => !bad(f)).slice(0, Math.max(0, 12 - unsure)));
+  const bad = f => !f.skip && (!f.book || !f.kind || dup(f)), unsure = F.filter(bad).length, show = S.showAll || F.length <= 12 ? F : F.filter(bad).concat(F.filter(f => !bad(f)).slice(0, Math.max(0, 12 - unsure)));
   const seg2 = (f, v) => h('button', { type: 'button', class: f.kind === v ? 'on' : '', onclick: () => { f.kind = v; render(); } }, v);
   const nP = F.filter(f => !f.skip && f.kind === '문제').length, nB = F.filter(f => !f.skip && f.kind === '문제+해설').length, nS = F.filter(f => !f.skip && f.kind === '해설').length, nPair = F.filter(f => f.kind === '해설' && pairOf(f)).length;
   return h('div', { class: 'card', style: 'gap:8px' }, h('div', { style: 'display:flex;gap:8px;align-items:baseline;flex-wrap:wrap' }, h('b', { style: 'font-size:16px' }, '파일 정리 · PDF ' + F.length + '개'), S.dirName ? h('span', { class: 'note' }, '폴더: ' + S.dirName + (S.realFiles ? '' : ' (예시)')) : null),
@@ -479,7 +483,7 @@ function filesCard() {
         S.peek === f ? h('div', { class: 'peek' }, S.peekImg ? h('img', { src: S.peekImg, alt: f.name + ' 첫 쪽' }) : h('span', { class: 'note' }, '여는 중…')) : null),
       h('input', { class: 'txt', style: 'height:38px;font-size:14px', list: 'bookList', value: f.book, placeholder: '어느 책?', 'aria-label': f.name + ' 책', onchange: e => { f.book = e.target.value.trim(); if (f.book && !f.kind) f.kind = '문제'; render(); } }),
       h('div', { class: 'seg' }, seg2(f, '문제'), seg2(f, '해설'), seg2(f, '문제+해설')),
-      h('span', { class: 'note' }, f.st ? h('span', { class: 'rst rs-' + f.st }, stTxt(f)) : null, f.st ? h('br') : null, bad(f) && !f.book ? h('b', { style: 'color:#854D0E' }, '책 이름을 쓰거나 목록에서 고르고, 종류를 눌러 주세요. 문제집이 아니면 [빼기]. ') : null, f.check ? f.check + ' · ' : '', dup(f) ? '같은 책 ' + (side(f.kind) === 'S' ? '해설' : '문제') + '가 여럿이에요. 책 이름을 나눠 주세요' : f.kind === '문제+해설' ? (f.solFrom ? '한 파일 안에 해설 (' + f.solFrom + '쪽부터)' : '한 파일 안에 해설 · 읽으며 시작 쪽을 찾아요') : pr ? '↔ ' + pr.name : f.kind === '해설' ? '짝 없음' : f.kind === '문제' ? '해설 없음 · 한 파일에 같이 있으면 "문제+해설"' : '')); }),
+      h('span', { class: 'note' }, f.st ? h('span', { class: 'rst rs-' + f.st }, stTxt(f)) : null, f.st ? h('br') : null, bad(f) && !f.book ? h('b', { style: 'color:#854D0E' }, '책 이름을 쓰거나 목록에서 고르고, 종류를 눌러 주세요. 문제집이 아니면 [빼기]. ') : null,  dup(f) ? '같은 책 ' + (side(f.kind) === 'S' ? '해설' : '문제') + '가 여럿이에요. 책 이름을 나눠 주세요' : f.kind === '문제+해설' ? (f.solFrom ? '한 파일 안에 해설 (' + f.solFrom + '쪽부터)' : '한 파일 안에 해설 · 읽으며 시작 쪽을 찾아요') : pr ? '↔ ' + pr.name : f.kind === '해설' ? '짝 없음' : f.kind === '문제' ? '해설 없음 · 한 파일에 같이 있으면 "문제+해설"' : '')); }),
     show.length < F.length ? h('button', { type: 'button', class: 'link', onclick: () => { S.showAll = true; render(); } }, '나머지 ' + (F.length - show.length) + '개도 보기 (모두 정리됨)') : null,
     h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: S.renameFiles ? 'checked' : null, onchange: e => { S.renameFiles = e.target.checked; render(); } }), h('span', {}, '파일 이름도 알아보기 쉽게 바꾸기'), h('span', { class: 'note' }, '예: "' + ((F.find(f => f.book) || {}).book || '책') + ' - 문제.pdf" (폴더 쓰기 허락이 필요해요, 기본은 안 바꿈)')),
     h('button', { type: 'button', class: 'primary', disabled: unsure || S.reading ? 'disabled' : null, onclick: () => { const add = [...new Set(F.filter(f => (f.kind === '문제' || f.kind === '문제+해설') && f.book).map(f => bookWord(f.book)))].filter(w => !collOf(subj).includes(w) && allItemsOf(subj).some(it => bookWord(it.src) === w));
