@@ -488,7 +488,7 @@ function filesCard() {
     h('span', { class: 'note' }, '파일·폴더 이름을 보고 어느 책인지, 문제인지 해설인지 먼저 짐작했어요. 문제 ' + nP + ' · 해설 ' + nS + ' · 문제+해설 ' + nB + ' · 짝 ' + nPair + '쌍. ' + (unsure ? '노란 줄 ' + unsure + '개만 골라 주세요.' : '모두 정리됐어요.')),
     h('datalist', { id: 'bookList' }, found.map(b => h('option', { value: b }))),
     h('div', { class: 'frow head' }, h('span', {}, '파일 이름'), h('span', {}, '책'), h('span', {}, '종류'), h('span', {}, '짝')),
-    show.map(f => { const pr = pairOf(f); if (f.skip) return h('div', { class: 'frow', style: 'opacity:.45' }, h('span', { class: 'fn' }, f.name), h('span', { class: 'note' }, '빼 둠 (문제 은행에 안 넣어요)'), h('span'), h('button', { type: 'button', class: 'link', style: 'font-size:13px;justify-self:start', onclick: () => { f.skip = false; render(); } }, '되살리기'));
+    show.map(f => { const pr = pairOf(f); if (f.skip) return h('div', { class: 'frow', style: 'opacity:.45' }, h('span', { class: 'fn' }, f.name), h('span', { class: 'note' }, '빼 둠 (모으지 않아요)'), h('span'), h('button', { type: 'button', class: 'link', style: 'font-size:13px;justify-self:start', onclick: () => { f.skip = false; render(); } }, '되살리기'));
       return h('div', { class: 'frow' + (bad(f) ? ' bad' : '') }, h('span', { class: 'fn' }, f.path ? h('span', { class: 'note' }, f.path + '/ ') : null, f.name,
         h('span', { style: 'display:flex;gap:6px;margin-top:4px' }, f.file || f.handle ? h('button', { type: 'button', class: 'mini', onclick: () => peek(f) }, S.peek === f ? '첫 쪽 닫기' : '첫 쪽 보기') : null, h('button', { type: 'button', class: 'mini', onclick: () => { f.skip = true; render(); } }, '빼기')),
         S.peek === f ? h('div', { class: 'peek' }, S.peekImg ? h('img', { src: S.peekImg, alt: f.name + ' 첫 쪽' }) : h('span', { class: 'note' }, '여는 중…')) : null),
@@ -509,7 +509,7 @@ const BANK_OK = !IN_FRAME && /^https?:$/.test(location.protocol);   /* claude �
 const BANK_SRC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'lite.html?bank&in=start' : 'bank.html?in=start';
 S.bankOn = BANK_OK && LS.getItem('qlear.bank.on') === '1'; S.bank = null;
 let DOCK = null, BANK_READY = false, BANK_Q = null, REAL_T = 0;
-function bankDock() { if (DOCK) return DOCK; DOCK = h('div', { id: 'bankDock', class: 'wrap wide', style: 'display:none' }, h('iframe', { src: BANK_SRC, title: '문제 은행', style: 'width:100%;height:78vh;min-height:560px;border:1px solid #E2E8F0;border-radius:16px;background:#fff' })); document.body.append(DOCK); return DOCK; }
+function bankDock() { if (DOCK) return DOCK; DOCK = h('div', { id: 'bankDock', class: 'wrap wide', style: 'display:none' }, h('iframe', { src: BANK_SRC, title: '문제 모으기', style: 'width:100%;height:78vh;min-height:560px;border:1px solid #E2E8F0;border-radius:16px;background:#fff' })); document.body.append(DOCK); return DOCK; }
 function bankSend() { if (!BANK_READY || !BANK_Q) return; try { DOCK.firstChild.contentWindow.postMessage(BANK_Q, location.origin); } catch (e) { console.warn('[bank] 보내기 실패', e); } BANK_Q = null; }
 function bankStart() { bankDock(); BANK_Q = { type: 'qlbank-start', hint: S.handoff, handle: S.dirHandle || null }; bankSend(); }
 addEventListener('message', e => { if (e.origin !== location.origin || !DOCK || e.source !== DOCK.firstChild.contentWindow) return; const d = e.data || {}; if (d.type !== 'qlbank-status') return;
@@ -517,7 +517,7 @@ addEventListener('message', e => { if (e.origin !== location.origin || !DOCK || 
   if (!was || was.items !== d.items || was.eng !== d.eng || was.keys !== d.keys) { clearTimeout(REAL_T); REAL_T = setTimeout(async () => { await loadReal(); if (S.view === 'bank') render(); }, 1200); }
   const bb = document.getElementById('bankBar'); if (bb) bb.replaceWith(bankBar()); });
 function bankBar() { const b = S.bank || {}; return h('div', { id: 'bankBar', class: 'card', style: 'padding:14px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap' },
-  h('div', { style: 'flex:1;min-width:240px' }, h('b', {}, b.busy ? '문제 은행이 읽는 중' : b.items ? '문제 은행에 모은 문제' : '문제 은행 준비 중'),
+  h('div', { style: 'flex:1;min-width:240px' }, h('b', {}, b.busy ? '문제 읽는 중' : b.items ? '모은 문제' : '읽을 준비 중'),
     h('div', { class: 'note' }, b.loaded ? '책 ' + (b.books || 0) + '권 · 문제 ' + (b.items || 0) + '개 · 정답 ' + (b.keys || 0) + '개 · 유형 ' + (b.eng || 0) + '개' + (b.busy && b.cur ? ' · 지금 「' + b.cur + '」 ' + (b.txt || '') : '') : '아래에서 폴더를 읽어요. 다 된 문제부터 [문제 찾기]·[시험지 만들기]에 바로 나와요.')),
   b.items ? h('button', { type: 'button', class: 'primary', onclick: () => { S.tab = 'find'; render(); } }, '모은 문제 보러 가기') : null); }
 function renderCollect() {
@@ -529,7 +529,7 @@ function renderCollect() {
   if (S.toast) box.append(h('div', { class: 'warn', style: 'background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast));
   if (S.bankOn && !S.files) box.append(bankBar());
   if (S.handoff && !S.files && !BANK_OK) { const url = (/github\.io$/.test(location.hostname) || location.protocol === 'http:' ? 'bank.html' : 'https://wontaekim731.github.io/rainsafter/bank.html') + '#start=' + encodeURIComponent(JSON.stringify(S.handoff)), n = S.handoff.files.filter(f => f[1] && f[1] !== 'x' && f[1] !== '해설').length;
-    box.append(h('div', { class: 'card handoff', style: 'padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:2px solid var(--blue,#2F5BFF)' }, h('div', { style: 'flex:1;min-width:240px' }, h('b', { style: 'font-size:17px' }, '다음: 문제 자르기 · 정답 붙이기'), h('p', { class: 'note', style: 'margin:4px 0 0' }, '정리한 문제집 ' + n + '권을 문제 은행에서 문제마다 잘라 단원·유형을 붙이고, 짝 해설에서 정답을 읽어 붙여요. 새 창에서 같은 폴더 「' + S.handoff.dir + '」를 한 번 더 고르면 바로 시작해요.')), h('a', { class: 'primary', href: url, target: '_blank', rel: 'noopener', style: 'text-decoration:none;display:inline-flex;align-items:center;padding:12px 20px' }, '문제 은행에서 시작 →'))); }
+    box.append(h('div', { class: 'card handoff', style: 'padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:2px solid var(--blue,#2F5BFF)' }, h('div', { style: 'flex:1;min-width:240px' }, h('b', { style: 'font-size:17px' }, '다음: 문제 자르기 · 정답 붙이기'), h('p', { class: 'note', style: 'margin:4px 0 0' }, '정리한 문제집 ' + n + '권을 문제마다 잘라 단원·유형을 붙이고, 짝 해설에서 정답을 읽어 붙여요. 새 창에서 같은 폴더 「' + S.handoff.dir + '」를 한 번 더 고르면 바로 시작해요.')), h('a', { class: 'primary', href: url, target: '_blank', rel: 'noopener', style: 'text-decoration:none;display:inline-flex;align-items:center;padding:12px 20px' }, '문제 자르기 시작 →'))); }
   if (S.files) { const rb = readBar(); if (rb) box.append(rb); box.append(filesCard()); }
   else { box.append(h('button', { type: 'button', class: 'drop', onclick: () => pickFolder(false) }, h('b', {}, S.savedDir ? '다른 폴더 고르기' : '문제집이 든 폴더 고르기'), h('span', { class: 'note' }, '문제집과 해설 PDF가 섞여 있어도 돼요. 파일은 이 컴퓨터 밖으로 나가지 않아요.')));
     box.append(h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center' },
