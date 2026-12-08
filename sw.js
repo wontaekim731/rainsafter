@@ -30,7 +30,7 @@ self.addEventListener('fetch', e => {
               const cl = await self.clients.matchAll({ type: 'window' }); cl.forEach(x => x.postMessage({ type: 'qlear-new' })) } }
           return res });
         e.waitUntil(net.then(() => {}, () => {}));   /* 화면을 넘겨준 뒤에도 끝까지 받아 저장하게 (전엔 일꾼이 먼저 꺼져 저장이 안 됨 → 계속 예전 버전) */
-        if (!old) return net.catch(async () => (await c.match('./index.html')) || Response.error());
+        if (!old) return net.catch(async () => (/\/(start|taxonomy)\.html$/.test(u.pathname) ? null : await c.match('./index.html')) || Response.error());   /* 시험판은 인터넷이 끊겨도 QLEAR 앱 화면으로 바꾸지 않음 */
         return Promise.race([net.catch(() => old), new Promise(ok => setTimeout(() => ok(old), self.navigator && navigator.onLine === false ? 0 : 8000))]);
       })());
       return;
