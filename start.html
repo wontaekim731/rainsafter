@@ -149,7 +149,7 @@ const KEY = 'qlear.tree.me', PREFIX = 'SB';
 const A = () => (window.QLEAR_ACADEMY && window.QLEAR_ACADEMY.connected && window.QLEAR_ACADEMY.connected()) ? window.QLEAR_ACADEMY : null;
 let P = null; try { P = JSON.parse(LS.getItem(KEY) || 'null'); } catch (e) {}
 let AC = null; try { AC = JSON.parse(LS.getItem('qlear.demo.ac') || 'null'); } catch (e) {}
-const S = { scope: new Set(), tab: 'home', view: !AC ? 'connect' : P ? 'bank' : 'start', login: false, ch: [], open: {}, sel: null, cart: new Set(), similar: null, checks: [] };
+const S = { scope: new Set(), tab: 'home', view: !AC ? 'connect' : 'bank', login: false, ch: [], open: {}, sel: null, cart: new Set(), similar: null, checks: [] };
 /* 기준 문제집 차례 → 우리 학원 유형 트리 (큰 유형 번호 SB-01…) */
 function buildTree(subj, book) { let n = 0; const sc = SCHEMES[subj];
   return { id: 'me', prefix: PREFIX, subject: subj, book, corrections: [],
@@ -173,7 +173,7 @@ const allItemsOf = subj => { const r = realOf(subj); return r.length ? r : ITEMS
 const itemsOf = subj => { const r = realOf(subj); if (r.length) return r; const c = collOf(subj); return allItemsOf(subj).filter(it => c.includes(bookWord(it.src))); };
 function qbankOpen() { return new Promise((ok, no) => { const r = indexedDB.open('qlbank', 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('kv'); d.createObjectStore('books', { keyPath: 'path' }); const it = d.createObjectStore('items', { keyPath: 'id' }); it.createIndex('book', 'book'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }   /* 문제 은행과 같은 모양으로 열어야 문제 은행이 나중에 열 때 깨지지 않음 */
 async function loadReal() { try { const d = await qbankOpen(); const L = await new Promise((ok, no) => { const q = d.transaction('items').objectStore('items').getAll(); q.onsuccess = () => ok(q.result || []); q.onerror = () => no(q.error); }); d.close();
-    REAL = L.filter(x => x.th).sort((a, b) => String(a.book).localeCompare(String(b.book), 'ko') || a.page - b.page || (+a.q || 0) - (+b.q || 0)).map(x => ({ id: x.id, src: (x.bname || '') + ' p.' + x.page + ' ' + (x.qn || x.q) + '번', text: '', code: x.eng && x.eng[0] ? x.eng[0][0] : '', img: x.th, key: x.key || '', unit: x.unit || '', real: 1 })); } catch (e) { console.warn('[bank] 진짜 문제 읽기 실패', e); } }
+    REAL = L.filter(x => x.th).sort((a, b) => String(a.book).localeCompare(String(b.book), 'ko') || a.page - b.page || (+a.q || 0) - (+b.q || 0)).map(x => ({ id: x.id, src: (x.bname || '') + ' p.' + x.page + ' ' + (x.qn || x.q) + '번', text: '', code: x.eng && x.eng[0] ? x.eng[0][0] : '', img: x.th, key: x.key || '', unit: x.unit || '', real: 1 })); const c = {}; REAL.forEach(it => { const sj = it.code && E.subjectOf(it.code); if (sj) c[sj] = (c[sj] || 0) + 1; }); pickSubject(c, '잘라 낸 문제'); } catch (e) { console.warn('[bank] 진짜 문제 읽기 실패', e); } }
 loadReal();
 
 /* ── 수식: 글 속 $…$ 를 KaTeX로 그림 (KaTeX가 없으면 글 그대로) ── */
@@ -198,7 +198,7 @@ function renderConnect() {
   const go = async () => { const v = code.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length < 4) { S.err = '학원 코드는 4자 이상이에요'; return render(); }
     const real = window.QLEAR_ACADEMY; if (real && real.connect) { try { const a = await real.connect(v); AC = { name: a.name, code: v, role: a.role }; } catch (e) { S.err = e.message; return render(); } }
     else AC = { name: '새봄수학학원', code: v, role: 'teacher', demo: true };
-    LS.setItem('qlear.demo.ac', JSON.stringify(AC)); S.err = null; S.view = P ? 'bank' : 'start'; render(); };
+    LS.setItem('qlear.demo.ac', JSON.stringify(AC)); S.err = null; if (!P) { P = autoTree('M1'); save(); } S.view = 'bank'; S.tab = 'home'; render(); };
   code.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
   app.append(h('div', { class: 'conn' },
     h('div', { style: 'display:flex;align-items:center;gap:10px' }, h('span', { class: 'logo' }, 'Q'), h('b', { style: 'font-family:Space Grotesk,sans-serif;font-size:20px' }, 'QLEAR'), h('span', { class: 'note' }, '학원 문제 은행')),
@@ -211,6 +211,15 @@ function renderConnect() {
 }
 /* ── ② 처음 시작: 기준 문제집 하나만 고르면 끝 (그 차례가 우리 학원 유형) ── */
 const BOOKS = ['고쟁이', '블랙라벨', '자이스토리', '마플 시너지'];
+/* 원태 '애초에 대수니 미적분이니 먼저 물어보는 게 맞나': 처음에 과목·기준 문제집을 묻지 않는다. 기본 체계로 바로 시작하고,
+   모은 문제(파일 이름·잘라 낸 문제의 엔진 유형)가 대부분 다른 과목이면 그 과목으로 알아서 맞춘다. 선생님이 손댄 체계가 있으면 바꾸지 않고 한 번만 묻는다 */
+const SUBJ_CODE = { '대수': 'M1', '확률과 통계': 'PS' };
+const autoTree = subj => buildTree(subj, '자이스토리 ' + SCHEMES[subj].subject);
+function pickSubject(counts, why) { const tot = Object.values(counts).reduce((a, b) => a + b, 0); if (!P || tot < 3) return;
+  const [top, n] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0] || []; if (!top || top === P.subject || !SCHEMES[top] || n < tot * 0.6) return;
+  const touched = Object.keys(P.corrections || {}).length || Object.keys(P.bookLabels || {}).length;
+  if (touched) { S.subjAsk = top; return; }
+  P = autoTree(top); setColl(top, [bookWord(P.book)]); save(); S.sel = null; S.scope = new Set(); S.toast = (why || '모은 문제') + ' 대부분이 ' + SCHEMES[top].subject + '라서 유형 체계를 ' + SCHEMES[top].subject + '로 맞췄어요'; }
 function renderStart() {
   const subj = S.subj || 'M1', name = SCHEMES[subj].subject;
   app.append(h('div', { class: 'top' }, P ? homeBtn() : h('b', {}, (AC ? AC.name + ' · ' : '') + '처음 시작'), h('span', {}, '한 번만 하면 돼요')));
@@ -424,18 +433,32 @@ function guessFile(name, path) { const where = (path || '') + ' ' + name, k = KN
 const DIRDB = () => new Promise((ok, no) => { const r = indexedDB.open('qlear.dir', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const dirSet = async v => { const d = await DIRDB(); await new Promise(r => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, 'dir'); t.oncomplete = r; }); };
 const dirGet = async () => { try { const d = await DIRDB(); return await new Promise(r => { const q = d.transaction('kv').objectStore('kv').get('dir'); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); } catch (e) { return null; } };
-async function walkDir(hd, pre, out, depth) { for await (const [n, e] of hd.entries()) { if (e.kind === 'file' && /\.pdf$/i.test(n)) out.push({ name: n, path: pre, handle: e }); else if (e.kind === 'directory' && depth < 4 && !n.startsWith('.')) await walkDir(e, pre ? pre + '/' + n : n, out, depth + 1); if (out.length > 500) break; } return out; }
-function useFiles(list, dirName) { S.files = list.map(f => Object.assign(guessFile(f.name, f.path), { file: f.file || null, handle: f.handle || null, st: f.file || f.handle ? 'wait' : '' })).sort((a, b) => (a.book || '힣').localeCompare(b.book || '힣') || (a.kind === '해설' ? 1 : -1)); S.dirName = dirName; S.realFiles = !!list.some(f => f.file || f.handle); S.showAll = false; render(); if (S.realFiles) readAll(); }
+const SKIPDIR = /^(\.|\$|node_modules$|AppData$|Library$|Windows$|Program Files|ProgramData$|System Volume Information$)/i;
+async function walkDir(hd, pre, out, depth, W) { W = W || S.walk || { n: 0, seen: 0 };
+  for await (const [n, e] of hd.entries()) { if (W.stop) break; W.seen++;
+    if (e.kind === 'file' && /\.pdf$/i.test(n)) { out.push({ name: n, path: pre, handle: e }); W.n = out.length; }
+    else if (e.kind === 'directory' && depth < 4 && !SKIPDIR.test(n)) { W.at = pre ? pre + '/' + n : n; await walkDir(e, W.at, out, depth + 1, W); }
+    if (W.seen % 200 === 0) { render(); await new Promise(r => setTimeout(r, 0)); }
+    if (out.length >= 500 || W.seen > 30000) { W.cut = true; break; } }
+  return out; }
+function noPdf(name, how) { S.files = null; S.toast = '「' + name + '」 폴더에서 PDF를 찾지 못했어요' + (how || '') + '. 문제집 PDF가 들어 있는 폴더를 골라 주세요 (안쪽 폴더 4단계까지 찾아요).'; render(); }
+function useFiles(list, dirName) { if (!list.length) return noPdf(dirName); S.files = list.map(f => Object.assign(guessFile(f.name, f.path), { file: f.file || null, handle: f.handle || null, st: f.file || f.handle ? 'wait' : '' })).sort((a, b) => (a.book || '힣').localeCompare(b.book || '힣') || (a.kind === '해설' ? 1 : -1)); S.dirName = dirName; S.realFiles = !!list.some(f => f.file || f.handle); S.showAll = false; render(); if (S.realFiles) readAll(); }
 const IN_FRAME = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 function pickFolder(again) {
   if (window.showDirectoryPicker && !IN_FRAME) { (async () => { try { let hd = again && S.dirHandle;
       if (hd && (await hd.queryPermission({ mode: 'read' })) !== 'granted' && (await hd.requestPermission({ mode: 'read' })) !== 'granted') hd = null;
       if (!hd) { hd = await window.showDirectoryPicker({ id: 'qlear-bank', mode: 'read' }); try { await dirSet({ h: hd, name: hd.name, at: Date.now() }); } catch (e) {} }
-      S.dirHandle = hd; S.savedDir = { name: hd.name }; useFiles(await walkDir(hd, '', [], 0), hd.name); return; }
-    catch (e) { if (e && e.name === 'AbortError') return; console.warn('[folder] 폴더 고르기 실패', e); S.toast = '폴더를 열지 못했어요: ' + (e && e.message || e); render(); } })(); return; }
+      S.dirHandle = hd; S.savedDir = { name: hd.name }; S.toast = null; S.walk = { name: hd.name, n: 0, seen: 0 }; render();
+      const L = await walkDir(hd, '', [], 0), W = S.walk; S.walk = null;
+      if (W.stop) { S.toast = '폴더 찾기를 멈췄어요 (PDF ' + L.length + '개까지 찾음)'; if (!L.length) { render(); return; } }
+      else if (W.cut) S.toast = '파일이 많아 PDF ' + L.length + '개까지만 가져왔어요. 문제집만 모아 둔 폴더를 고르면 더 빨라요.';
+      useFiles(L, hd.name); return; }
+    catch (e) { S.walk = null; console.warn('[folder] 폴더 고르기 실패', e);
+      S.toast = e && e.name === 'AbortError' ? '폴더가 열리지 않았어요. 고르기를 취소했거나, 바탕화면·문서·다운로드 같은 큰 폴더라 브라우저가 막았을 수 있어요. 문제집 PDF만 모아 둔 폴더를 골라 주세요. 고른 뒤 「파일 보기 허용」 창이 뜨면 [보기]를 눌러 주세요.' : e && e.name === 'NotAllowedError' ? '폴더 보기를 허용하지 않아서 읽지 못했어요. 다시 고르고 [보기]를 눌러 주세요.' : '폴더를 열지 못했어요: ' + (e && e.message || e);
+      render(); } })(); return; }
   const inp = h('input', { type: 'file', webkitdirectory: '', multiple: 'multiple', style: 'display:none' });
   inp.addEventListener('change', () => { const L = [...inp.files].filter(f => /\.pdf$/i.test(f.name)).map(f => { const p = (f.webkitRelativePath || f.name).split('/'); return { name: p.pop(), path: p.slice(1).join('/'), file: f }; });
-    const root = ((inp.files[0] || {}).webkitRelativePath || '').split('/')[0]; LS.setItem('qlear.dir.name', root); S.savedDir = { name: root, noHandle: true }; useFiles(L, root); });
+    const root = ((inp.files[0] || {}).webkitRelativePath || '').split('/')[0]; LS.setItem('qlear.dir.name', root); S.savedDir = { name: root, noHandle: true }; S.toast = null; if (!L.length) return noPdf(root || '고른', inp.files.length ? ' (파일 ' + inp.files.length + '개 중)' : ''); useFiles(L, root); });
   document.body.append(inp); inp.click(); setTimeout(() => inp.remove(), 60000); }
 dirGet().then(v => { if (v && v.h) { S.dirHandle = v.h; S.savedDir = { name: v.name }; } else if (LS.getItem('qlear.dir.name')) S.savedDir = { name: LS.getItem('qlear.dir.name'), noHandle: true }; if (S.view === 'bank' && S.tab === 'collect') render(); });
 
@@ -499,6 +522,7 @@ function filesCard() {
     h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: S.renameFiles ? 'checked' : null, onchange: e => { S.renameFiles = e.target.checked; render(); } }), h('span', {}, '파일 이름도 알아보기 쉽게 바꾸기'), h('span', { class: 'note' }, '예: "' + ((F.find(f => f.book) || {}).book || '책') + ' - 문제.pdf" (폴더 쓰기 허락이 필요해요, 기본은 안 바꿈)')),
     h('button', { type: 'button', class: 'primary', disabled: unsure || S.reading ? 'disabled' : null, onclick: () => { const add = [...new Set(F.filter(f => (f.kind === '문제' || f.kind === '문제+해설') && f.book).map(f => bookWord(f.book)))].filter(w => !collOf(subj).includes(w) && allItemsOf(subj).some(it => bookWord(it.src) === w));
         P.pairs = F.filter(f => f.kind === '해설' && pairOf(f)).map(f => ({ book: f.book, problem: pairOf(f).name, solution: f.name })); save();
+        { const c = {}; F.filter(f => !f.skip && f.kind !== '해설').forEach(f => { const m = SUBJ_RE.find(([, re]) => re.test((f.path || '') + ' ' + f.name)); const k = m && SUBJ_CODE[m[0]]; if (k) c[k] = (c[k] || 0) + 1; }); pickSubject(c, '모은 문제집'); }
         if (S.realFiles) { const rel = f => (f.path ? f.path + '/' : '') + f.name; S.bankOn = BANK_OK; if (BANK_OK) LS.setItem('qlear.bank.on', '1'); S.handoff = { dir: S.dirName, at: Date.now(), files: F.map(f => [rel(f), f.skip ? 'x' : f.kind || '', f.kind === '해설' && pairOf(f) ? rel(pairOf(f)) : '']) }; if (BANK_OK) bankStart(F); }   /* 원태 '빨리 시작하자': 정리한 종류·짝을 문제 은행(bank.html)으로 넘겨 거기서 자르기·정답·유형 */
         S.files = null; S.toast = '정리 끝: 문제 ' + nP + '개 · 해설 ' + nS + '개 · 문제+해설 ' + nB + '개 · 짝 ' + nPair + '쌍' + (S.renameFiles ? ' · 파일 이름 바꾸기는 시험판에선 흉내만' : '') + (S.realFiles ? '' : '. 이제 읽어요.');
         render(); add.forEach((w, i) => setTimeout(() => { setColl(subj, collOf(subj).concat([w])); render(); }, 500 * (i + 1))); setTimeout(() => { S.toast = null; render(); }, S.realFiles ? 9000 : 6000); } }, S.reading ? '읽는 동안 노란 줄을 골라 두세요' : unsure ? '노란 줄 ' + unsure + '개를 골라 주세요' : '이대로 정리 끝'));
@@ -527,10 +551,12 @@ function renderCollect() {
   const add = w => { S.adding = { w, step: 0 }; render(); const tick = () => { S.adding.step++; if (S.adding.step < 3) { render(); setTimeout(tick, 600); } else { setColl(subj, collOf(subj).concat([w])); S.adding = null; S.toast = w + ' 문제 ' + books[w].length + '개를 모아 유형으로 나눴어요'; render(); setTimeout(() => { S.toast = null; render(); }, 2200); } }; setTimeout(tick, 600); };
     const box = h('div', { class: 'home-wrap' }, h('h1', {}, '문제 모으기'), h('p', { class: 'sub' }, '문제집 PDF나 스캔 사진을 올리면 문항을 하나씩 잘라서 우리 학원 유형(' + P.book + ' 차례)으로 나눠요.'));
   if (S.toast) box.append(h('div', { class: 'warn', style: 'background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast));
+  if (S.subjAsk && SCHEMES[S.subjAsk]) box.append(h('div', { class: 'warn', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', { style: 'flex:1' }, '모은 문제가 대부분 ' + SCHEMES[S.subjAsk].subject + '예요. 지금 유형 체계는 ' + SCHEMES[P.subject].subject + '예요.'), h('button', { type: 'button', class: 'mini on', onclick: () => { const k = S.subjAsk; S.subjAsk = null; P = autoTree(k); setColl(k, [bookWord(P.book)]); save(); S.sel = null; render(); } }, SCHEMES[S.subjAsk].subject + '로 바꾸기'), h('button', { type: 'button', class: 'mini', onclick: () => { S.subjAsk = null; render(); } }, '그대로')));
   if (S.bankOn && !S.files) box.append(bankBar());
   if (S.handoff && !S.files && !BANK_OK) { const url = (/github\.io$/.test(location.hostname) || location.protocol === 'http:' ? 'bank.html' : 'https://wontaekim731.github.io/rainsafter/bank.html') + '#start=' + encodeURIComponent(JSON.stringify(S.handoff)), n = S.handoff.files.filter(f => f[1] && f[1] !== 'x' && f[1] !== '해설').length;
     box.append(h('div', { class: 'card handoff', style: 'padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:2px solid var(--blue,#2F5BFF)' }, h('div', { style: 'flex:1;min-width:240px' }, h('b', { style: 'font-size:17px' }, '다음: 문제 자르기 · 정답 붙이기'), h('p', { class: 'note', style: 'margin:4px 0 0' }, '정리한 문제집 ' + n + '권을 문제마다 잘라 단원·유형을 붙이고, 짝 해설에서 정답을 읽어 붙여요. 새 창에서 같은 폴더 「' + S.handoff.dir + '」를 한 번 더 고르면 바로 시작해요.')), h('a', { class: 'primary', href: url, target: '_blank', rel: 'noopener', style: 'text-decoration:none;display:inline-flex;align-items:center;padding:12px 20px' }, '문제 자르기 시작 →'))); }
-  if (S.files) { const rb = readBar(); if (rb) box.append(rb); box.append(filesCard()); }
+  if (S.walk) box.append(h('div', { class: 'card', style: 'gap:8px' }, h('b', {}, '「' + S.walk.name + '」 폴더에서 PDF 찾는 중…'), h('span', { class: 'note' }, 'PDF ' + S.walk.n + '개 찾음 · 파일·폴더 ' + S.walk.seen + '개 봄' + (S.walk.at ? ' · 지금 ' + S.walk.at.slice(-40) : '')), h('div', {}, h('button', { type: 'button', class: 'mini', onclick: () => { S.walk.stop = true; } }, '그만 찾고 여기까지 가져오기'))));
+  else if (S.files) { const rb = readBar(); if (rb) box.append(rb); box.append(filesCard()); }
   else { box.append(h('button', { type: 'button', class: 'drop', onclick: () => pickFolder(false) }, h('b', {}, '문제집이 든 폴더 고르기'), h('span', { class: 'note' }, '문제집과 해설 PDF가 섞여 있어도 돼요. 파일은 이 컴퓨터 밖으로 나가지 않아요.')));
     box.append(h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center' },
       S.savedDir ? h('span', { class: 'sc', style: 'padding:6px 12px' }, '지난번 폴더: ', h('b', {}, S.savedDir.name)) : null,
@@ -553,7 +579,7 @@ function renderBank() {
     h('a', { href: 'taxonomy.html' }, '유형 하나하나 손보기'),
     h('button', { type: 'button', onclick: () => { S.view = 'start'; render(); } }, '기준 문제집 바꾸기'),
     h('button', { type: 'button', onclick: () => { LS.removeItem('qlear.demo.ac'); AC = null; S.view = 'connect'; render(); } }, '접속 끊기'),
-    h('button', { type: 'button', onclick: () => { LS.removeItem(KEY); P = null; S.view = 'start'; render(); } }, '처음부터 다시')));
+    h('button', { type: 'button', onclick: () => { LS.removeItem(KEY); P = autoTree('M1'); save(); S.view = 'bank'; S.tab = 'home'; render(); } }, '처음부터 다시')));
   app.append(h('div', { class: 'top' }, homeBtn(), h('div', { class: 'tabs' },
     h('button', { type: 'button', class: tab === 'collect' ? 'on' : '', onclick: () => { S.tab = 'collect'; render(); } }, '문제 모으기'),
     h('button', { type: 'button', class: tab === 'find' ? 'on' : '', onclick: () => { S.tab = 'find'; render(); } }, '문제 찾기'),
