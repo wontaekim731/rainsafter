@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>우리 학원 유형 체계 손보기 · QLEAR</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F6F7F9;color:#0F172A;font-family:'Noto Sans KR',sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 60px;display:flex;flex-direction:column;gap:20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;color:#475569}
+.top b{color:#0F172A}
+.mode{font-size:12px;padding:4px 10px;border-radius:999px;background:#FFF7ED;color:#9A3412;font-weight:700}
+.bar{height:6px;background:#E2E8F0;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:#2F5BFF;border-radius:999px;transition:width .2s}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;min-height:26px}.crumbs span{padding:4px 10px;border-radius:999px;background:#E6ECFF;color:#2F5BFF;font-size:12px;font-weight:700}
+h1{margin:0;font-size:28px;font-weight:900;line-height:1.3}.sub{margin:8px 0 0;font-size:15px;color:#475569;line-height:1.6}
+.opts{display:flex;flex-direction:column;gap:12px}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:16px;padding:16px 20px;background:#fff;border:2px solid #E2E8F0;border-radius:16px}
+.opt:hover,.opt:focus-visible{border-color:#2F5BFF;background:#F5F7FF}
+.opt .n{flex:none;width:34px;height:34px;border-radius:10px;background:#F1F5F9;color:#475569;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700}
+.opt .t{flex:1;display:flex;flex-direction:column;gap:3px}.opt .t b{font-size:17px}.opt .t span{font-size:13px;color:#64748B}
+.opt .go{color:#94A3B8;font-size:20px}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.ptext{font-size:18px;line-height:1.9}.katex{font-size:1.08em}
+.labels{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;border-top:1px solid #F1F5F9;padding-top:14px}
+.lab{flex:1 1 200px;display:flex;flex-direction:column;gap:5px;border-radius:12px;padding:12px 14px;background:#F8FAFC}
+.lab small{font-size:12px;color:#64748B}.lab b{font-size:16px}.lab em{font-style:normal;font-size:12px;color:#94A3B8}
+.lab.mine{background:#F5F7FF;border:2px dashed #93A9FF}.lab.mine small,.lab.mine b{color:#2F5BFF}
+.arrow{align-self:center;color:#94A3B8;font-size:20px}
+.chip{display:inline-block;padding:4px 9px;border-radius:7px;background:#0F766E;color:#fff;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid #E2E8F0;border-radius:10px;overflow:hidden}
+th{background:#F1F5F9;text-align:left;padding:8px 10px}td{padding:9px 10px;border-top:1px solid #F1F5F9;vertical-align:top}
+.chg{color:#2F5BFF;font-weight:700}.same{color:#94A3B8}.ok{color:#94A3B8;font-size:12px}
+.chk{all:unset;cursor:pointer;white-space:nowrap;color:#C2410C;font-weight:700;font-size:12px;border:1px solid #FDBA74;border-radius:6px;padding:3px 8px;background:#FFF7ED}
+.primary{height:54px;border:0;border-radius:14px;background:#2F5BFF;color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
+.ghost{height:46px;border:1px solid #CBD5E1;border-radius:12px;background:#fff;font:inherit;font-size:15px;cursor:pointer}
+.foot{display:flex;justify-content:space-between;align-items:center}
+.link{border:0;background:transparent;font:inherit;font-size:15px;color:#475569;cursor:pointer;padding:8px 0}.link.dim{color:#94A3B8;font-size:14px}
+.rule{background:#F8FAFC;border-radius:12px;padding:14px;font-size:14px;line-height:1.6;display:flex;flex-direction:column;gap:6px}
+.word{display:inline-block;padding:2px 8px;border-radius:6px;background:#E6ECFF;color:#2F5BFF;font-weight:700;margin-right:4px}
+input.txt{height:50px;border:2px solid #CBD5E1;border-radius:12px;padding:0 14px;font:inherit;font-size:17px;width:100%}
+.note{font-size:12px;color:#94A3B8;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<link rel="stylesheet" href="lib/katex-0.16.47/katex.min.css">
+<script src="lib/katex-0.16.47/katex.min.js"></script>
+<script src="lib/qlear-engine.js"></script>
+<script>
+const DEMO={
+Q19:{pool:[
+['자이스토리 수Ⅰ p.47 29번','부등식 $\\log_3(x+2)<2$ 를 만족시키는 정수 $x$ 의 개수는?'],
+['블랙라벨 수Ⅰ p.52 8번','방정식 $\\log_2(x+1)+\\log_2(x-1)=3$ 의 실근을 구하시오.'],
+['고쟁이 수Ⅰ p.40 17번','부등식 $\\log_2(x-3)\\le 4$ 를 만족시키는 자연수 $x$ 의 개수는?'],
+['학원 교재 2단원 11번','부등식 $\\log_2 x+\\log_2(x-2)\\le 3$ 의 해가 $\\alpha\\le x\\le\\beta$ 일 때 $\\alpha+\\beta$ 의 값은?'],
+['마플 수Ⅰ p.61 22번','두 부등식 $\\log_3 x<2,\\ \\log(x-1)>0$ 을 동시에 만족시키는 정수 $x$ 의 최댓값과 최솟값의 합은?'],
+['자이스토리 수Ⅰ p.48 31번','방정식 $(\\log_2 x)^2-3\\log_2 x+2=0$ 의 두 근의 곱은?'],
+['블랙라벨 수Ⅰ p.53 12번','부등식 $\\log_{\\frac{1}{2}}(x-1)>-3$ 을 만족시키는 정수 $x$ 의 개수는?'],
+['고쟁이 수Ⅰ p.41 2번','방정식 $\\log x+\\log(x-3)=1$ 의 해를 구하시오.'],
+['학원 교재 2단원 14번','부등식 $(\\log_3 x)^2-\\log_3 x^4+3<0$ 을 만족시키는 자연수 $x$ 의 개수는?'],
+['마플 수Ⅰ p.62 25번','$x$ 에 대한 방정식 $\\log_2(x-a)=\\log_4 x$ 가 실근을 갖도록 하는 $a$ 의 값의 범위는?'],
+['자이스토리 수Ⅰ p.49 35번','부등식 $2\\log_2(x-1)<\\log_2(x+5)$ 의 해는?'],
+['블랙라벨 수Ⅰ p.54 15번','부등식 $\\log_2(x^2-6x+8)\\le 3$ 을 만족시키는 정수 $x$ 의 개수는?']],
+fresh:[
+['오늘 올림 · 고쟁이 수Ⅰ p.43 3번','부등식 $\\log_5(x-2)<1$ 을 만족시키는 정수 $x$ 의 개수는?'],
+['오늘 올림 · 고쟁이 수Ⅰ p.43 5번','방정식 $\\log_3(x+4)=2$ 의 해를 구하시오.'],
+['오늘 올림 · 고쟁이 수Ⅰ p.44 9번','부등식 $\\log_2(x+1)\\ge 2$ 의 해 중 가장 작은 자연수는?'],
+['오늘 올림 · 고쟁이 수Ⅰ p.44 12번','방정식 $(\\log x)^2-\\log x^2-3=0$ 의 두 근의 곱은?']]},
+PSQ05:{pool:[
+['자이스토리 확통 p.21 7번','$x+y+z=7$ 을 만족시키는 음이 아닌 정수 $x,\\ y,\\ z$ 의 순서쌍 $(x,\\ y,\\ z)$ 의 개수는?'],
+['블랙라벨 확통 p.18 12번','같은 사탕 $8$개를 $3$명의 학생에게 남김없이 나누어 주는 방법의 수는?'],
+['고쟁이 확통 p.30 4번','$a+b+c+d=12$ 를 만족시키는 자연수 $a,\\ b,\\ c,\\ d$ 의 순서쌍의 개수는?'],
+['학원 교재 3단원 15번','$(x+y+z)^6$ 의 전개식에서 서로 다른 항의 개수는?'],
+['마플 확통 p.25 9번','$x+y+z\\le 5$ 를 만족시키는 음이 아닌 정수 $x,\\ y,\\ z$ 의 순서쌍의 개수는?'],
+['자이스토리 확통 p.22 10번','흰 공 $6$개를 서로 다른 상자 $4$개에 나누어 넣는 방법의 수는? (빈 상자가 있어도 된다)'],
+['블랙라벨 확통 p.19 15번','$x+y+2z=10$ 을 만족시키는 음이 아닌 정수 $x,\\ y,\\ z$ 의 순서쌍의 개수는?'],
+['고쟁이 확통 p.31 6번','같은 종류의 볼펜 $7$자루를 $4$명에게 적어도 한 자루씩 나누어 주는 방법의 수는?'],
+['학원 교재 3단원 18번','숫자 $1,\\ 2,\\ 3$ 중에서 중복을 허락하여 $5$개를 택하는 조합의 수는?'],
+['마플 확통 p.26 12번','$x+y+z=9$ 를 만족시키는 홀수인 자연수 $x,\\ y,\\ z$ 의 순서쌍의 개수는?']],
+fresh:[
+['오늘 올림 · 고쟁이 확통 p.32 2번','$a+b+c=8$ 을 만족시키는 음이 아닌 정수 $a,\\ b,\\ c$ 의 순서쌍의 개수는?'],
+['오늘 올림 · 고쟁이 확통 p.32 5번','같은 공 $5$개를 서로 다른 주머니 $3$개에 나누어 넣는 방법의 수는?'],
+['오늘 올림 · 고쟁이 확통 p.33 8번','$x+y+z+w=6$ 을 만족시키는 자연수의 순서쌍의 개수는?'],
+['오늘 올림 · 고쟁이 확통 p.33 11번','$(a+b)^4(x+y)^3$ 의 전개식에서 서로 다른 항의 개수는?']]}
+};
+/* ── 수식: 글 속 $…$ 를 KaTeX로 그림 ── */
+const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function mathHTML(t) { return String(t || '').split(/(\$[^$]+\$)/).map(p => { if (p.length > 2 && p[0] === '$' && p[p.length - 1] === '$') { const tex = p.slice(1, -1);
+  try { return window.katex ? katex.renderToString(tex, { throwOnError: false, output: 'html' }) : esc(tex); } catch (e) { return esc(tex); } } return esc(p); }).join(''); }
+const M = (tag, cls, t, style) => { const el = document.createElement(tag); if (cls) el.className = cls; if (style) el.setAttribute('style', style); el.innerHTML = mathHTML(t); return el; };
+/* ── 상태 ── */
+const E = window.QLEAR_ENGINE;
+const A = () => (window.QLEAR_ACADEMY && window.QLEAR_ACADEMY.connected && window.QLEAR_ACADEMY.connected()) ? window.QLEAR_ACADEMY : null;
+const PREFIX = 'SB';
+const S = { ch: [], ex: [], queue: [], saved: false, custom: '', check: null };
+const LS = (() => { try { localStorage.setItem('qlear.t', '1'); return localStorage; } catch (e) { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; } })();
+const KEY = scope => 'qlear.taxonomy.' + scope;
+function loadProfile(scope) { try { return JSON.parse(LS.getItem(KEY(scope)) || 'null') || { id: scope, prefix: PREFIX, types: [], split: [], hide: [], corrections: [] }; } catch (e) { return { id: scope, prefix: PREFIX, types: [], split: [], hide: [], corrections: [] }; } }
+async function saveProfile(scope, P) {
+  LS.setItem(KEY(scope), JSON.stringify(P));
+  const ac = A(); if (ac) { try { await ac.saveTaxonomy(scope === 'me' ? 'me' : 'academy', P); } catch (e) { console.warn('[taxonomy] 서버 저장 실패, 기기에만 저장', e); } }
+}
+function nextCode(P) { const used = new Set([].concat(P.types.map(t => t.id), P.split.map(s => s.id))); for (let i = 1; i < 100; i++) { const c = PREFIX + '-' + String(i).padStart(2, '0'); if (!used.has(c)) return c; } return PREFIX + '-99'; }
+const nameOf = (P, code) => { const t = P.types.find(t => (t.from || []).length === 1 && t.from[0] === code); return t ? t.name : (E.names[code] || code); };
+const typesOf = subj => Object.keys(E.names).filter(c => E.subjectOf(c) === subj);
+/* 문제 모음: 학원 로컬 은행에 그 유형 문제가 있으면 그것, 없으면 예시 문제 */
+async function poolOf(code) {
+  const L = window.QLEAR_LOCAL;
+  if (A() && L && L.mode && L.mode() !== 'folder-locked') {
+    try { const items = (await L.list()).filter(it => it.typeCode === code && it.text); if (items.length) return { pool: items.map(it => ({ src: [it.bookTitle || it.bookId || '', it.page ? 'p.' + it.page : '', it.no ? it.no + '번' : ''].join(' ').trim(), text: it.text })), fresh: items.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 6).map(it => ({ src: '최근 · ' + (it.page ? 'p.' + it.page + ' ' : '') + (it.no ? it.no + '번' : ''), text: it.text })), demo: false }; } catch (e) {}
+  }
+  const d = DEMO[code]; if (!d) return { pool: [], fresh: [], demo: true };
+  return { pool: d.pool.map(([src, text]) => ({ src, text })), fresh: d.fresh.map(([src, text]) => ({ src, text })), demo: true };
+}
+/* ── 화면 순서 ── */
+const SUBJ_HINT = { C1: '고1 1학기', C2: '고1 2학기', M1: '지수·로그, 삼각함수, 수열', M2: '극한, 미분, 적분', PS: '경우의 수, 확률, 통계' };
+const scope = () => S.ch[0] === '학원 전체 체계' ? 'academy' : 'me';
+function screen() {
+  const [who, subj, code, act] = S.ch;
+  if (!who) return { kind: 'q', title: '누구 기준으로 고칠까요?', sub: '학원 체계는 모든 선생님에게, 내 조정은 나에게만 보여요.',
+    opts: [{ label: '내 수업에만', hint: '다른 선생님 화면은 그대로', val: '내 수업에만' }, { label: '학원 전체 체계', hint: '원장님 권한 · 시험지와 리포트에 찍혀요', val: '학원 전체 체계' }] };
+  if (!subj) return { kind: 'q', title: '어느 과목인가요?', sub: '2022 개정 기준이에요.', opts: Object.keys(E.subjects).map(k => ({ label: E.subjects[k], hint: SUBJ_HINT[k] || '', val: k })) };
+  const P = loadProfile(scope());
+  if (!code) { const list = typesOf(subj).sort((a, b) => (DEMO[b] ? 1 : 0) - (DEMO[a] ? 1 : 0));
+    return { kind: 'q', title: '어떤 유형을 손볼까요?', sub: '엔진이 쓰는 유형이에요. "예시 문제 있음"은 바로 나누기를 시험해 볼 수 있어요.', many: true,
+      opts: list.map(c => ({ label: nameOf(P, c), hint: c + (DEMO[c] ? ' · 예시 문제 있음' : '') + (P.hide.includes(c) ? ' · 숨김' : ''), val: c })) }; }
+  if (!act) return { kind: 'q', title: '어떻게 바꿀까요?', sub: '"' + nameOf(P, code) + '" 유형을',
+    opts: [{ label: '둘로 나누기', hint: '예시 문제에 답하면서 기준을 정해요', val: '둘로 나누기' }, { label: '이름 바꾸기', hint: '수업에서 부르는 이름으로', val: '이름 바꾸기' },
+      { label: '다른 유형과 합치기', hint: '두 유형을 한 이름으로 묶어요', val: '다른 유형과 합치기' }, { label: '우리는 안 써요', hint: '목록과 분류 결과에서 숨겨요', val: '우리는 안 써요' }] };
+  const base = nameOf(P, code), d1 = S.ch[4], d2 = S.ch[5];
+  const nameQ = (title, sugg) => (S.typing ? { kind: 'input', title, sub: '직접 써 주세요.' } :
+    { kind: 'q', title, sub: '선생님들이 자주 쓰는 모양이에요.', opts: sugg.map((s, i) => ({ label: s, hint: i ? '' : '추천', val: s })).concat([{ label: '직접 입력할게요', hint: '키보드로 쓰기', val: '__type' }]) });
+  if (act === '이름 바꾸기') { if (!d1) return nameQ('새 이름을 골라 주세요', [base + ' 기본', base + ' 유형', base.split(/[·\s]/)[0] + ' 집중']); return { kind: 'done' }; }
+  if (act === '다른 유형과 합치기') {
+    if (!d1) return { kind: 'q', title: '무엇과 합칠까요?', sub: '같은 과목 유형이에요.', many: true, opts: typesOf(subj).filter(c => c !== code).map(c => ({ label: nameOf(P, c), hint: c, val: c })) };
+    if (!d2) return nameQ('합친 유형 이름을 골라 주세요', [base + ' · ' + nameOf(P, d1), base, nameOf(P, d1)]);
+    return { kind: 'done' }; }
+  if (act === '우리는 안 써요') { if (!d1) return { kind: 'q', title: '정말 숨길까요?', sub: '이 유형 문제는 가장 가까운 다른 유형으로 보여요. 언제든 되돌릴 수 있어요.',
+      opts: [{ label: '네, 숨겨 주세요', hint: '', val: 'yes' }, { label: '아니요, 그대로 둘게요', hint: '', val: 'no' }] }; return { kind: 'done' }; }
+  /* 둘로 나누기 */
+  if (!d1) return nameQ('새 유형 이름을 골라 주세요', [base.replace(/·.*$/, '') + ' 정수 개수', base + ' 심화', base + ' 응용']);
+  if (S.queue.length) return { kind: 'example' };
+  return { kind: S.saved ? 'done' : 'summary' };
+}
+/* 나누기 상태 */
+let POOL = { pool: [], fresh: [], demo: true };
+function curSplit() { const [, , code] = S.ch; const P = loadProfile(scope()); const old = P.split.find(s => s.from === code && s.name === S.ch[4]);
+  return { from: code, id: old ? old.id : nextCode(P), name: S.ch[4], examples: S.ex.map(e => ({ text: e.text, to: e.to })), when: E.learnSplit(S.ex).when }; }
+function nextBatch() { const sp = curSplit(); S.queue = E.pickExamples(POOL.pool.filter(p => !S.ex.some(e => e.text === p.text)), sp, 5); }
+
+/* ── 그리기 ── */
+const app = document.getElementById('app');
+const h = (tag, attrs, ...kids) => { const el = document.createElement(tag); for (const k in attrs || {}) { if (k.startsWith('on')) el.addEventListener(k.slice(2), attrs[k]); else if (k === 'html') el.innerHTML = attrs[k]; else el.setAttribute(k, attrs[k]); }
+  kids.flat().forEach(c => c != null && el.append(c.nodeType ? c : document.createTextNode(String(c)))); return el; };
+function crumbs() { const [who, subj, code, act, d1, d2] = S.ch; const P = loadProfile(scope());
+  return [who, subj && E.subjects[subj], code && nameOf(P, code), act, d1 && (act === '다른 유형과 합치기' ? nameOf(P, d1) : d1 === 'yes' ? null : d1), d2].filter(Boolean); }
+function optList(opts, onPick) { return h('div', { class: 'opts', role: 'radiogroup' }, opts.map((o, i) => h('button', { type: 'button', class: 'opt', role: 'radio', onclick: () => onPick(o.val) },
+  h('span', { class: 'n' }, i < 9 ? i + 1 : '·'), h('span', { class: 't' }, h('b', {}, o.label), o.hint ? h('span', {}, o.hint) : null), h('span', { class: 'go', 'aria-hidden': 'true' }, '›')))); }
+let KEYS = null;
+function pick(v) { if (v === '__type') { S.typing = true; return render(); } S.ch.push(v); S.typing = false; S.saved = false; afterPick(); }
+async function afterPick() { const [, , code, act, d1] = S.ch;
+  if (code && S.ch.length === 3) POOL = await poolOf(code);
+  if (act === '둘로 나누기' && d1 && S.ch.length === 5 && !S.ex.length && !S.queue.length) { if (!POOL.pool.length) POOL = await poolOf(code); nextBatch(); }
+  if (act === '우리는 안 써요' && d1 === 'no') { S.ch = S.ch.slice(0, 3); }
+  render(); }
+function back() { if (S.check) { S.check = null; return render(); } if (S.typing) { S.typing = false; return render(); }
+  if (S.ch[3] === '둘로 나누기' && S.ch.length === 5 && (S.ex.length || S.queue.length)) { if (S.ex.length) { const last = S.ex.pop(); S.queue.unshift({ src: last.src, text: last.text }); } else { S.queue = []; S.ch.pop(); } S.saved = false; return render(); }
+  S.ch.pop(); if (S.ch.length < 3) { POOL = { pool: [], fresh: [], demo: true }; S.morePrev = false; } S.saved = false; render(); }
+function restart() { POOL = { pool: [], fresh: [], demo: true }; Object.assign(S, { morePrev: false, ch: [], ex: [], queue: [], saved: false, typing: false, check: null }); render(); }
+
+function render() {
+  const sc = S.check ? { kind: 'check' } : screen();
+  app.innerHTML = ''; KEYS = null;
+  const steps = S.ch[3] === '둘로 나누기' ? 5 + Math.max(5, S.ex.length + S.queue.length) : S.ch[3] === '다른 유형과 합치기' ? 6 : 5;
+  const at = S.ch[3] === '둘로 나누기' ? S.ch.length + S.ex.length : S.ch.length;
+  app.append(h('div', { class: 'top' }, h('span', { style: 'display:flex;align-items:center;gap:10px' }, h('a', { href: 'start.html', 'aria-label': '홈으로', style: 'text-decoration:none;font-weight:700;font-size:14px;color:#2F5BFF;border:1px solid #E2E8F0;background:#fff;border-radius:10px;padding:6px 12px' }, '⌂ 홈'), h('b', {}, '우리 학원 유형 체계 손보기 (고급)')), h('span', {}, (POOL.demo ? h('span', { class: 'mode' }, '예시 문제로 시험 중') : null), ' ', sc.kind === 'done' || sc.kind === 'summary' ? '확인' : (at + 1) + ' / ' + steps)));
+  app.append(h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(at / steps * 100)) + '%' })));
+  app.append(h('div', { class: 'crumbs' }, crumbs().map(c => h('span', {}, c))));
+  if (S.ch[2] && !S.saved) app.append(typeCard(sc.kind === 'q' && S.ch.length === 3));
+  if (sc.kind === 'q') { app.append(h('div', {}, h('h1', {}, sc.title), h('p', { class: 'sub' }, sc.sub))); app.append(optList(sc.opts, pick)); KEYS = sc.opts.map(o => () => pick(o.val)); }
+  else if (sc.kind === 'input') { const inp = h('input', { class: 'txt', type: 'text', placeholder: '예: 부등식 정수해', 'aria-label': '이름' });
+    const ok = () => { const v = inp.value.trim(); if (v) { S.typing = false; S.ch.push(v); afterPick(); } };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+    app.append(h('div', {}, h('h1', {}, sc.title), h('p', { class: 'sub' }, sc.sub)), inp, h('button', { type: 'button', class: 'primary', onclick: ok }, '다음')); setTimeout(() => inp.focus(), 0); }
+  else if (sc.kind === 'example') renderExample();
+  else if (sc.kind === 'check') renderExample(S.check);
+  else if (sc.kind === 'summary') renderSummary();
+  else if (sc.kind === 'done') renderDone();
+  app.append(h('div', { class: 'foot' }, h('button', { type: 'button', class: 'link', style: S.ch.length || S.check ? '' : 'visibility:hidden', onclick: back }, '‹ 이전'), h('span', { style: 'display:flex;gap:16px' }, h('a', { class: 'link dim', href: 'start.html', style: 'text-decoration:none' }, '‹ 홈으로'), h('button', { type: 'button', class: 'link dim', onclick: restart }, '처음부터'))));
+}
+/* 고른 유형 표시: 이름·코드·문제 수 + (어떻게 바꿀지 고를 때) 문제 몇 개 미리보기 */
+function typeCard(full) {
+  const code = S.ch[2], P = loadProfile(scope()), n = POOL.pool.length;
+  const head = h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
+    h('span', { class: 'note', style: 'font-weight:700;color:#2F5BFF' }, '선택한 유형'),
+    h('span', { class: 'chip', style: 'background:#0F172A' }, code), h('b', { style: 'font-size:16px' }, nameOf(P, code)),
+    h('span', { class: 'note' }, E.subjects[E.subjectOf(code)] + ' · ' + (n ? '문제 ' + n + '개' + (POOL.demo ? ' (예시)' : '') : '은행에 문제 없음')));
+  const kids = [head];
+  if (full && n) {
+    const list = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, POOL.pool.slice(0, S.morePrev ? 12 : 3).map(p => h('div', { style: 'display:flex;flex-direction:column;gap:2px;border-top:1px solid #F1F5F9;padding-top:8px' }, h('span', { class: 'note' }, p.src), M('span', '', p.text, 'font-size:14px;line-height:1.8'))));
+    kids.push(list);
+    if (n > 3) kids.push(h('button', { type: 'button', class: 'link', style: 'font-size:13px;color:#2F5BFF;align-self:flex-start', onclick: () => { S.morePrev = !S.morePrev; render(); } }, S.morePrev ? '접기' : '이 유형 문제 ' + n + '개 모두 보기'));
+  }
+  return h('div', { class: 'card', style: 'border:2px solid #2F5BFF;background:#F8FAFF;gap:10px;padding:16px 18px' }, kids);
+}
+/* 예시 문제 한 개: 프로그램이 정한 라벨 → 내가 바꿀 라벨 */
+function renderExample(chk) {
+  const [, , code] = S.ch, P = loadProfile(scope()), base = nameOf(P, code), nu = S.ch[4];
+  const p = chk || S.queue[0], d = E.splitDecide(curSplit(), p.text), prog = d.toNew ? nu : base, other = d.toNew ? base : nu;
+  const answer = to => { const rec = { src: p.src, text: p.text, to, prog };
+    if (chk) { S.ex = S.ex.filter(e => e.text !== p.text).concat([rec]); S.check = null; doSave(true); return; }
+    S.ex.push(rec); S.queue.shift(); render(); };
+  app.append(h('div', {}, h('h1', {}, chk ? '이 문제 라벨을 확인해 주세요' : '이 문제는 어디에 넣을까요?'),
+    h('p', { class: 'sub' }, chk ? '새로 들어온 문제예요. 고른 답은 기준에 다시 반영돼요.' : '예시 ' + (S.ex.length + 1) + ' · 프로그램이 헷갈려하는 문제부터 보여 드려요. 맞으면 그대로, 아니면 바꿀 라벨을 골라 주세요.')));
+  app.append(h('div', { class: 'card' }, h('span', { class: 'note' }, p.src), M('span', 'ptext', p.text),
+    h('div', { class: 'labels' }, h('div', { class: 'lab' }, h('small', {}, '프로그램이 정한 라벨'), h('b', {}, prog), h('em', {}, '확신 ' + Math.round(d.conf * 100) + '%')),
+      h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'), h('div', { class: 'lab mine' }, h('small', {}, '내가 바꿀 라벨'), h('b', {}, '아래에서 골라 주세요'), h('em', {}, '맞으면 그대로')))));
+  const toOf = label => label === nu ? 'new' : 'old';
+  const opts = [{ label: '그대로 · ' + prog, hint: '프로그램 라벨이 맞아요', val: toOf(prog) }, { label: '→ ' + other, hint: '이 라벨로 바꾸기', val: toOf(other) }, { label: '건너뛰기', hint: '둘 다 아니거나 애매해요', val: 'skip' }];
+  app.append(optList(opts, v => { if (v === 'skip') { if (chk) { S.check = null; render(); } else { S.queue.shift(); if (!S.queue.length) nextBatch(); render(); } return; } answer(v); }));
+  KEYS = opts.map(o => () => (o.val === 'skip' ? (chk ? (S.check = null, render()) : (S.queue.shift(), render())) : answer(o.val)));
+}
+function ruleBox(sp) { const nN = S.ex.filter(e => e.to === 'new').length, nO = S.ex.length - nN;
+  return h('div', { class: 'rule' }, h('b', {}, '선생님 답 ' + S.ex.length + '개로 만든 기준'),
+    sp.when.length ? h('span', {}, '이런 말이 있으면 "' + sp.name + '": ', sp.when.map(w => h('span', { class: 'word' }, w))) : h('span', {}, '아직 공통 낱말을 못 찾았어요. 비슷한 문제끼리 묶는 방식으로만 나눠요.'),
+    h('span', { class: 'note' }, '새 유형 ' + nN + '개 · 원래 유형 ' + nO + '개. 낱말과 함께, 답해 주신 문제와 비슷한 글인지도 같이 봐요.')); }
+function exTable() { return h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, '예시 문제'), h('th', {}, '프로그램이 정한 라벨'), h('th', {}, '내가 정한 라벨'))),
+  h('tbody', {}, S.ex.map(e => { const mine = e.to === 'new' ? S.ch[4] : nameOf(loadProfile(scope()), S.ch[2]); const same = mine === e.prog;
+    return h('tr', {}, h('td', {}, e.src), h('td', {}, e.prog), h('td', { class: same ? 'same' : 'chg' }, same ? '그대로' : mine)); }))); }
+function renderSummary() {
+  const sp = curSplit();
+  app.append(h('div', {}, h('h1', {}, '이렇게 나눌게요'), h('p', { class: 'sub' }, '"' + nameOf(loadProfile(scope()), S.ch[2]) + '"에서 "' + sp.name + '"을(를) 따로 뺍니다.')));
+  if (!S.ex.length) app.append(h('div', { class: 'rule' }, '이 유형 문제가 아직 문제 은행에 없어요. 문제를 모은 뒤 다시 해 주세요. (예시 문제는 수학Ⅰ "로그방정식·부등식", 확률과 통계 "중복조합과 정수해"에 있어요)'));
+  else { app.append(exTable(), ruleBox(sp)); }
+  const left = POOL.pool.filter(p => !S.ex.some(e => e.text === p.text)).length;
+  if (left) app.append(h('button', { type: 'button', class: 'ghost', onclick: () => { nextBatch(); render(); } }, '헷갈리는 문제 ' + Math.min(5, left) + '개 더 볼게요'));
+  if (S.ex.length) app.append(h('button', { type: 'button', class: 'primary', onclick: () => doSave(false) }, scope() === 'me' ? '내 조정 저장' : '학원 체계에 저장'));
+}
+/* 저장: 지금 고른 내용을 profile에 넣기 */
+async function doSave(again) {
+  const [, , code, act, d1, d2] = S.ch, sc = scope(), P = loadProfile(sc);
+  if (act === '이름 바꾸기') { const t = P.types.find(t => t.from.length === 1 && t.from[0] === code); if (t) t.name = d1; else P.types.push({ id: nextCode(P), name: d1, from: [code] }); }
+  else if (act === '다른 유형과 합치기') { P.types = P.types.filter(t => !(t.from.length === 1 && (t.from[0] === code || t.from[0] === d1))); P.types.push({ id: nextCode(P), name: d2, from: [code, d1] }); }
+  else if (act === '우리는 안 써요') { if (!P.hide.includes(code)) P.hide.push(code); }
+  else if (act === '둘로 나누기') { const sp = curSplit(); P.split = P.split.filter(s => !(s.from === code && s.name === sp.name)); P.split.push(sp); }
+  await saveProfile(sc, P); S.saved = true; render();
+}
+function renderDone() {
+  const [, , code, act, d1, d2] = S.ch, P = loadProfile(scope()), base = E.names[code] || code;
+  if (!S.saved) {
+    const after = act === '이름 바꾸기' ? d1 : act === '다른 유형과 합치기' ? d2 : act === '우리는 안 써요' ? '숨김' : d1;
+    app.append(h('div', {}, h('h1', {}, '이렇게 바뀌어요'), h('p', { class: 'sub' }, scope() === 'me' ? '내 화면에만 적용돼요. 학원 체계는 그대로예요.' : '학원 모든 선생님 화면에 적용돼요.')));
+    app.append(h('div', { class: 'card' }, h('div', {}, h('span', { class: 'same', style: 'text-decoration:line-through' }, base + (act === '다른 유형과 합치기' ? ' · ' + (E.names[d1] || d1) : '')), '  →  ', h('b', {}, after)),
+      h('span', { class: 'note' }, act === '다른 유형과 합치기' ? '두 유형 문제가 한 이름으로 모여요.' : act === '우리는 안 써요' ? '목록과 분류 결과에서 빠져요.' : '이 유형으로 분류된 문제 전부가 새 이름으로 보여요.')));
+    app.append(h('button', { type: 'button', class: 'primary', onclick: () => doSave(false) }, scope() === 'me' ? '내 조정 저장' : '학원 체계에 저장'));
+    return;
+  }
+  app.append(h('div', {}, h('h1', {}, '저장했어요 ✓'), h('p', { class: 'sub' }, '이제 새로 들어오는 문제도 이 기준으로 보여요.')));
+  renderFresh(P, code);
+  app.append(h('button', { type: 'button', class: 'ghost', onclick: () => { Object.assign(S, { ch: S.ch.slice(0, 2), ex: [], queue: [], saved: false }); render(); } }, '하나 더 고치기'));
+}
+/* 새로 들어온 문제: 우리 학원 라벨 + 확신 낮으면 "확인" */
+function renderFresh(P, code) {
+  const fresh = POOL.fresh.length ? POOL.fresh : (DEMO[code] ? DEMO[code].fresh.map(([src, text]) => ({ src, text })) : []);
+  if (!fresh.length) { app.append(h('p', { class: 'note' }, '새로 들어온 이 유형 문제가 생기면 여기와 문제 모으기 화면에 새 라벨로 보여요.')); return; }
+  const rows = fresh.map(p => { const r = E.applyProfile({ text: p.text, mathText: '', subject: E.subjectOf(code), top: [{ code, name: E.names[code], subject: E.subjectOf(code), p: 1 }] }, P, 1); return { p, t: r.top[0] }; });
+  app.append(h('div', { class: 'card' }, h('b', {}, '새로 들어온 문제도 새 라벨로'),
+    h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, '문제'), h('th', {}, '프로그램이 정한 라벨'), h('th', {}, '우리 학원 라벨'), h('th', {}, ''))),
+      h('tbody', {}, rows.map(({ p, t }) => h('tr', {}, h('td', {}, h('div', { class: 'note' }, p.src), M('span', '', p.text)), h('td', {}, E.names[code]),
+        h('td', { class: t && t.code !== code ? 'chg' : '' }, t ? (t.code !== code ? t.code + ' ' : '') + t.name : '숨김'),
+        h('td', {}, t && t.confirm ? h('button', { type: 'button', class: 'chk', onclick: () => { S.check = p; render(); } }, '확인 ' + Math.round((t.splitConf || 0) * 100) + '%') : h('span', { class: 'ok' }, t && t.splitConf ? Math.round(t.splitConf * 100) + '%' : '')))))),
+    h('span', { class: 'note' }, '"확인"을 누르면 프로그램 라벨 → 내가 바꿀 라벨 화면이 열려요. 고른 답은 기준에 다시 쌓여요.')));
+}
+document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; const n = +e.key; if (KEYS && n >= 1 && n <= KEYS.length) KEYS[n - 1](); if (e.key === 'Backspace' || e.key === 'ArrowLeft') back(); });
+render();
+</script>
+</body>
+</html>
