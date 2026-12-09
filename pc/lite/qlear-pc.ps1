@@ -101,7 +101,7 @@ function Send($ctx, [int]$code, [string]$type, $body) {
 }
 function ReadBody($req) { $sr = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8); $t = $sr.ReadToEnd(); $sr.Close(); return $t }
 function JStr($s) { return ($s | ConvertTo-Json -Compress) }
-function PcInfo { return '{"version":"0.2.0","lite":true,"folder":' + (JStr ([string]$Cfg.folder)) + ',"ready":' + $(if ($script:Status) { 'true' } else { 'false' }) + '}' }
+function PcInfo { return '{"version":"0.2.1","lite":true,"folder":' + (JStr ([string]$Cfg.folder)) + ',"ready":' + $(if ($script:Status) { 'true' } else { 'false' }) + '}' }
 function FileList {
   if (-not $Cfg.folder -or -not (Test-Path -LiteralPath $Cfg.folder)) { return '[]' }
   $root = (Resolve-Path -LiteralPath $Cfg.folder).Path.TrimEnd('\', '/'); $top = Split-Path $root -Leaf
