@@ -218,8 +218,8 @@ const autoTree = subj => buildTree(subj, '자이스토리 ' + SCHEMES[subj].subj
 function pickSubject(counts, why) { const tot = Object.values(counts).reduce((a, b) => a + b, 0); if (!P || tot < 3) return;
   const [top, n] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0] || []; if (!top || top === P.subject || !SCHEMES[top] || n < tot * 0.6) return;
   const touched = Object.keys(P.corrections || {}).length || Object.keys(P.bookLabels || {}).length;
-  if (touched) { S.subjAsk = top; return; }
-  P = autoTree(top); setColl(top, [bookWord(P.book)]); save(); S.sel = null; S.scope = new Set(); S.toast = (why || '모은 문제') + ' 대부분이 ' + SCHEMES[top].subject + '라서 유형 체계를 ' + SCHEMES[top].subject + '로 맞췄어요'; }
+  if (touched) return;   /* 원태 '대수 미적분 이런거 없애자': 과목은 화면에 안 보이고, 선생님이 손댄 체계는 그대로 둠 */
+  P = autoTree(top); setColl(top, [bookWord(P.book)]); save(); S.sel = null; S.scope = new Set(); }
 function renderStart() {
   const subj = S.subj || 'M1', name = SCHEMES[subj].subject;
   app.append(h('div', { class: 'top' }, P ? homeBtn() : h('b', {}, (AC ? AC.name + ' · ' : '') + '처음 시작'), h('span', {}, '한 번만 하면 돼요')));
@@ -362,7 +362,7 @@ function examPanel(items) {
 const alert0 = () => { S.toast = '범위 안 같은 난이도에서 바꿀 문제가 더 없어요'; setTimeout(() => { S.toast = null; render(); }, 1800); };
 /* 홈 버튼: 어디서든 한 번에 메인(문제 찾기 첫 화면)으로. 열린 메뉴·설정·쌍둥이도 모두 닫음 */
 function goHome() { Object.assign(S, { view: 'bank', tab: 'home', sel: null, menu: null, similar: null, fix: null, moreOpen: false, toast: null }); render(); window.scrollTo(0, 0); }
-const homeBtn = () => h('button', { type: 'button', class: 'home', 'aria-label': '홈으로', onclick: goHome }, h('span', { class: 'logo sm' }, 'Q'), h('b', {}, '홈'), h('span', { class: 'note' }, (AC ? AC.name + ' · ' : '') + (P ? SCHEMES[P.subject].subject : '')));
+const homeBtn = () => h('button', { type: 'button', class: 'home', 'aria-label': '홈으로', onclick: goHome }, h('span', { class: 'logo sm' }, 'Q'), h('b', {}, '홈'), h('span', { class: 'note' }, AC ? AC.name : ''));
 /* ── 홈: 큰 버튼 2개 + 최근 시험지 ── */
 const EXKEY = 'qlear.exams.me';
 const exams = () => { try { return JSON.parse(LS.getItem(EXKEY) || '[]'); } catch (e) { return []; } };
@@ -371,7 +371,7 @@ function renderHome(items) {
   const big = (title, sub, tab, extra) => h('button', { type: 'button', class: 'hbig', onclick: () => { S.tab = tab; render(); window.scrollTo(0, 0); } }, h('b', {}, title, extra), h('span', {}, sub), h('span', { class: 'go' }, '›'));
   app.append(h('div', { class: 'home-wrap' },
     h('h1', {}, '무엇을 할까요?'),
-    h('p', { class: 'sub' }, '우리 학원 문제 ' + items.length + '개 · 유형 ' + types + '개 · 기준 문제집 ' + P.book),
+    h('p', { class: 'sub' }, '우리 학원 문제 ' + items.length + '개 · 유형 ' + types + '개'),
     collOf(P.subject).length < 2 ? h('div', { class: 'warn', style: 'font-size:14px;padding:10px 14px' }, '지금은 기준 문제집 한 권만 들어 있어요. 먼저 문제집을 더 모아 주세요.') : null,
     h('div', { class: 'hgrid' }, big('1  문제 모으기', '문제집 PDF·사진을 올리면 문항을 잘라 우리 학원 유형으로 나눠요', 'collect', h('span', { class: 'badge' }, collOf(P.subject).length + '권')),
       big('2  문제 찾기', '유형별로 문제를 보고, 마음에 드는 문제를 담아요', 'find'),
@@ -394,7 +394,7 @@ function renderLabel() {
   if (need.length && !S.engBusy) { S.engBusy = true; (async () => { for (const it of need) { try { const r = await E.classifyText(plain(it.text), { subject: subj }); const t = (r.top || r || [])[0]; S.eng[it.id] = t ? (t.code || t.id || t[0]) : null; } catch (e) { S.eng[it.id] = null; } } S.engBusy = false; render(); })(); }
   const types = P.tree.flatMap(u => u.types), saved = !!(P.bookLabels && P.bookLabels[w]);
   const box = h('div', { class: 'home-wrap' }, h('button', { type: 'button', class: 'link', style: 'align-self:flex-start', onclick: () => { S.labelBook = null; S.rows = null; render(); } }, '‹ 문제 모으기로'),
-    h('h1', {}, w + ' ' + SCHEMES[subj].subject + ' 라벨 붙이기'),
+    h('h1', {}, w + ' 라벨 붙이기'),
     h('p', { class: 'sub' }, '책 차례에서 단원과 시작 쪽을 읽었어요. 쪽과 유형이 맞는지만 보고 저장하면, 이 책 문제 전체에 유형 라벨이 붙어요.'));
   const tbl = h('div', { class: 'card', style: 'gap:6px' }, h('div', { class: 'lrow head' }, h('span', {}, '차례 단원'), h('span', {}, '시작 쪽'), h('span', {}, '우리 학원 유형')),
     rows.map((r, i) => h('div', { class: 'lrow' }, h('b', {}, (i + 1) + '. ' + r.name),
@@ -559,7 +559,7 @@ function renderCollect() {
   const subj = P.subject, coll = collOf(subj), all = allItemsOf(subj), books = {};
   all.forEach(it => { const w = bookWord(it.src); (books[w] = books[w] || []).push(it); });
   const add = w => { S.adding = { w, step: 0 }; render(); const tick = () => { S.adding.step++; if (S.adding.step < 3) { render(); setTimeout(tick, 600); } else { setColl(subj, collOf(subj).concat([w])); S.adding = null; S.toast = w + ' 문제 ' + books[w].length + '개를 모아 유형으로 나눴어요'; render(); setTimeout(() => { S.toast = null; render(); }, 2200); } }; setTimeout(tick, 600); };
-    const box = h('div', { class: 'home-wrap' }, h('h1', {}, '문제 모으기'), h('p', { class: 'sub' }, '문제집 PDF나 스캔 사진을 올리면 문항을 하나씩 잘라서 우리 학원 유형(' + P.book + ' 차례)으로 나눠요.'));
+    const box = h('div', { class: 'home-wrap' }, h('h1', {}, '문제 모으기'), h('p', { class: 'sub' }, '문제집 PDF나 스캔 사진을 올리면 문항을 하나씩 잘라서 우리 학원 유형으로 나눠요.'));
   if (S.toast) box.append(h('div', { class: 'warn', style: 'background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast));
   if (S.subjAsk && SCHEMES[S.subjAsk]) box.append(h('div', { class: 'warn', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', { style: 'flex:1' }, '모은 문제가 대부분 ' + SCHEMES[S.subjAsk].subject + '예요. 지금 유형 체계는 ' + SCHEMES[P.subject].subject + '예요.'), h('button', { type: 'button', class: 'mini on', onclick: () => { const k = S.subjAsk; S.subjAsk = null; P = autoTree(k); setColl(k, [bookWord(P.book)]); save(); S.sel = null; render(); } }, SCHEMES[S.subjAsk].subject + '로 바꾸기'), h('button', { type: 'button', class: 'mini', onclick: () => { S.subjAsk = null; render(); } }, '그대로')));
   if (S.bankOn && !S.files) box.append(bankBar());
@@ -575,7 +575,7 @@ function renderCollect() {
   if (S.adding) { const st = ['문항 자르는 중', '유형 나누는 중', '정리하는 중']; box.append(h('div', { class: 'card', style: 'gap:8px' }, h('b', {}, S.adding.w + ' 넣는 중'), h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round((S.adding.step + 1) / 3 * 100) + '%' })), h('span', { class: 'note' }, st[S.adding.step] + '…'))); }
   if (!realOf(subj).length) box.append(h('div', { class: 'card', style: 'gap:8px' }, h('b', {}, '모은 문제집 ' + coll.length + '권 · 문제 ' + itemsOf(subj).length + '개'),
     Object.keys(books).map(w => { const inn = coll.includes(w), base = w === bookWord(P.book);
-      return h('div', { class: 'twin' }, h('b', {}, w + ' ' + SCHEMES[subj].subject), base ? h('span', { class: 'fix', style: 'background:#EEF2FF;color:#2F5BFF' }, '기준 문제집') : null,
+      return h('div', { class: 'twin' }, h('b', {}, w), base ? h('span', { class: 'fix', style: 'background:#EEF2FF;color:#2F5BFF' }, '기준 문제집') : null,
         h('span', { class: 'note' }, inn ? '예시 ' + books[w].length + '문제 · 유형으로 나눔' : '아직 안 넣음'),
         h('span', { style: 'margin-left:auto;display:flex;gap:6px;align-items:center' }, inn ? h('button', { type: 'button', class: 'mini' + (P.bookLabels && P.bookLabels[w] ? '' : ' on'), onclick: () => { S.labelBook = w; S.rows = null; render(); } }, P.bookLabels && P.bookLabels[w] ? '유형 라벨 ✓' : '유형 라벨') : h('button', { type: 'button', class: 'mini on', disabled: S.adding ? 'disabled' : null, onclick: () => add(w) }, '넣기'))); })));
   if (coll.length > 1 && !realOf(subj).length) box.append(h('button', { type: 'button', class: 'primary', onclick: () => { S.tab = 'find'; render(); } }, '모은 문제 보러 가기 →'));
@@ -583,7 +583,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 시험지 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-08.5';
+const START_VER = '12-09.1';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
