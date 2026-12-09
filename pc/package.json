@@ -1,0 +1,19 @@
+{
+  "name": "qlear-pc",
+  "productName": "QLEAR PC",
+  "version": "0.1.0",
+  "description": "QLEAR 문제 은행 PC 프로그램: 창 없이 뒤에서 학원 PC의 문제집 폴더를 읽어요",
+  "main": "main.js",
+  "author": "QLEAR",
+  "license": "UNLICENSED",
+  "scripts": { "start": "electron .", "dist": "electron-builder --win nsis --x64" },
+  "devDependencies": { "electron": "45.6.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "io.github.wontaekim731.qlearpc",
+    "productName": "QLEAR PC",
+    "files": ["main.js", "preload.js", "icon.png", "package.json"],
+    "win": { "target": "nsis", "icon": "icon.ico", "signAndEditExecutable": false },
+    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "artifactName": "QLEAR-PC-Setup-${version}.exe", "shortcutName": "QLEAR PC" },
+    "directories": { "output": "dist" }
+  }
+}
