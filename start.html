@@ -84,7 +84,7 @@ input.txt{height:50px;border:2px solid #CBD5E1;border-radius:12px;padding:0 14px
 .lrow{display:grid;grid-template-columns:1fr 90px 1.2fr;gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid #F1F5F9}.lrow.head{font-size:12px;color:#64748B;font-weight:700}
 .frow{display:grid;grid-template-columns:1.2fr 1.3fr 220px 1.1fr;gap:10px;align-items:center;padding:6px 8px;border-radius:10px}.frow.head{font-size:12px;color:#64748B;font-weight:700}.frow.bad{background:#FEF9C3}.frow .fn{font-size:13px;word-break:break-all}
 .primary:disabled{opacity:.4;cursor:default}
-.blist{display:flex;flex-direction:column;gap:4px;max-height:320px;overflow:auto}.brow{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;font-size:14px}.brow .bdot{width:16px;color:#94A3B8}.brow.on{background:#EEF2FF;box-shadow:inset 3px 0 0 #2F5BFF}.brow.on .bdot,.brow.on b{color:#2F5BFF}.frow.run{background:#EEF2FF;box-shadow:inset 3px 0 0 #2F5BFF}.tsubj+.tsubj{margin-top:8px;border-top:1px solid #E2E8F0;padding-top:8px}.srow{display:flex;align-items:center;gap:6px}.trow.subj{display:flex;gap:8px;align-items:center;width:100%;background:none;border:0;padding:8px 4px;font-size:16px;cursor:pointer;text-align:left}.trow.subj .cnt{margin-left:auto}.rst{font-size:12px;font-weight:700}.rs-run{color:#2F5BFF}.rs-done{color:#166534}.rs-err{color:#B91C1C}.rs-wait{color:#64748B}
+.blist{display:flex;flex-direction:column;gap:4px;max-height:320px;overflow:auto}.brow{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;font-size:14px}.brow .bdot{width:16px;color:#94A3B8}.brow.on{background:#EEF2FF;box-shadow:inset 3px 0 0 #2F5BFF}.brow.on .bdot,.brow.on b{color:#2F5BFF}.frow.run{background:#EEF2FF;box-shadow:inset 3px 0 0 #2F5BFF}.tsubj+.tsubj{margin-top:8px;border-top:1px solid #E2E8F0;padding-top:8px}.srow{display:flex;align-items:center;gap:6px}.trow.subj{display:flex;gap:8px;align-items:center;width:100%;background:none;border:0;padding:8px 4px;font-size:16px;cursor:pointer;text-align:left}.trow.subj .cnt{margin-left:auto}.stepline{display:flex;gap:4px;flex-wrap:wrap}.stepline .st{flex:1;min-width:92px;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;font-size:13px;color:#94A3B8;background:#F8FAFC}.stepline .st i{font-style:normal;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;background:#E2E8F0;color:#64748B;flex:none}.stepline .st.done{color:#166534}.stepline .st.done i{background:#DCFCE7;color:#166534}.stepline .st.now{color:#1E3A8A;background:#EEF2FF;font-weight:700;box-shadow:inset 0 0 0 1.5px #2F5BFF}.stepline .st.now i{background:#2F5BFF;color:#fff}.stepnow{font-size:14px;line-height:1.5}.stepnow>span{color:#475569}.rst{font-size:12px;font-weight:700}.rs-run{color:#2F5BFF}.rs-done{color:#166534}.rs-err{color:#B91C1C}.rs-wait{color:#64748B}
 .peek{margin-top:6px}.peek img{max-width:220px;border:1px solid #CBD5E1;border-radius:6px;display:block}
 .warn{font-size:12px;font-weight:700;color:#9A3412;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:5px 9px}
 .dl{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px}.dl.d상{background:#FEE2E2;color:#B91C1C}.dl.d중{background:#FEF3C7;color:#92400E}.dl.d하{background:#DCFCE7;color:#166534}
@@ -288,6 +288,7 @@ function treeCard(T, items, mode) {
           S.moveMode && !ex ? moveSelect(T, t, c) : null); }) : null); }));
   /* 원태 '트리가 미적분·대수·확통 나눠야지': 맨 위는 과목 묶음 > 단원 > 큰 유형 > 엔진 세부 유형 */
   const groups = []; T.tree.forEach((u, ui) => { const sj = u.auto || T.subject; let g = groups.find(g => g.sj === sj); if (!g) groups.push(g = { sj, us: [] }); g.us.push([u, ui]); });
+  Object.keys(SJN).forEach(sj => { if (!groups.some(g => g.sj === sj)) groups.push({ sj, us: [] }); });   /* 원태 '왜 대수만 있어': 문제가 아직 없는 과목도 늘 보이게 */
   const nWait = REAL.length ? items.filter(it => !labelOf(T, it)).length : 0, b = S.bank || {};
   const head = !REAL.length ? h('div', { class: 'warn', style: 'margin:0 0 8px;font-size:13px' }, b.busy ? '문제를 읽는 중이에요. 한 권이 끝나면 여기 진짜 문제로 바뀌어요. 지금 보이는 건 예시예요.' : '지금 보이는 건 예시 문제예요. [문제 모으기]에서 폴더를 읽으면 진짜 문제로 바뀌어요.')
     : b.busy ? h('div', { class: 'note', style: 'padding:2px 6px 8px' }, '아직 읽는 중 · 다 된 책부터 보여요 (' + (b.cur ? '지금 「' + b.cur + '」' : '') + ')') : null;
@@ -295,7 +296,7 @@ function treeCard(T, items, mode) {
   return h('div', { class: 'tree card' }, head, waitRow, ex ? h('div', { class: 'note', style: 'padding:4px 6px 6px' }, '시험 범위를 체크하세요') : null, groups.map(g => { const k = 's' + g.sj, ts = g.us.flatMap(([u]) => u.types), n = ts.reduce((a, t) => a + (cnt[t.id] || 0), 0), shut = S.open[k] === false || (S.open[k] === undefined && REAL.length && !n);
     return h('div', { class: 'tsubj' }, h('div', { class: 'srow' }, ex ? scopeBox(ts.every(t => scopeState(t.id) === 'on') ? 'on' : ts.some(t => scopeState(t.id)) ? 'part' : '', SJN[g.sj] || g.sj, on => { ts.forEach(t => toggleScope0(t.id, on)); render(); }) : null,
         h('button', { type: 'button', class: 'trow subj', onclick: () => { S.open[k] = shut ? true : false; render(); } }, h('span', { class: 'tw' }, shut ? '▸' : '▾'), h('b', {}, SJN[g.sj] || g.sj), h('span', { class: 'cnt' }, n))),
-      shut ? null : g.us.map(([u, ui]) => unitEl(u, ui))); }));
+      shut ? null : g.us.length ? g.us.map(([u, ui]) => unitEl(u, ui)) : h('div', { class: 'note', style: 'padding:2px 8px 8px 30px' }, '아직 이 과목 문제가 없어요')); }));
 }
 /* 가지 옮기기: 엔진 세부 유형 하나를 다른 큰 유형 아래로 (= 합치기·나누기) */
 function moveSelect(T, t, c) { const sel = h('select', { class: 'mv', 'aria-label': (E.names[c] || c) + ' 옮기기', onchange: async e => { const to = bigById(T, e.target.value); if (!to) return; t.from = t.from.filter(x => x !== c); to.from.push(c); S.open[to.id] = true; await save(); render(); } },
@@ -562,7 +563,7 @@ function bankStart(F) { bankDock(); const files = !S.dirHandle && F ? F.filter(f
 addEventListener('message', e => { if (e.origin !== location.origin || !DOCK || e.source !== DOCK.firstChild.contentWindow) return; const d = e.data || {}; if (d.type !== 'qlbank-status') return;
   const was = S.bank; S.bank = d; if (d.loaded && !BANK_READY) { BANK_READY = true; bankSend(); }
   if (!was || was.items !== d.items || was.eng !== d.eng || was.keys !== d.keys) { clearTimeout(REAL_T); REAL_T = setTimeout(async () => { await loadReal(); if (S.view === 'bank') render(); }, 1200); }
-  const bb = document.getElementById('bankBar'); if (bb) bb.replaceWith(bankBar()); bgKeep(d); });
+  const bb = document.getElementById('bankBar'); if (bb) bb.replaceWith(bankBar()); const sb = document.querySelector('.card.steps'); if (sb) sb.replaceWith(stepBar()); bgKeep(d); });
 /* 원태 '문제 모을 때 화면을 보고 있어야 해?': 다른 탭·창으로 가도 브라우저가 이 탭을 재우지 않게 읽는 동안 Web Lock을 잡고, 탭 제목에 진행을 보여 줌 */
 const TITLE0 = document.title; let BG_REL = null;
 function bgKeep(d) { if (d.busy && !BG_REL && navigator.locks) navigator.locks.request('qlear-reading', () => new Promise(r => { BG_REL = r; })).catch(() => {});
@@ -581,6 +582,21 @@ function bankBar() { const b = S.bank || {}, H = S.handoff, nm = r => r.split('/
     books.length ? h('div', { class: 'blist' }, books.map((w, i) => { const c = per[w], on = b.busy && i === order, done = !on && c && (order < 0 || i < order || !b.busy);
       return h('div', { class: 'brow' + (on ? ' on' : '') }, h('span', { class: 'bdot' }, on ? '▶' : done ? '✓' : '·'), h('b', {}, w),
         h('span', { class: 'note', style: 'margin-left:auto' }, on ? (b.txt || (c ? '유형 붙이는 중 · 문제 ' + c[0] + ' · 유형 ' + c[2] : '읽는 중')) : c ? '문제 ' + c[0] + ' · 정답 ' + c[1] + ' · 유형 ' + c[2] : b.busy ? '차례 기다림' : b.loaded ? '문제 없음' : '')); })) : null); }
+/* ── 원태 '이런 일련의 과정을 다 사용자가 알 수 있어야 해': 모으기 단계 표시줄 + 지금 단계 강조 + 쉬운 설명 + 남은 양 ── */
+const STEPS = [['파일 찾기', '고른 폴더 안에서 PDF를 모두 찾아요.'], ['정리', '파일 이름과 내용을 보고 문제집·해설을 나누고, 문제집과 해설을 짝지어요.'], ['문항 자르기', '문제집을 쪽마다 열어 문제를 하나씩 잘라 내요. 스캔 PDF는 글자를 먼저 알아봐야 해서 더 오래 걸려요.'], ['정답 붙이기', '짝 해설에서 번호별 정답을 읽어 문제에 붙여요.'], ['유형 붙이기', '잘라 낸 문제 글을 읽어 과목과 유형을 정해요. 책 한 권이 끝날 때마다 바로 [문제 찾기]에 나와요.'], ['끝', '모은 문제를 [문제 찾기]·[시험지 만들기]에서 써요.']];
+function stepNow() { const b = S.bank || {}, t = String(b.txt || '');
+  if (S.walk) return [0, 'PDF ' + S.walk.n + '개 찾음'];
+  if (S.files) { const F = S.files, R = F.filter(f => f.st), d = R.filter(f => f.st === 'done' || f.st === 'err').length; return [1, S.reading ? '파일 ' + d + '/' + R.length + '개 살펴봄' : '노란 줄을 고른 뒤 [이대로 정리 끝]을 누르면 다음 단계로 가요']; }
+  if (!S.bankOn) return [-1, '폴더를 고르면 시작해요'];
+  const H = S.handoff, nb = H ? H.files.filter(f => f[1] && f[1] !== 'x' && f[1] !== '해설').length : 0, cur = b.cur ? '「' + b.cur + '」 ' : '';
+  if (!b.loaded) return [2, '읽을 준비 중'];
+  if (!b.busy) return b.items ? [5, '문제 ' + b.items + '개 · 정답 ' + (b.keys || 0) + '개 · 유형 ' + (b.eng || 0) + '개'] : [2, '읽을 준비 중'];
+  const tail = ' · 지금까지 문제 ' + (b.items || 0) + '개 · 유형 ' + (b.eng || 0) + '개' + (nb ? ' · 책 ' + nb + '권' : '');
+  return /유형/.test(t) ? [4, cur + t + tail] : /정답|해설/.test(t) ? [3, cur + t + tail] : [2, cur + t + tail]; }
+function stepBar() { const [k, amt] = stepNow();
+  return h('div', { class: 'card steps', style: 'padding:14px 16px;gap:10px' },
+    h('div', { class: 'stepline' }, STEPS.map(([n], i) => h('div', { class: 'st' + (i < k || (k === 5 && i === 5) ? ' done' : i === k ? ' now' : '') }, h('i', {}, i < k || (k === 5 && i === 5) ? '✓' : String(i + 1)), h('span', {}, n)))),
+    k >= 0 ? h('div', { class: 'stepnow' }, h('b', {}, (k < 5 ? '지금: ' : '') + STEPS[k][0]), h('span', {}, ' · ' + STEPS[k][1]), h('div', { class: 'note', style: 'margin-top:4px' }, amt)) : h('div', { class: 'note' }, amt)); }
 function renderCollect() {
   if (S.labelBook) return renderLabel();
   const subj = P.subject, coll = collOf(subj), all = allItemsOf(subj), books = {};
@@ -589,6 +605,7 @@ function renderCollect() {
     const box = h('div', { class: 'home-wrap' }, h('h1', {}, '문제 모으기'), h('p', { class: 'sub' }, '문제집 PDF나 스캔 사진을 올리면 문항을 하나씩 잘라서 우리 학원 유형으로 나눠요.'));
   if (S.toast) box.append(h('div', { class: 'warn', style: 'background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast));
   if (S.subjAsk && SCHEMES[S.subjAsk]) box.append(h('div', { class: 'warn', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', { style: 'flex:1' }, '모은 문제가 대부분 ' + SCHEMES[S.subjAsk].subject + '예요. 지금 유형 체계는 ' + SCHEMES[P.subject].subject + '예요.'), h('button', { type: 'button', class: 'mini on', onclick: () => { const k = S.subjAsk; S.subjAsk = null; P = autoTree(k); setColl(k, [bookWord(P.book)]); save(); S.sel = null; render(); } }, SCHEMES[S.subjAsk].subject + '로 바꾸기'), h('button', { type: 'button', class: 'mini', onclick: () => { S.subjAsk = null; render(); } }, '그대로')));
+  box.append(stepBar());
   if (S.bankOn && !S.files) box.append(bankBar());
   if (S.handoff && !S.files && !BANK_OK) { const url = (/github\.io$/.test(location.hostname) || location.protocol === 'http:' ? 'bank.html' : 'https://wontaekim731.github.io/rainsafter/bank.html') + '#start=' + encodeURIComponent(JSON.stringify(S.handoff)), n = S.handoff.files.filter(f => f[1] && f[1] !== 'x' && f[1] !== '해설').length;
     box.append(h('div', { class: 'card handoff', style: 'padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:2px solid var(--blue,#2F5BFF)' }, h('div', { style: 'flex:1;min-width:240px' }, h('b', { style: 'font-size:17px' }, '다음: 문제 자르기 · 정답 붙이기'), h('p', { class: 'note', style: 'margin:4px 0 0' }, '정리한 문제집 ' + n + '권을 문제마다 잘라 단원·유형을 붙이고, 짝 해설에서 정답을 읽어 붙여요. 새 창에서 같은 폴더 「' + S.handoff.dir + '」를 한 번 더 고르면 바로 시작해요.')), h('a', { class: 'primary', href: url, target: '_blank', rel: 'noopener', style: 'text-decoration:none;display:inline-flex;align-items:center;padding:12px 20px' }, '문제 자르기 시작 →'))); }
@@ -610,7 +627,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 시험지 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-09.4';
+const START_VER = '12-09.5';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
