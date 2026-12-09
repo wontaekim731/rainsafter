@@ -19,7 +19,7 @@ if (Test-Path $CfgFile) { try { $j = Get-Content $CfgFile -Raw -Encoding UTF8 | 
 function Save-Cfg { try { (@{ folder = $Cfg.folder } | ConvertTo-Json) | Set-Content -Path $CfgFile -Encoding UTF8 } catch {} }
 
 $script:Status = ''; $script:Items = '[]'; $script:Cmds = New-Object System.Collections.ArrayList; $script:Busy = $false
-$script:Engine = $null; $script:EngineAt = [DateTime]::MinValue
+$script:Engine = $null; $script:EngineAt = [DateTime]::MinValue; $script:EngSeen = [DateTime]::MinValue; $script:EngStart = [DateTime]::Now
 
 # ── 서버 열기 (이미 열려 있으면 다른 QLEAR PC가 켜져 있는 것: 시험판만 열고 끝) ──
 $L = New-Object System.Net.HttpListener
@@ -70,20 +70,30 @@ function Pick-Folder {
 }
 
 function Find-Edge {
+  if ($env:QLEAR_EDGE) { return $env:QLEAR_EDGE }
   $c = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe", "$env:LOCALAPPDATA\Microsoft\Edge\Application\msedge.exe")
   foreach ($p in $c) { if ($p -and (Test-Path $p)) { return $p } }
   return $null
 }
 function Start-Engine {
   if ($NoEngine) { return }
-  if ($script:Engine -and -not $script:Engine.HasExited) { return }
+  $alive = $script:Engine -and -not $script:Engine.HasExited
+  # 엔진 페이지가 90초 넘게 소식이 없으면(멈춤·잘못 열림) 다시 켬
+  if ($alive -and $script:EngSeen -ne [DateTime]::MinValue -and ([DateTime]::Now - $script:EngSeen).TotalSeconds -gt 90) { Log 'engine silent, restart'; Stop-Engine; $alive = $false }
+  if ($alive -and $script:EngSeen -eq [DateTime]::MinValue -and ([DateTime]::Now - $script:EngineAt).TotalSeconds -gt 120) { Log 'engine never reported, restart'; Stop-Engine; $alive = $false }
+  if ($alive) { return }
   if (([DateTime]::Now - $script:EngineAt).TotalSeconds -lt 20) { return }
-  $script:EngineAt = [DateTime]::Now
+  $script:EngineAt = [DateTime]::Now; $script:EngSeen = [DateTime]::MinValue
   $edge = Find-Edge; if (-not $edge) { Set-TrayText 'Edge를 찾지 못했어요'; Log 'no edge'; return }
-  $prof = Join-Path $DataDir 'engine'
+  # 사용자가 쓰는 Edge와 완전히 따로: 공백 없는 전용 프로필 폴더 (같은 프로필이면 Edge가 열려 있는 창에 탭으로 넘겨 버림)
+  if ($env:QLEAR_DATA) { $prof = Join-Path $DataDir 'engine' } else { $prof = Join-Path $env:LOCALAPPDATA 'QLEARPC-engine' }
+  New-Item -ItemType Directory -Force -Path $prof | Out-Null
   $url = $Base + 'bank.html?in=pc&pcs=' + $Port + '&t=' + [DateTimeOffset]::Now.ToUnixTimeSeconds()
-  $a = @('--headless=new', "--user-data-dir=`"$prof`"", '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,CalculateNativeWinOcclusion', '--window-size=1280,900', $url)
-  try { $script:Engine = Start-Process -FilePath $edge -ArgumentList $a -PassThru -WindowStyle Hidden; Log "engine pid=$($script:Engine.Id)" } catch { Log "engine: $_" }
+  $eargs = '--headless=new --user-data-dir="' + $prof + '" --no-first-run --no-default-browser-check --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,CalculateNativeWinOcclusion,msEdgeStartupBoost --window-size=1280,900 "' + $url + '"'
+  try {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo; $psi.FileName = $edge; $psi.Arguments = $eargs; $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+    $script:Engine = [System.Diagnostics.Process]::Start($psi); Log "engine pid=$($script:Engine.Id) $eargs"
+  } catch { Log "engine: $_" }
 }
 function Stop-Engine { try { if ($script:Engine -and -not $script:Engine.HasExited) { & taskkill /PID $script:Engine.Id /T /F | Out-Null } } catch {} }
 
@@ -101,7 +111,7 @@ function Send($ctx, [int]$code, [string]$type, $body) {
 }
 function ReadBody($req) { $sr = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8); $t = $sr.ReadToEnd(); $sr.Close(); return $t }
 function JStr($s) { return ($s | ConvertTo-Json -Compress) }
-function PcInfo { return '{"version":"0.2.1","lite":true,"folder":' + (JStr ([string]$Cfg.folder)) + ',"ready":' + $(if ($script:Status) { 'true' } else { 'false' }) + '}' }
+function PcInfo { $e = -1; if ($script:EngSeen -ne [DateTime]::MinValue) { $e = [int]([DateTime]::Now - $script:EngSeen).TotalSeconds } elseif (([DateTime]::Now - $script:EngStart).TotalSeconds -lt 60) { $e = 0 }; return '{"version":"0.2.2","lite":true,"eng":' + $e + ',"folder":' + (JStr ([string]$Cfg.folder)) + ',"ready":' + $(if ($script:Status) { 'true' } else { 'false' }) + '}' }
 function FileList {
   if (-not $Cfg.folder -or -not (Test-Path -LiteralPath $Cfg.folder)) { return '[]' }
   $root = (Resolve-Path -LiteralPath $Cfg.folder).Path.TrimEnd('\', '/'); $top = Split-Path $root -Leaf
@@ -140,10 +150,10 @@ function Handle($ctx) {
       Send $ctx 200 $J '{"ok":true}'; return }
     '/pc/files' { Send $ctx 200 $J (FileList); return }
     '/pc/file' { $rel = [Uri]::UnescapeDataString(($req.Url.Query -replace '^\?p=', '' -replace '&.*$', '')); $fs = $null; try { $fs = OpenFile $rel } catch {}; if ($fs) { Send $ctx 200 'application/pdf' $fs } else { Send $ctx 404 $J '{"error":"file"}' }; return }
-    '/pc/status' { if ($m -eq 'POST') { $script:Status = ReadBody $req; try { $x = $script:Status | ConvertFrom-Json; $script:Busy = [bool]($x.busy -or $x.cls); if ($x.busy -or $x.cls) { Set-TrayText ('읽는 중 · 문제 ' + $x.items + ' · 유형 ' + $x.eng) } else { Set-TrayText ('다 읽음 · 문제 ' + $x.items + ' · 정답 ' + $x.keys + ' · 유형 ' + $x.eng) } } catch {} }; Send $ctx 200 $J '{"ok":true}'; return }
+    '/pc/status' { if ($m -eq 'POST') { $script:EngSeen = [DateTime]::Now; $script:Status = ReadBody $req; try { $x = $script:Status | ConvertFrom-Json; $script:Busy = [bool]($x.busy -or $x.cls); if ($x.busy -or $x.cls) { Set-TrayText ('읽는 중 · 문제 ' + $x.items + ' · 유형 ' + $x.eng) } else { Set-TrayText ('다 읽음 · 문제 ' + $x.items + ' · 정답 ' + $x.keys + ' · 유형 ' + $x.eng) } } catch {} }; Send $ctx 200 $J '{"ok":true}'; return }
     '/pc/items' { if ($m -eq 'POST') { $script:Items = ReadBody $req }; Send $ctx 200 $J '{"ok":true}'; return }
     '/quit' { if ($m -ne 'POST') { break }; $script:Quit = $true; Send $ctx 200 $J '{"ok":true}'; return }
-    '/pc/cmd' { $a = '[' + ($script:Cmds -join ',') + ']'; $script:Cmds.Clear(); Send $ctx 200 $J $a; return }
+    '/pc/cmd' { $script:EngSeen = [DateTime]::Now; $a = '[' + ($script:Cmds -join ',') + ']'; $script:Cmds.Clear(); Send $ctx 200 $J $a; return }
   }
   Send $ctx 404 $J '{"error":"not found"}'
 }
