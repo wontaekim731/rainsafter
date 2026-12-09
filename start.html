@@ -668,7 +668,7 @@ function onBankStatus(d) {
   if (S.view === 'bank' && (!was || !!was.wait !== !!d.wait || !!was.busy !== !!d.busy || (was.need > 0) !== (d.need > 0) || (was.fail > 0) !== (d.fail > 0))) { const ae = document.activeElement; if (!ae || !/INPUT|SELECT|TEXTAREA/.test(ae.tagName)) { render(); bgKeep(d); return; } }
   const bb = document.getElementById('bankBar'); if (bb) bb.replaceWith(bankBar()); const sb = document.querySelector('.card.steps'); if (sb) sb.replaceWith(stepBar()); if (!PCON) bgKeep(d); }
 /* ── v12-09.19 원태 'PC용 작은 프로그램': QLEAR PC(설치 프로그램)가 이 PC에서 창 없이 폴더를 읽으면, 시험판은 127.0.0.1:47821 에서 진행·문제를 받아 보여 줌. 화면을 꺼도 PC 프로그램이 계속 읽음 ── */
-var PC_URL = 'http://127.0.0.1:47821', PC_DL = 'https://github.com/wontaekim731/rainsafter/releases/latest/download/QLEAR-PC-Setup.exe'; var PCON = false, PC_T = null, PC_FAIL = 0;
+var PC_URL = 'http://127.0.0.1:47821', PC_DL = 'https://drive.google.com/file/d/1HeCUBC-jh4A8sd7uM6aC1xZ1oYWwpp5e/view?usp=drivesdk'; var PCON = false, PC_T = null, PC_FAIL = 0;
 async function pcFetch(p, o) { const r = await fetch(PC_URL + p, Object.assign({ cache: 'no-store', signal: AbortSignal.timeout(p === '/pick' ? 600000 : 4000) }, o || {})); if (!r.ok) throw new Error('pc ' + r.status); return r.json(); }
 async function pcProbe(force) { if (IN_FRAME || (!force && LS.getItem('qlear.pc') !== '1')) return false;
   try { const d = await pcFetch('/status'); PCON = true; PC_FAIL = 0; LS.setItem('qlear.pc', '1'); S.pc = d.pc || {}; S.bankOn = true; S.files = null; if (!PC_T) PC_T = setInterval(pcPoll, 2500); onBankStatus(d); if (S.view === 'bank') render(); return true; }
@@ -677,7 +677,7 @@ async function pcPoll() { try { const d = await pcFetch('/status'); PC_FAIL = 0;
 async function pcPick() { S.toast = 'PC 프로그램에서 폴더 창이 열렸어요. 작업 표시줄에서 창을 찾아 문제집 폴더를 골라 주세요.'; render(); try { const r = await pcFetch('/pick', { method: 'POST' }); S.toast = r.folder ? '「' + r.folder + '」 폴더를 PC 프로그램이 읽기 시작했어요. 화면을 꺼도 계속 읽어요.' : null; } catch (e) { S.toast = '폴더 고르기에 실패했어요: ' + (e && e.message || e); } render(); }
 function pcCard() { if (IN_FRAME || !BANK_OK) return null;
   if (PCON) return h('div', { class: 'card', style: 'flex-direction:row;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border:1px solid #BBF7D0;background:#F0FDF4' }, h('span', { style: 'flex:1;min-width:220px;font-size:14px;color:#166534' }, h('b', {}, 'PC 프로그램이 읽고 있어요'), ' · ' + ((S.pc && S.pc.folder) || '폴더를 골라 주세요') + ' · 화면을 꺼도 돼요'), h('button', { type: 'button', class: 'mini', onclick: pcPick }, '폴더 바꾸기'), h('button', { type: 'button', class: 'mini', onclick: () => pcFetch('/rescan', { method: 'POST' }).catch(() => {}) }, '다시 읽기'));
-  return h('div', { class: 'note', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center' }, '화면을 켜 두지 않고 읽으려면', h('a', { href: PC_DL, class: 'link', style: 'font-size:13px' }, 'PC 프로그램 받기 (Windows)'), h('button', { type: 'button', class: 'link', style: 'font-size:13px', onclick: () => pcProbe(true) }, '설치했어요 · 연결하기')); }
+  return h('div', { class: 'note', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center' }, '화면을 켜 두지 않고 읽으려면', h('a', { href: PC_DL, target: '_blank', rel: 'noopener', class: 'link', style: 'font-size:13px' }, 'PC 프로그램 받기 (Windows)'), h('button', { type: 'button', class: 'link', style: 'font-size:13px', onclick: () => pcProbe(true) }, '설치했어요 · 연결하기')); }
 pcProbe(false);
 /* 원태 '문제 모을 때 화면을 보고 있어야 해?': 다른 탭·창으로 가도 브라우저가 이 탭을 재우지 않게 읽는 동안 Web Lock을 잡고, 탭 제목에 진행을 보여 줌 */
 const TITLE0 = document.title; let BG_REL = null;
@@ -792,7 +792,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 시험지 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-09.19';
+const START_VER = '12-09.20';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
