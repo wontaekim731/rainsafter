@@ -57,14 +57,67 @@ $KeepAwake = $null
 try { $KeepAwake = Add-Type -Name 'Pw' -Namespace 'QlearPc' -PassThru -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);' } catch {}
 function Set-Awake($on) { if ($KeepAwake) { try { if ($on) { [void]$KeepAwake::SetThreadExecutionState([uint32]2147483649) } else { [void]$KeepAwake::SetThreadExecutionState([uint32]2147483648) } } catch {} } }
 
+# 최신 Windows 탐색기 모양 폴더 창 (IFileOpenDialog 폴더 모드). 안 되면 예전 창으로
+$PickerCs = @"
+using System; using System.Runtime.InteropServices;
+namespace QlearPc {
+  public static class FolderPicker {
+    [ComImport, Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7")] class FileOpenDialogCls { }
+    [ComImport, Guid("42f85136-db7e-439c-85f1-e4075d135fc8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IFileOpenDialog {
+      [PreserveSig] int Show(IntPtr hwnd);
+      void SetFileTypes(uint c, IntPtr f); void SetFileTypeIndex(uint i); void GetFileTypeIndex(out uint i);
+      void Advise(IntPtr p, out uint c); void Unadvise(uint c);
+      void SetOptions(uint fos); void GetOptions(out uint fos);
+      void SetDefaultFolder(IShellItem si); void SetFolder(IShellItem si); void GetFolder(out IShellItem si); void GetCurrentSelection(out IShellItem si);
+      void SetFileName([MarshalAs(UnmanagedType.LPWStr)] string n); void GetFileName([MarshalAs(UnmanagedType.LPWStr)] out string n);
+      void SetTitle([MarshalAs(UnmanagedType.LPWStr)] string t); void SetOkButtonLabel([MarshalAs(UnmanagedType.LPWStr)] string t); void SetFileNameLabel([MarshalAs(UnmanagedType.LPWStr)] string t);
+      void GetResult(out IShellItem si); void AddPlace(IShellItem si, int fdap); void SetDefaultExtension([MarshalAs(UnmanagedType.LPWStr)] string e);
+      void Close(int hr); void SetClientGuid(ref Guid g); void ClearClientData(); void SetFilter(IntPtr f);
+      void GetResults(out IntPtr r); void GetSelectedItems(out IntPtr r);
+    }
+    [ComImport, Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellItem {
+      void BindToHandler(IntPtr pbc, ref Guid bhid, ref Guid riid, out IntPtr ppv); void GetParent(out IShellItem si);
+      void GetDisplayName(uint sigdn, [MarshalAs(UnmanagedType.LPWStr)] out string name); void GetAttributes(uint mask, out uint attrs); void Compare(IShellItem si, uint hint, out int order);
+    }
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+    static extern void SHCreateItemFromParsingName(string path, IntPtr pbc, ref Guid riid, out IShellItem item);
+    // 고르면 경로, 취소하면 ""
+    public static string Pick(string initial, string title, string ok, IntPtr owner) {
+      IFileOpenDialog d = (IFileOpenDialog)new FileOpenDialogCls();
+      try {
+        d.SetOptions(0x20 | 0x40 | 0x800);   // PICKFOLDERS | FORCEFILESYSTEM | PATHMUSTEXIST
+        if (!String.IsNullOrEmpty(title)) d.SetTitle(title);
+        if (!String.IsNullOrEmpty(ok)) d.SetOkButtonLabel(ok);
+        if (!String.IsNullOrEmpty(initial)) { try { Guid g = typeof(IShellItem).GUID; IShellItem it; SHCreateItemFromParsingName(initial, IntPtr.Zero, ref g, out it); d.SetFolder(it); } catch { } }
+        if (d.Show(owner) != 0) return "";
+        IShellItem r; d.GetResult(out r); string p; r.GetDisplayName(0x80058000, out p); return p ?? "";
+      } finally { Marshal.ReleaseComObject(d); }
+    }
+  }
+}
+"@
+$HasPicker = $false
+try { Add-Type -TypeDefinition $PickerCs -Language CSharp; $HasPicker = $true } catch { Log "picker: $_" }
 function Pick-Folder {
   if (-not $HasForms) { return '' }
-  $owner = New-Object System.Windows.Forms.Form; $owner.TopMost = $true; $owner.ShowInTaskbar = $false; $owner.WindowState = 'Minimized'; $owner.Show(); $owner.Activate()
-  $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = '문제집 PDF가 든 폴더를 골라 주세요'; $d.ShowNewFolderButton = $false
-  if ($Cfg.folder -and (Test-Path $Cfg.folder)) { $d.SelectedPath = $Cfg.folder }
-  $r = $d.ShowDialog($owner); $owner.Close()
-  if ([string]$r -ne 'OK' -or -not $d.SelectedPath) { return '' }
-  $Cfg.folder = $d.SelectedPath; Save-Cfg; try { $miFolder.Text = '폴더: ' + $Cfg.folder } catch {}
+  # 보이지 않는 1x1 맨 위 창을 화면 가운데 두고 그 위에 띄움 (폴더 창이 다른 창 뒤에 숨지 않게)
+  $owner = New-Object System.Windows.Forms.Form; $owner.TopMost = $true; $owner.ShowInTaskbar = $false; $owner.FormBorderStyle = 'None'; $owner.Opacity = 0
+  $owner.StartPosition = 'CenterScreen'; $owner.Size = New-Object System.Drawing.Size(1, 1); $owner.Show(); $owner.Activate()
+  $init = ''; if ($Cfg.folder -and (Test-Path -LiteralPath $Cfg.folder)) { $init = $Cfg.folder }
+  $sel = $null
+  if ($HasPicker) {
+    try { $sel = [string](('QlearPc.FolderPicker' -as [type])::Pick($init, '문제집 PDF가 든 폴더를 골라 주세요', '이 폴더 읽기', $owner.Handle)) } catch { Log "picker show: $_"; $sel = $null }
+  }
+  if ($null -eq $sel) {
+    $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = '문제집 PDF가 든 폴더를 골라 주세요'; $d.ShowNewFolderButton = $false
+    if ($init) { $d.SelectedPath = $init }
+    $r = $d.ShowDialog($owner); $sel = ''; if ([string]$r -eq 'OK') { $sel = $d.SelectedPath }
+  }
+  $owner.Close()
+  if (-not $sel) { return '' }
+  $Cfg.folder = $sel; Save-Cfg; try { $miFolder.Text = '폴더: ' + $Cfg.folder } catch {}
   [void]$script:Cmds.Add('{"type":"pc-rescan"}'); Log "folder=$($Cfg.folder)"
   return $Cfg.folder
 }
@@ -111,7 +164,7 @@ function Send($ctx, [int]$code, [string]$type, $body) {
 }
 function ReadBody($req) { $sr = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8); $t = $sr.ReadToEnd(); $sr.Close(); return $t }
 function JStr($s) { return ($s | ConvertTo-Json -Compress) }
-function PcInfo { $e = -1; if ($script:EngSeen -ne [DateTime]::MinValue) { $e = [int]([DateTime]::Now - $script:EngSeen).TotalSeconds } elseif (([DateTime]::Now - $script:EngStart).TotalSeconds -lt 60) { $e = 0 }; return '{"version":"0.2.2","lite":true,"eng":' + $e + ',"folder":' + (JStr ([string]$Cfg.folder)) + ',"ready":' + $(if ($script:Status) { 'true' } else { 'false' }) + '}' }
+function PcInfo { $e = -1; if ($script:EngSeen -ne [DateTime]::MinValue) { $e = [int]([DateTime]::Now - $script:EngSeen).TotalSeconds } elseif (([DateTime]::Now - $script:EngStart).TotalSeconds -lt 60) { $e = 0 }; return '{"version":"0.2.3","lite":true,"eng":' + $e + ',"folder":' + (JStr ([string]$Cfg.folder)) + ',"ready":' + $(if ($script:Status) { 'true' } else { 'false' }) + '}' }
 function FileList {
   if (-not $Cfg.folder -or -not (Test-Path -LiteralPath $Cfg.folder)) { return '[]' }
   $root = (Resolve-Path -LiteralPath $Cfg.folder).Path.TrimEnd('\', '/'); $top = Split-Path $root -Leaf
