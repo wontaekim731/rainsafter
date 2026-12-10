@@ -5,6 +5,7 @@
 $ErrorActionPreference = 'Stop'
 $base = 'https://wontaekim731.github.io/rainsafter/pc/lite/'
 $dst = Join-Path $env:LOCALAPPDATA 'Programs\QLEAR PC'
+$quiet = ($env:QLEAR_QUIET -eq '1')   # self-update from the running program: no browser window, start hidden
 $src = $null
 if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot 'qlear-pc.ps1'))) { $src = $PSScriptRoot }
 function Say($t) { Write-Host $t -ForegroundColor Cyan }
@@ -13,7 +14,8 @@ Say 'QLEAR PC ...'
 # stop the running one (new or old)
 try { Invoke-WebRequest -UseBasicParsing -Method Post -Uri 'http://127.0.0.1:47821/quit' -TimeoutSec 3 | Out-Null } catch {}
 try { Get-Process -Name 'QLEAR PC' -ErrorAction SilentlyContinue | Stop-Process -Force } catch {}
-Start-Sleep -Milliseconds 1200
+for ($i = 0; $i -lt 20; $i++) { try { Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:47821/status' -TimeoutSec 1 | Out-Null; Start-Sleep -Milliseconds 500 } catch { break } }
+Start-Sleep -Milliseconds 800
 # remove the old big (Electron) version
 if (Test-Path (Join-Path $dst 'QLEAR PC.exe')) {
   try { Remove-Item -Recurse -Force $dst } catch {}
@@ -45,12 +47,12 @@ Lnk (Join-Path ([Environment]::GetFolderPath('Startup')) 'QLEAR PC.lnk') ('"' + 
 $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\QLEARPC'
 New-Item -Force -Path $k | Out-Null
 Set-ItemProperty $k DisplayName 'QLEAR PC'
-Set-ItemProperty $k DisplayVersion '0.2.3'
+Set-ItemProperty $k DisplayVersion '0.3.0'
 Set-ItemProperty $k Publisher 'QLEAR'
 Set-ItemProperty $k DisplayIcon (Join-Path $dst 'icon.ico')
 Set-ItemProperty $k UninstallString ('powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $dst 'uninstall.ps1') + '"')
 Set-ItemProperty $k NoModify 1 -Type DWord
 Set-ItemProperty $k NoRepair 1 -Type DWord
 
-Start-Process $ws -ArgumentList ('"' + $vbs + '"')
+if ($quiet) { Start-Process $ws -ArgumentList ('"' + $vbs + '" -Hidden') } else { Start-Process $ws -ArgumentList ('"' + $vbs + '"') }
 Say 'OK - QLEAR PC'
