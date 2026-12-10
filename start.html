@@ -885,7 +885,7 @@ function stageCells() { const b = S.bank || {}, it = b.items || 0, pct = (x, y) 
   const cells = [
     { n: '파일 찾기', st: 'done', sub: 'PDF ' + ((b.pb || 0) + (b.sb || 0)) + '개' },
     { n: '정리', st: 'done', sub: '문제집 ' + (b.pb || 0) + ' · 해설 ' + (b.sb || 0) },
-    { n: '문항 자르기', st: cutDone ? (zeroB.length ? 'warn' : 'done') : '', why: zeroB.length ? zeroB.map(x => '「' + x[0] + '」 ' + (x[3] || '문제를 하나도 잘라 내지 못했어요')).join(' / ') : '', sub: (b.pbd || 0) + '/' + (b.pb || 0) + '권 · ' + it.toLocaleString() + '문제', p: pct((b.pbd || 0) - zeroB.length + (solNow ? 0 : frac), b.pb || 0) },
+    { n: '문항 자르기', st: cutDone ? (zeroB.length ? 'warn' : 'done') : '', why: zeroB.length ? zeroB.map(x => '「' + x[0] + '」 ' + (x[3] || '문제를 하나도 잘라 내지 못했어요')).join(' / ') : '', sub: (b.pbd || 0) + '/' + (b.pb || 0) + '권 · ' + it.toLocaleString() + '문제', p: (() => { const RB = readBooks(); return RB.length && RB.length < (b.pb || 0) ? pct(RB.filter(x => (x[1] === 'done' || x[1] === 'skip') && x[2]).length + (solNow ? 0 : frac), RB.length) : pct((b.pbd || 0) - zeroB.length + (solNow ? 0 : frac), b.pb || 0); })() },
     Object.assign({ n: '정답 붙이기' }, ans),
     { n: '유형 붙이기', st: typeDone ? 'done' : stall ? 'warn' : '', sub: (b.eng || 0).toLocaleString() + '/' + it.toLocaleString() + ' · ' + (it ? ((b.eng || 0) / it * 100).toFixed((b.eng || 0) / it < 0.01 ? 1 : 0) : 0) + '%' + (stall ? ' · 멈춤' : ''), p: pct(b.eng || 0, it) },
     { n: '끝', st: cutDone && typeDone && (ans.st === 'done' || ans.st === 'skip') ? 'done' : '', sub: cutDone && typeDone ? '찾기·문제 만들기에서 써요' : '' }];
@@ -893,9 +893,14 @@ function stageCells() { const b = S.bank || {}, it = b.items || 0, pct = (x, y) 
   return { cells, cur }; }
 /* v12-10.2 원태 '지금 뭘 하는지 알 수가 없는 게 문제야': 진행 카드 맨 위에 지금 하는 일 한 줄(책 이름·쪽·%), 멈추면 '멈춤'과 이유·할 일 */
 /* v12-10.14 원태 '67% 뭐가 됐다는 거야?': 큰 %는 전체 작업(문항 자르기·정답·유형을 합친 것)이라고 밝히고, 책 몇 권 중 몇 권째인지 바로 아래에 */
-function bigSub() { const b = S.bank || {}, n = b.pb || 0; if (!n) return '전체 작업'; const d = b.pbd || 0;
-  const L = (b.bl || []).filter(x => x[1] !== 'off'), k = b.busy && b.cur ? L.findIndex(x => String(x[0]).normalize('NFC') === String(b.cur).normalize('NFC')) : -1;
-  return '전체 작업 · 책 ' + n + '권 중 ' + (k >= 0 && !/해설|정답/.test(String(b.txt || '')) ? (k + 1) + '번째 자르는 중' : d + '권 끝'); }
+/* v12-10.21 원태 '새로 해도 계속 67%': 큰 숫자는 지금 읽는 책의 %, 전체는 작은 글씨로. 해설 없는(정답을 못 붙이는) 책은 '읽을 책' 수에서 뺌 */
+function readBooks() { const b = S.bank || {}; return (b.bl || []).filter(x => x[1] !== 'off' && x[1] !== 'nosol' && x[4] !== 'none'); }
+function bigSub(all) { const b = S.bank || {}, L = readBooks(), n = L.length, cur = b.busy && b.cur ? String(b.cur).normalize('NFC') : '', k = cur ? L.findIndex(x => String(x[0]).normalize('NFC') === cur) : -1;
+  const whole = '전체 ' + all + '%';
+  if (!n) return whole;
+  if (k >= 0 && !/해설|정답/.test(String(b.txt || ''))) return '이 책 · 읽을 책 ' + n + '권 중 ' + (k + 1) + '번째 · ' + whole;
+  const d = L.filter(x => x[1] === 'done' || x[1] === 'skip').length; return '읽을 책 ' + n + '권 중 ' + d + '권 끝 · ' + whole; }
+function bigPct(all) { const b = S.bank || {}; return b.busy && b.cur && b.pct != null && !/해설|정답/.test(String(b.txt || '')) ? Math.max(0, Math.min(100, Math.round(b.pct))) : all; }
 function nowLine() { const b = S.bank || {}, t = String(b.txt || '').replace(/ · \d+초$/, '').replace(/ · \d+곳에서 동시에.*$/, '');
   if (PCON && S.pc && S.pc.eng != null && (S.pc.eng < 0 || S.pc.eng > 90)) return ['warn', 'PC 프로그램의 읽기 엔진이 응답하지 않아 다시 켜는 중이에요'];
   if (b.busy && b.cur) return ['run', '「' + b.cur + '」 ' + (t || '읽는 중') + (b.pct != null ? ' · 이 책 ' + b.pct + '%' : '')];
@@ -915,7 +920,7 @@ function stepBar() { const [k, amt] = stepNow();
     let wt = 0, sum = 0; P3.forEach((x, i) => { if (x.st === 'skip') return; wt += W3[i]; sum += W3[i] * pc(x); }); const all = cur >= 5 || (cells[5].st === 'done') ? 100 : Math.min(99, Math.round(sum / (wt || 1)));
     const more = !!S.stepMore;
     return h('div', { class: 'card steps', style: 'padding:16px 18px;gap:12px' },
-      h('div', { class: 'stall-top' }, h('div', { class: 'bigwrap' }, h('div', { class: 'bigpct' }, all + '%'), h('div', { class: 'bigsub' }, bigSub())), h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'sbar big' }, h('b', { style: 'width:' + Math.max(all ? 2 : 0, all) + '%' })), (() => { const [nk, nt] = nowLine(); return h('div', { class: 'nowline ' + nk, title: nt }, h('span', { class: 'nowk' }, nk === 'warn' ? '멈춤' : nk === 'done' ? '끝' : '지금'), h('span', { class: 'nowt' }, nt)); })()),
+      h('div', { class: 'stall-top' }, h('div', { class: 'bigwrap' }, h('div', { class: 'bigpct' }, bigPct(all) + '%'), h('div', { class: 'bigsub' }, bigSub(all))), h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'sbar big' }, h('b', { style: 'width:' + Math.max(bigPct(all) ? 2 : 0, bigPct(all)) + '%' })), (() => { const [nk, nt] = nowLine(); return h('div', { class: 'nowline ' + nk, title: nt }, h('span', { class: 'nowk' }, nk === 'warn' ? '멈춤' : nk === 'done' ? '끝' : '지금'), h('span', { class: 'nowt' }, nt)); })()),
         h('button', { type: 'button', class: 'link', style: 'font-size:13px', onclick: () => { S.stepMore = !more; render(); } }, more ? '간단히' : '자세히')),
       h('div', { class: 'stepline prog' }, cells.map((x, i) => h('div', { class: 'st' + (x.st === 'done' ? ' done' : x.st === 'skip' ? ' skip' : x.st === 'warn' ? ' warn' : '') + (i === cur ? ' now' : '') },
         h('div', { class: 'sth' }, h('i', {}, x.st === 'done' ? '✓' : x.st === 'skip' ? '–' : x.st === 'warn' ? '!' : String(i + 1)), h('span', {}, x.n)),
@@ -958,7 +963,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.20';
+const START_VER = '12-10.21';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
