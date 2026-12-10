@@ -23,7 +23,7 @@ namespace Qlear
 {
     static class App
     {
-        public const string Ver = "1.0.0";
+        public const string Ver = "1.0.1";
         public const int Port = 47821;
         public static string Base = "https://wontaekim731.github.io/rainsafter/";
         public static string Origin;
@@ -97,7 +97,7 @@ namespace Qlear
         public static string Folder = "", Share = ""; public static long Pulled = 0;
         public static string Status = "";
         public static readonly List<string> Cmds = new List<string>();
-        public static bool Busy, ResetOk;
+        public static bool Busy, ResetOk; public static string MoveSig = ""; public static DateTime MoveAt = DateTime.Now;
         public static long MetaAt, MetaSize; public static int MetaN;
         public static DateTime EngSeen = DateTime.MinValue, EngStart = DateTime.Now, EngineAt = DateTime.MinValue;
         public static string Upd = ""; public static DateTime UpdSeen = DateTime.MinValue, UpdAt = DateTime.Now.AddMinutes(-28);
@@ -425,6 +425,10 @@ namespace Qlear
                             bool T(string k) => x.ContainsKey(k) && x[k] != null && !(x[k] is bool b && !b) && Convert.ToString(x[k]) != "0" && Convert.ToString(x[k]) != "";
                             string V(string k) => x.ContainsKey(k) ? Convert.ToString(x[k]) : "0";
                             State.Busy = T("busy") || T("cls");
+                            // 1.0.1: 진행(쪽·문항·유형·정답)이 움직였는지 기억 → 5분 넘게 그대로면 엔진을 새로 엶 (스캔 글자 인식이 멈춰 같은 쪽에 붙어 있던 것)
+                            var txt = Regex.Replace(Regex.Replace(V("txt"), @" · \d+초.*$", ""), @" · \d+곳에서 동시에.*$", "");
+                            var sig = string.Join("|", V("cur"), txt, V("pct"), V("items"), V("eng"), V("keys"), V("hqd"), State.Busy ? "1" : "0");
+                            if (sig != State.MoveSig) { State.MoveSig = sig; State.MoveAt = DateTime.Now; }
                             App.Win?.SetTray(State.Busy ? "읽는 중 · 문제 " + V("items") + " · 유형 " + V("eng") : "다 읽음 · 문제 " + V("items") + " · 정답 " + V("keys"));
                         }
                         catch { }
@@ -637,6 +641,8 @@ namespace Qlear
                 if (State.EngSeen != DateTime.MinValue && (DateTime.Now - State.EngSeen).TotalSeconds > 90) { App.Log("engine silent, reopen"); RestartEngine(false); }
                 else if (State.EngSeen == DateTime.MinValue && (DateTime.Now - State.EngineAt).TotalSeconds > 120) { App.Log("engine never reported, reopen"); RestartEngine(false); }
             }
+            if (State.Busy && eng.CoreWebView2 != null && (DateTime.Now - State.MoveAt).TotalMinutes > 5 && (DateTime.Now - State.EngineAt).TotalMinutes > 5)
+            { App.Log("engine stuck 5 min (" + State.MoveSig + "), reopen"); State.MoveAt = DateTime.Now; RestartEngine(true); }
             if (engHost.Location.X > -30000) engHost.Location = new Point(-32000, -32000);
             Awake.Set(State.Busy);
             if (!string.IsNullOrEmpty(State.Share) && (DateTime.Now - State.ShareAt).TotalSeconds >= 120) Task.Run(() => ShareSync.Check());
