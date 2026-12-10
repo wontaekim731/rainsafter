@@ -4,6 +4,7 @@
 # · 파일은 이 PC 밖으로 나가지 않는다
 param([switch]$Hidden, [switch]$NoTray, [switch]$NoEngine, [int]$Port = 47821)
 $ErrorActionPreference = 'Stop'
+$Ver = '0.3.0'
 $Base = 'https://wontaekim731.github.io/rainsafter/'
 if ($env:QLEAR_BASE) { $Base = $env:QLEAR_BASE }
 $Origin = ([Uri]$Base).GetLeftPart([UriPartial]::Authority)
@@ -12,6 +13,8 @@ if ($env:QLEAR_DATA) { $DataDir = $env:QLEAR_DATA } else { $DataDir = Join-Path 
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 $CfgFile = Join-Path $DataDir 'settings.json'
 $LogFile = Join-Path $DataDir 'log.txt'
+$DbDir = Join-Path $DataDir 'db'; New-Item -ItemType Directory -Force -Path $DbDir | Out-Null
+$ItemsFile = Join-Path $DbDir 'items.json'; $BankFile = Join-Path $DbDir 'bank.json'; $MetaFile = Join-Path $DbDir 'meta.json'
 function Log($m) { try { Add-Content -Path $LogFile -Value ((Get-Date).ToString('s') + ' ' + $m) -Encoding UTF8 } catch {} }
 
 $Cfg = @{ folder = '' }
@@ -19,13 +22,26 @@ if (Test-Path $CfgFile) { try { $j = Get-Content $CfgFile -Raw -Encoding UTF8 | 
 function Save-Cfg { try { (@{ folder = $Cfg.folder } | ConvertTo-Json) | Set-Content -Path $CfgFile -Encoding UTF8 } catch {} }
 
 $script:Status = ''; $script:Items = '[]'; $script:Cmds = New-Object System.Collections.ArrayList; $script:Busy = $false
+# v0.3.0 원태 '문제 DB가 완료되면 DB 데이터로 확실히 저장': 엔진(브라우저 저장소)과 따로 이 PC의 파일(db 폴더)에 문제를 저장, 켤 때 바로 불러옴
+$U8 = New-Object System.Text.UTF8Encoding($false)
+if (Test-Path -LiteralPath $ItemsFile) { try { $script:Items = [System.IO.File]::ReadAllText($ItemsFile, $U8); if (-not $script:Items.TrimStart().StartsWith('[')) { $script:Items = '[]' } } catch { Log "items load: $_" } }
+$script:Meta = @{ at = 0; n = 0; size = 0 }
+if (Test-Path -LiteralPath $MetaFile) { try { $j = Get-Content $MetaFile -Raw -Encoding UTF8 | ConvertFrom-Json; $script:Meta = @{ at = [int64]$j.at; n = [int]$j.n; size = [int64]$j.size } } catch {} }
+$script:ResetOk = $false; $script:Upd = ''; $script:UpdSeen = [DateTime]::MinValue; $script:UpdAt = [DateTime]::Now.AddMinutes(-29)
+function Save-Atomic($path, $writer) {
+  # 새 파일을 다 쓴 뒤에만 바꿔 끼움 (쓰다가 꺼져도 예전 파일은 남음, 바로 전 것은 .prev로 보관)
+  $tmp = $path + '.tmp'; & $writer $tmp
+  if (Test-Path -LiteralPath $path) { [System.IO.File]::Replace($tmp, $path, $path + '.prev') } else { [System.IO.File]::Move($tmp, $path) }
+}
 $script:Engine = $null; $script:EngineAt = [DateTime]::MinValue; $script:EngSeen = [DateTime]::MinValue; $script:EngStart = [DateTime]::Now
 
 # ── 서버 열기 (이미 열려 있으면 다른 QLEAR PC가 켜져 있는 것: 시험판만 열고 끝) ──
 $L = New-Object System.Net.HttpListener
 $L.Prefixes.Add("http://127.0.0.1:$Port/")
-try { $L.Start() } catch { Log "port busy: $_"; if (-not $Hidden) { Start-Process $Trial }; exit }
-Log "start port=$Port folder=$($Cfg.folder)"
+$ok = $false
+for ($i = 0; $i -lt 12 -and -not $ok; $i++) { try { $L.Start(); $ok = $true } catch { if ($i -eq 0) { Log "port busy, wait: $_" }; Start-Sleep -Milliseconds 500; $L = New-Object System.Net.HttpListener; $L.Prefixes.Add("http://127.0.0.1:$Port/") } }
+if (-not $ok) { Log 'port busy, exit'; if (-not $Hidden) { Start-Process $Trial }; exit }
+Log "start v$Ver port=$Port folder=$($Cfg.folder)"
 
 # ── 알림 영역 아이콘 (Windows에서만) ──
 $HasForms = $false
@@ -111,6 +127,14 @@ function Pick-Folder {
     try { $sel = [string](('QlearPc.FolderPicker' -as [type])::Pick($init, '문제집 PDF가 든 폴더를 골라 주세요', '이 폴더 읽기', $owner.Handle)) } catch { Log "picker show: $_"; $sel = $null }
   }
   if ($null -eq $sel) {
+    # C# 폴더 창이 안 되면: 같은 최신 탐색기 모양의 '파일 열기' 창을 폴더 고르기로 씀 (아무 파일이나 누르거나 [열기]를 누르면 그 폴더)
+    try {
+      $o = New-Object System.Windows.Forms.OpenFileDialog; $o.Title = '문제집 PDF가 든 폴더로 들어가서 [열기]를 눌러 주세요'; $o.CheckFileExists = $false; $o.CheckPathExists = $true; $o.ValidateNames = $false; $o.FileName = '이 폴더 읽기'
+      if ($init) { $o.InitialDirectory = $init }
+      $r = $o.ShowDialog($owner); $sel = ''; if ([string]$r -eq 'OK') { $sel = Split-Path -Parent $o.FileName; if (-not (Test-Path -LiteralPath $sel -PathType Container)) { $sel = '' } }
+    } catch { Log "openfile pick: $_"; $sel = $null }
+  }
+  if ($null -eq $sel) {
     $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = '문제집 PDF가 든 폴더를 골라 주세요'; $d.ShowNewFolderButton = $false
     if ($init) { $d.SelectedPath = $init }
     $r = $d.ShowDialog($owner); $sel = ''; if ([string]$r -eq 'OK') { $sel = $d.SelectedPath }
@@ -164,7 +188,8 @@ function Send($ctx, [int]$code, [string]$type, $body) {
 }
 function ReadBody($req) { $sr = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8); $t = $sr.ReadToEnd(); $sr.Close(); return $t }
 function JStr($s) { return ($s | ConvertTo-Json -Compress) }
-function PcInfo { $e = -1; if ($script:EngSeen -ne [DateTime]::MinValue) { $e = [int]([DateTime]::Now - $script:EngSeen).TotalSeconds } elseif (([DateTime]::Now - $script:EngStart).TotalSeconds -lt 60) { $e = 0 }; return '{"version":"0.2.3","lite":true,"eng":' + $e + ',"folder":' + (JStr ([string]$Cfg.folder)) + ',"ready":' + $(if ($script:Status) { 'true' } else { 'false' }) + '}' }
+function PcInfo { $e = -1; if ($script:EngSeen -ne [DateTime]::MinValue) { $e = [int]([DateTime]::Now - $script:EngSeen).TotalSeconds } elseif (([DateTime]::Now - $script:EngStart).TotalSeconds -lt 60) { $e = 0 }; $u = ''; if ($script:Upd) { $u = ',"upd":' + (JStr $script:Upd) }
+  return '{"version":' + (JStr $Ver) + ',"lite":true,"picker":' + $(if ($HasPicker) { '"new"' } else { '"old"' }) + ',"db":{"at":' + $script:Meta.at + ',"n":' + $script:Meta.n + ',"size":' + $script:Meta.size + '}' + $u + ',"eng":' + $e + ',"folder":' + (JStr ([string]$Cfg.folder)) + ',"ready":' + $(if ($script:Status) { 'true' } else { 'false' }) + '}' }
 function FileList {
   if (-not $Cfg.folder -or -not (Test-Path -LiteralPath $Cfg.folder)) { return '[]' }
   $root = (Resolve-Path -LiteralPath $Cfg.folder).Path.TrimEnd('\', '/'); $top = Split-Path $root -Leaf
@@ -183,6 +208,25 @@ function OpenFile($rel) {
   if (-not $full.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) -or -not $full.ToLower().EndsWith('.pdf') -or -not (Test-Path -LiteralPath $full)) { return $null }
   return [System.IO.File]::OpenRead($full)
 }
+# v0.3.0 스스로 업데이트: 30분마다 새 버전을 보고, 쉬고 있으면(바빠도 30분 지나면) 설치 스크립트를 창 없이 돌림 → 이 프로그램을 끄고 새것으로 다시 켬
+function Check-Update([bool]$force) {
+  if ($env:QLEAR_BASE -and -not $env:QLEAR_UPD) { return }
+  $script:UpdAt = [DateTime]::Now
+  try {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072
+    $wc = New-Object Net.WebClient; $wc.Encoding = $U8; $t = [DateTimeOffset]::Now.ToUnixTimeSeconds()
+    $nv = ($wc.DownloadString($Base + 'pc/lite/version.txt?t=' + $t)).Trim()
+    if (-not ($nv -match '^\d+\.\d+\.\d+$') -or [version]$nv -le [version]$Ver) { $script:Upd = ''; return }
+    $script:Upd = $nv; if ($script:UpdSeen -eq [DateTime]::MinValue) { $script:UpdSeen = [DateTime]::Now }
+    if (-not $force -and $script:Busy -and ([DateTime]::Now - $script:UpdSeen).TotalMinutes -lt 30) { return }
+    $inst = Join-Path $DataDir 'install.ps1'
+    $wc.DownloadFile($Base + 'pc/lite/install.ps1?t=' + $t, $inst)
+    Log "update $Ver -> $nv"; Set-TrayText ('새 버전 ' + $nv + ' 받는 중')
+    $env:QLEAR_QUIET = '1'
+    Start-Process powershell.exe -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $inst + '"')
+    $env:QLEAR_QUIET = $null
+  } catch { Log "update: $_" }
+}
 function Handle($ctx) {
   $req = $ctx.Request; $p = $req.Url.AbsolutePath; $m = $req.HttpMethod
   $o = $req.Headers['Origin']
@@ -198,13 +242,29 @@ function Handle($ctx) {
       if ($m -ne 'POST') { break }; $t = ReadBody $req
       try { $x = $t | ConvertFrom-Json } catch { $x = $null }
       if (-not $x -or $x.type -notmatch '^qlbank-(reset|delbook|reread|retry)$') { Send $ctx 400 $J '{"error":"type"}'; return }
-      if ($x.type -eq 'qlbank-reset') { $Cfg.folder = ''; Save-Cfg; $script:Items = '[]' }
+      if ($x.type -eq 'qlbank-reset') { $Cfg.folder = ''; Save-Cfg; $script:Items = '[]'; $script:ResetOk = $true; try { Save-Atomic $ItemsFile { param($f) [System.IO.File]::WriteAllText($f, '[]', $U8) } } catch {} }
       $c = '{"type":' + (JStr ([string]$x.type)); if ($x.name) { $c += ',"name":' + (JStr ([string]$x.name)) }; [void]$script:Cmds.Add($c + '}')
       Send $ctx 200 $J '{"ok":true}'; return }
     '/pc/files' { Send $ctx 200 $J (FileList); return }
     '/pc/file' { $rel = [Uri]::UnescapeDataString(($req.Url.Query -replace '^\?p=', '' -replace '&.*$', '')); $fs = $null; try { $fs = OpenFile $rel } catch {}; if ($fs) { Send $ctx 200 'application/pdf' $fs } else { Send $ctx 404 $J '{"error":"file"}' }; return }
     '/pc/status' { if ($m -eq 'POST') { $script:EngSeen = [DateTime]::Now; $script:Status = ReadBody $req; try { $x = $script:Status | ConvertFrom-Json; $script:Busy = [bool]($x.busy -or $x.cls); if ($x.busy -or $x.cls) { Set-TrayText ('읽는 중 · 문제 ' + $x.items + ' · 유형 ' + $x.eng) } else { Set-TrayText ('다 읽음 · 문제 ' + $x.items + ' · 정답 ' + $x.keys + ' · 유형 ' + $x.eng) } } catch {} }; Send $ctx 200 $J '{"ok":true}'; return }
-    '/pc/items' { if ($m -eq 'POST') { $script:Items = ReadBody $req }; Send $ctx 200 $J '{"ok":true}'; return }
+    '/pc/items' { if ($m -eq 'POST') { $t = ReadBody $req
+        # 엔진이 막 켜져 아직 아무것도 없을 때 보내는 빈 목록으로 저장된 문제를 덮지 않음 (모두 지우기 뒤에만 비움)
+        if ($t.Length -gt 4 -or $script:ResetOk -or $script:Items.Length -le 4) { $script:Items = $t; try { Save-Atomic $ItemsFile { param($f) [System.IO.File]::WriteAllText($f, $t, $U8) } } catch { Log "items save: $_" } } }
+      Send $ctx 200 $J '{"ok":true}'; return }
+    '/pc/db' {
+      if ($m -eq 'POST') {
+        $n = 0; if ($req.Url.Query -match '[?&]n=(\d+)') { $n = [int]$Matches[1] }
+        if ($n -eq 0 -and -not $script:ResetOk -and $script:Meta.n -gt 0) { Send $ctx 200 $J '{"ok":false,"why":"empty"}'; return }
+        try {
+          Save-Atomic $BankFile { param($f) $fs = [System.IO.File]::Create($f); try { $req.InputStream.CopyTo($fs) } finally { $fs.Close() } }
+          $script:Meta = @{ at = [int64]([DateTimeOffset]::Now.ToUnixTimeMilliseconds()); n = $n; size = (Get-Item -LiteralPath $BankFile).Length }
+          ($script:Meta | ConvertTo-Json -Compress) | Set-Content -Path $MetaFile -Encoding UTF8; Log "db saved n=$n size=$($script:Meta.size)"
+          Send $ctx 200 $J '{"ok":true}'
+        } catch { Log "db save: $_"; Send $ctx 500 $J '{"ok":false}' }
+        return }
+      if (Test-Path -LiteralPath $BankFile) { Send $ctx 200 $J ([System.IO.File]::OpenRead($BankFile)) } else { Send $ctx 404 $J '{"error":"none"}' }; return }
+    '/update' { if ($m -ne 'POST') { break }; Send $ctx 200 $J '{"ok":true}'; Check-Update $true; return }
     '/quit' { if ($m -ne 'POST') { break }; $script:Quit = $true; Send $ctx 200 $J '{"ok":true}'; return }
     '/pc/cmd' { $script:EngSeen = [DateTime]::Now; $a = '[' + ($script:Cmds -join ',') + ']'; $script:Cmds.Clear(); Send $ctx 200 $J $a; return }
   }
@@ -223,7 +283,7 @@ while (-not $script:Quit) {
     try { Handle $ctx } catch { Log "handle: $_"; try { $ctx.Response.Abort() } catch {} }
   }
   $tick++
-  if ($tick % 40 -eq 0) { Start-Engine; Set-Awake $script:Busy }
+  if ($tick % 40 -eq 0) { Start-Engine; Set-Awake $script:Busy; if (([DateTime]::Now - $script:UpdAt).TotalMinutes -ge 30) { Check-Update $false } }
 }
 Stop-Engine; Set-Awake $false
 if ($HasForms) { $Tray.Visible = $false; $Tray.Dispose() }
