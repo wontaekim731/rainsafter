@@ -733,14 +733,17 @@ function pcVerNote() { if (!PCON || !S.pc) return null;
 function dbLine() { const d = PCON && S.pc && S.pc.db; if (!d || !d.n) return null; const t = new Date(d.at), hm = t.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   return h('div', { class: 'note', style: 'color:#047857', title: '브라우저 저장소가 지워져도 이 PC의 파일에서 되살려요' }, '✓ 이 PC에 저장됨 · 문제 ' + d.n.toLocaleString() + '개 · ' + hm + ' (' + (d.size / 1048576).toFixed(d.size > 10485760 ? 0 : 1) + 'MB)'); }
 /* v12-10.14: PC 프로그램 0.3.0↑이면 끄고 켤 필요 없이 버튼 하나로 — 0.3.0은 새 버전(0.3.1: 남은 옛 엔진 끄기·캐시 지우기)을 받아 다시 켜고, 0.3.1↑은 엔진만 새로 켬 */
-async function engRestart() { const up = verLt(S.pc.version, '0.3.1'); S.engRe = 1; S.pcRe = up ? 'upd2' : null; render();
-  try { await fetch(PC_URL + (up ? '/update' : '/restart-engine'), { method: 'POST' }); S.toast = up ? 'PC 프로그램 새 버전을 받아 다시 켜요. 1~2분 뒤 저절로 이어져요.' : '엔진을 새로 켰어요. 1분쯤 뒤 이어서 읽어요.'; } catch (e) { S.toast = '연결이 안 돼요. PC 프로그램이 켜져 있는지 봐 주세요.'; }
+async function engRestart(quiet) { const up = verLt(S.pc.version, '0.3.1'); S.engRe = 1; S.pcRe = up ? 'upd2' : null; render();
+  try { await fetch(PC_URL + (up ? '/update' : '/restart-engine'), { method: 'POST' }); if (!quiet) S.toast = up ? 'PC 프로그램 새 버전을 받아 다시 켜요. 1~2분 뒤 저절로 이어져요.' : '엔진을 새로 켰어요. 1분쯤 뒤 이어서 읽어요.'; } catch (e) { S.toast = '연결이 안 돼요. PC 프로그램이 켜져 있는지 봐 주세요.'; }
   setTimeout(() => { S.engRe = 0; if (S.pcRe === 'upd2') S.pcRe = null; render(); }, 150000); render(); }
 function engNote() { const b = S.bank || {}; if (!b.loaded) return null; const m = String(b.ver || '').match(/v(\d+)\.(\d+)/), old = PCON && (!m || +m[1] < ENG_MIN[0] || (+m[1] === ENG_MIN[0] && +m[2] < ENG_MIN[1]));
   /* v12-10.12 원태 '끝내기가 어딨어': 알림 영역 메뉴를 찾게 하지 않고 버튼 하나로 끄고, 바탕화면 아이콘으로 다시 켜게 */
   if (S.pcRe === 'off') return h('div', { class: 'warn pcre' }, h('div', {}, h('b', {}, 'PC 프로그램을 껐어요. 바탕화면의 [QLEAR PC] 아이콘을 두 번 눌러 다시 켜 주세요.'), h('div', { class: 'note' }, '켜지면 이 화면이 저절로 이어지고, 모은 문제를 선명하게 다시 잘라요.')),
     h('button', { type: 'button', class: 'mini', onclick: async () => { try { await navigator.clipboard.writeText(PC_CMD); S.toast = '복사했어요. 시작 메뉴에서 PowerShell을 열고 붙여 넣은 뒤 Enter를 누르면 새로 설치되고 켜져요.'; } catch (e) { S.toast = '복사하지 못했어요. 모으기 화면 아래 [PC 프로그램 설치]의 명령을 써 주세요.'; } render(); } }, '아이콘이 없어요 (설치 명령 복사)'));
   if (old && pcOld()) return null;
+  /* v12-10.15 원태 '왜 자꾸 끄라고 하는 거지': PC 프로그램이 0.3.0↑이면 묻지 않고 화면이 알아서 엔진을 새로 켬(10분에 한 번까지), 경고 대신 작은 줄 하나 */
+  if (old && !verLt(S.pc.version, '0.3.0')) { const last = +LS.getItem('qlear.engRe') || 0; if (!S.engRe && Date.now() - last > 10 * 60e3) { LS.setItem('qlear.engRe', String(Date.now())); setTimeout(() => engRestart(true), 0); }
+    return h('div', { class: 'note recut' }, h('b', {}, '읽기 엔진을 새 버전으로 바꾸는 중'), h('span', {}, ' · 알아서 해요. 읽던 곳부터 이어서 읽어요.')); }
   if (old) return h('div', { class: 'warn pcre' }, h('div', {}, h('b', {}, 'PC 프로그램을 한 번 다시 켜야 해요. '), h('span', {}, '문제를 자르는 엔진이 옛 버전' + (m ? ' (v' + m[1] + '.' + m[2] + ')' : '') + '이라 그림이 흐리고 책 번호가 남아 있어요.')),
     PCON && S.pc && !verLt(S.pc.version, '0.3.0') ? h('button', { type: 'button', class: 'addbtn', disabled: S.engRe ? 'disabled' : null, onclick: engRestart }, S.engRe ? '엔진 새로 켜는 중…' : '엔진 새로 켜기') : h('button', { type: 'button', class: 'addbtn', onclick: pcRestart }, 'PC 프로그램 끄기 → 다시 켜기'));
   if (b.hqt && b.hqd < b.hqt) { const pct = Math.floor(b.hqd / b.hqt * 100); return h('div', { class: 'note recut' }, h('b', {}, '문제 그림을 선명하게 다시 자르는 중 ' + pct + '%'), h('span', {}, ' ' + b.hqd.toLocaleString() + ' / ' + b.hqt.toLocaleString() + (b.hqOn ? '' : ' · 문항 자르기·유형 붙이기가 끝나면 이어서 해요')), h('i', { style: 'width:' + Math.max(2, pct) + '%' })); }
@@ -913,7 +916,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.14';
+const START_VER = '12-10.15';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
