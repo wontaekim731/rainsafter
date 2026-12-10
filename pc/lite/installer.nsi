@@ -33,12 +33,11 @@ Section "install"
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "electron.app.QLEAR PC"
   SetOutPath "$INSTDIR"
   File "qlear-pc.ps1"
-  File "qlear-pc.vbs"
   File "icon.ico"
   WriteUninstaller "$INSTDIR\Uninstall QLEAR PC.exe"
-  CreateShortcut "$SMPROGRAMS\QLEAR PC.lnk" "$SYSDIR\wscript.exe" '"$INSTDIR\qlear-pc.vbs"' "$INSTDIR\icon.ico"
-  CreateShortcut "$DESKTOP\QLEAR PC.lnk" "$SYSDIR\wscript.exe" '"$INSTDIR\qlear-pc.vbs"' "$INSTDIR\icon.ico"
-  CreateShortcut "$SMSTARTUP\QLEAR PC.lnk" "$SYSDIR\wscript.exe" '"$INSTDIR\qlear-pc.vbs" -Hidden' "$INSTDIR\icon.ico"
+  CreateShortcut "$SMPROGRAMS\QLEAR PC.lnk" "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "$INSTDIR\qlear-pc.ps1"' "$INSTDIR\icon.ico"
+  CreateShortcut "$DESKTOP\QLEAR PC.lnk" "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "$INSTDIR\qlear-pc.ps1"' "$INSTDIR\icon.ico"
+  CreateShortcut "$SMSTARTUP\QLEAR PC.lnk" "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "$INSTDIR\qlear-pc.ps1" -Hidden' "$INSTDIR\icon.ico"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\QLEARPC" "DisplayName" "${APP}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\QLEARPC" "DisplayVersion" "${VER}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\QLEARPC" "Publisher" "QLEAR"
@@ -46,7 +45,7 @@ Section "install"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\QLEARPC" "UninstallString" '"$INSTDIR\Uninstall QLEAR PC.exe"'
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\QLEARPC" "NoModify" 1
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\QLEARPC" "NoRepair" 1
-  Exec '"$SYSDIR\wscript.exe" "$INSTDIR\qlear-pc.vbs"'
+  Exec '"$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "$INSTDIR\qlear-pc.ps1"'
 SectionEnd
 
 Section "uninstall"

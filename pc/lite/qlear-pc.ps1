@@ -4,7 +4,7 @@
 # · 파일은 이 PC 밖으로 나가지 않는다
 param([switch]$Hidden, [switch]$NoTray, [switch]$NoEngine, [int]$Port = 47821)
 $ErrorActionPreference = 'Stop'
-$Ver = '0.3.3'
+$Ver = '0.3.4'
 $Base = 'https://wontaekim731.github.io/rainsafter/'
 if ($env:QLEAR_BASE) { $Base = $env:QLEAR_BASE }
 $Origin = ([Uri]$Base).GetLeftPart([UriPartial]::Authority)
@@ -258,15 +258,16 @@ function Check-Update([bool]$force) {
     if (-not $force -and $script:Busy -and ([DateTime]::Now - $script:UpdSeen).TotalMinutes -lt 30) { return }
     # v0.3.3: 설치 스크립트를 따로 돌리지 않고(창 없이 실패하면 프로그램이 꺼진 채 남던 것) 새 파일을 받아 검사한 뒤 바꿔 끼우고 스스로 다시 켬
     $tmp = Join-Path $DataDir 'update'; New-Item -ItemType Directory -Force -Path $tmp | Out-Null
-    foreach ($f in 'qlear-pc.ps1', 'qlear-pc.vbs', 'icon.ico', 'uninstall.ps1') { $wc.DownloadFile($Base + 'pc/lite/' + $f + '?t=' + $t, (Join-Path $tmp $f)) }
+    foreach ($f in 'qlear-pc.ps1', 'icon.ico', 'uninstall.ps1') { $wc.DownloadFile($Base + 'pc/lite/' + $f + '?t=' + $t, (Join-Path $tmp $f)) }
     $np = Join-Path $tmp 'qlear-pc.ps1'; $txt = [System.IO.File]::ReadAllText($np, $U8); $pe = $null
     [void][System.Management.Automation.Language.Parser]::ParseInput($txt, [ref]$null, [ref]$pe)
     if (($pe -and $pe.Count) -or $txt.IndexOf("`$Ver = '" + $nv + "'") -lt 0) { Log "update bad file ($($pe.Count) errors)"; return }
     $dst = $PSScriptRoot; if (-not $dst) { return }
-    foreach ($f in 'qlear-pc.ps1', 'qlear-pc.vbs', 'icon.ico', 'uninstall.ps1') { try { Copy-Item -Force (Join-Path $tmp $f) (Join-Path $dst $f) } catch { Log "update copy $f : $_" } }
+    foreach ($f in 'qlear-pc.ps1', 'icon.ico', 'uninstall.ps1') { try { Copy-Item -Force (Join-Path $tmp $f) (Join-Path $dst $f) } catch { Log "update copy $f : $_" } }
     try { Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\QLEARPC' DisplayVersion $nv } catch {}
     Log "update $Ver -> $nv (restart)"; Set-TrayText ('새 버전 ' + $nv + '으로 다시 켜는 중')
-    Start-Process (Join-Path $env:WINDIR 'System32\wscript.exe') -ArgumentList ('"' + (Join-Path $dst 'qlear-pc.vbs') + '" -Hidden')
+    # 0.3.4: wscript 안 씀 (AhnLab이 wscript -> powershell을 막음)
+    Start-Process (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $dst 'qlear-pc.ps1') + '" -Hidden')
     $script:Quit = $true
   } catch { Log "update: $_" }
 }

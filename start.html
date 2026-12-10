@@ -237,9 +237,13 @@ function addRealUnits() { if (!P || !E.names) return false; const base = new Set
 const allItemsOf = subj => { const r = realOf(subj); return r.length ? r : ITEMS.filter(it => E.subjectOf(it.code) === subj); };
 const itemsOf = subj => { const r = realOf(subj); if (r.length) return r; const c = collOf(subj); return allItemsOf(subj).filter(it => c.includes(bookWord(it.src))); };
 function qbankOpen() { return new Promise((ok, no) => { const r = indexedDB.open('qlbank', 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('kv'); d.createObjectStore('books', { keyPath: 'path' }); const it = d.createObjectStore('items', { keyPath: 'id' }); it.createIndex('book', 'book'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }   /* 문제 은행과 같은 모양으로 열어야 문제 은행이 나중에 열 때 깨지지 않음 */
-async function loadReal() { try { let L; if (typeof PCON !== 'undefined' && PCON) L = await pcFetch('/items'); else { const d = await qbankOpen(); L = await new Promise((ok, no) => { const q = d.transaction('items').objectStore('items').getAll(); q.onsuccess = () => ok(q.result || []); q.onerror = () => no(q.error); }); d.close(); }
+/* v12-10.20 원태 '된거야?': PC 프로그램이 꺼져 있어도 마지막으로 받은 문제를 보여 주려고 PC 문제 목록을 이 브라우저에 한 벌 남겨 둠 (IndexedDB qlear.pccache) */
+function pcCacheDb() { return new Promise((ok, no) => { const r = indexedDB.open('qlear.pccache', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
+async function pcCache(L) { try { const d = await pcCacheDb(); const v = await new Promise((ok, no) => { const t = d.transaction('kv', L ? 'readwrite' : 'readonly'), st = t.objectStore('kv'); if (L) { st.put(L, 'items'); st.put(Date.now(), 'at'); t.oncomplete = () => ok(L); } else { const q = st.get('items'), a = st.get('at'); t.oncomplete = () => { PC_CACHE_AT = a.result || 0; ok(q.result || null); }; } t.onerror = () => no(t.error); }); d.close(); return v; } catch (e) { return null; } }
+var PC_CACHE_AT = 0, REAL_CACHED = false;
+async function loadReal() { try { let L; REAL_CACHED = false; if (typeof PCON !== 'undefined' && PCON) { L = await pcFetch('/items'); if (L && L.length) pcCache(L); } else if (LS.getItem('qlear.pc') === '1' && window.self === window.top) { L = (await pcCache()) || []; REAL_CACHED = L.length > 0; } else { const d = await qbankOpen(); L = await new Promise((ok, no) => { const q = d.transaction('items').objectStore('items').getAll(); q.onsuccess = () => ok(q.result || []); q.onerror = () => no(q.error); }); d.close(); }
     REAL = L.filter(x => x.th).sort((a, b) => String(a.book).localeCompare(String(b.book), 'ko') || a.page - b.page || (+a.q || 0) - (+b.q || 0)).map(x => ({ id: x.id, src: (x.bname || '') + ' p.' + x.page + ' ' + (x.qn || x.q) + '번', text: '', code: x.eng && x.eng[0] ? x.eng[0][0] : '', img: x.th, key: x.key || '', unit: x.unit || '', bn: String(x.bname || '').normalize('NFC'), real: 1, chk: x.eng && x.eng.length && x.chk ? 1 : 0, bt: x.bt || '', fixB: x.engSrc === 'book' ? 1 : 0 })); const c = {}; REAL.forEach(it => { const sj = it.code && E.subjectOf(it.code); if (sj) c[sj] = (c[sj] || 0) + 1; }); pickSubject(c, '잘라 낸 문제'); addRealUnits(); } catch (e) { console.warn('[bank] 진짜 문제 읽기 실패', e); } }
-loadReal();
+loadReal().then(() => { if (REAL_CACHED) try { if (S.view === 'bank') render(); } catch (e) {} });
 
 /* ── 수식: 글 속 $…$ 를 KaTeX로 그림 (KaTeX가 없으면 글 그대로) ── */
 const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -540,9 +544,10 @@ function renderHome(items) {
   { const sc = stallCard(); if (sc) app.append(h('div', { class: 'home-wrap', style: 'margin-bottom:12px' }, sc)); }
   app.append(h('div', { class: 'home-wrap' },
     h('h1', {}, '무엇을 할까요?'),
-    h('p', { class: 'sub' }, '우리 학원 문제 ' + items.length + '개 · 유형 ' + types + '개'),
-    collOf(P.subject).length < 2 ? h('div', { class: 'warn', style: 'font-size:14px;padding:10px 14px' }, '지금은 기준 문제집 한 권만 들어 있어요. 먼저 문제집을 더 모아 주세요.') : null,
-    h('div', { class: 'hgrid' }, big('1  문제 모으기', '문제집 PDF·사진을 올리면 문항을 잘라 우리 학원 유형으로 나눠요', 'collect', h('span', { class: 'badge' }, collOf(P.subject).length + '권')),
+    PC_MODE() && !PCON ? pcDownCard() : null,
+    h('p', { class: 'sub' }, '우리 학원 문제 ' + (REAL.length || items.length) + '개 · 유형 ' + types + '개' + (REAL_CACHED ? ' · PC에 저장된 문제 (마지막 연결 ' + new Date(PC_CACHE_AT).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ')' : PCON ? ' · PC 프로그램 연결됨' : '')),
+    !REAL.length && collOf(P.subject).length < 2 ? h('div', { class: 'warn', style: 'font-size:14px;padding:10px 14px' }, '지금은 기준 문제집 한 권만 들어 있어요. 먼저 문제집을 더 모아 주세요.') : null,
+    h('div', { class: 'hgrid' }, big('1  문제 모으기', '문제집 PDF·사진을 올리면 문항을 잘라 우리 학원 유형으로 나눠요', 'collect', h('span', { class: 'badge' }, (REAL.length ? new Set(REAL.map(x => x.bn)).size : collOf(P.subject).length) + '권')),
       big('2  문제 찾기', '유형별로 문제를 보고, 마음에 드는 문제를 담아요', 'find'),
       big('3  문제 만들기', '범위·문항 수·난이도만 정하면 뽑아 줘요', 'exam', S.cart.size ? h('span', { class: 'badge' }, '담은 ' + S.cart.size) : null)),
     h('div', { class: 'card', style: 'gap:8px' }, h('b', {}, '최근 만든 문제'),
@@ -785,7 +790,7 @@ function onBankStatus(d) {
   if (S.view === 'bank' && (!was || !!was.wait !== !!d.wait || !!was.busy !== !!d.busy || (was.need > 0) !== (d.need > 0) || (was.fail > 0) !== (d.fail > 0) || was.ver !== d.ver || Math.floor((was.hqd || 0) / Math.max(1, was.hqt || 1) * 20) !== Math.floor((d.hqd || 0) / Math.max(1, d.hqt || 1) * 20) || !!was.hqOn !== !!d.hqOn)) { const ae = document.activeElement; if (!ae || !/INPUT|SELECT|TEXTAREA/.test(ae.tagName)) { render(); bgKeep(d); return; } }
   const bb = document.getElementById('bankBar'); if (bb) bb.replaceWith(bankBar()); const sb = document.querySelector('.card.steps'); if (sb) sb.replaceWith(stepBar()); if (!PCON) bgKeep(d); }
 /* ── v12-09.19 원태 'PC용 작은 프로그램': QLEAR PC(설치 프로그램)가 이 PC에서 창 없이 폴더를 읽으면, 시험판은 127.0.0.1:47821 에서 진행·문제를 받아 보여 줌. 화면을 꺼도 PC 프로그램이 계속 읽음 ── */
-var PC_URL = 'http://127.0.0.1:47821', PC_DL = 'https://drive.google.com/file/d/1gQxb85-9ZukMFmx712Kz9vg3e77iO3ld/view?usp=drivesdk', PC_CMD = "[Net.ServicePointManager]::SecurityProtocol=3072; iex ([Text.Encoding]::UTF8.GetString((New-Object Net.WebClient).DownloadData('https://wontaekim731.github.io/rainsafter/pc/lite/install.ps1')))";
+var PC_URL = 'http://127.0.0.1:47821', PC_DL = 'https://drive.google.com/file/d/1AcYxbFbTFNG255ioZy0BFJQ-Y1kU_lOh/view?usp=drivesdk', PC_CMD = "[Net.ServicePointManager]::SecurityProtocol=3072; iex ([Text.Encoding]::UTF8.GetString((New-Object Net.WebClient).DownloadData('https://wontaekim731.github.io/rainsafter/pc/lite/install.ps1')))";
 var RUN_CMD = 'powershell -w h -ep bypass -c "[Net.ServicePointManager]::SecurityProtocol=3072;iex([Text.Encoding]::UTF8.GetString((New-Object Net.WebClient).DownloadData(\'https://wontaekim731.github.io/rainsafter/pc/lite/install.ps1\')))"'; var PCON = false, PC_T = null, PC_FAIL = 0;
 async function pcFetch(p, o) { const r = await fetch(PC_URL + p, Object.assign({ cache: 'no-store', signal: AbortSignal.timeout(p === '/pick' ? 600000 : 4000) }, o || {})); if (!r.ok) throw new Error('pc ' + r.status); return r.json(); }
 async function pcProbe(force) { if (IN_FRAME || (!force && LS.getItem('qlear.pc') !== '1')) return false;
@@ -796,11 +801,11 @@ async function pcPoll() { try { const d = await pcFetch('/status'); PC_FAIL = 0;
 /* v12-10.19 원태 '화면 내리면 진행이 안 돼': PC 프로그램과 잠깐 끊기면 이 브라우저 안 문제 은행이 대신 켜져(옛 폴더·옛 저장소로) 읽다가 화면을 내리면 멈췄음
    → PC 모드(qlear.pc=1)에선 브라우저 안 문제 은행을 절대 켜지 않고, 5초마다 PC 프로그램에 다시 붙음. 꺼져 있으면 켜는 방법만 보여 줌 */
 const PC_MODE = () => LS.getItem('qlear.pc') === '1';
-let PC_RT = null; function pcRetry() { if (PC_RT || !PC_MODE()) return; PC_RT = setInterval(async () => { if (PCON) { clearInterval(PC_RT); PC_RT = null; return; } if (await pcProbe(false)) { clearInterval(PC_RT); PC_RT = null; S.toast = 'PC 프로그램에 다시 연결됐어요. 화면을 내려도 계속 읽어요.'; render(); setTimeout(() => { S.toast = null; render(); }, 3000); } }, 5000); }
+let PC_RT = null; function pcRetry() { if (PC_RT || !PC_MODE()) return; PC_RT = setInterval(async () => { if (PCON) { clearInterval(PC_RT); PC_RT = null; return; } if (await pcProbe(false)) { clearInterval(PC_RT); PC_RT = null; S.toast = 'PC 프로그램에 다시 연결됐어요. 화면을 내려도 계속 읽어요.'; await loadReal(); render(); setTimeout(() => { S.toast = null; render(); }, 3000); } }, 5000); }
 function pcDownCard() { if (PCON || !PC_MODE()) return null;
   return h('div', { class: 'warn pcre', style: 'flex-direction:column;align-items:stretch;gap:8px' },
     h('div', {}, h('b', {}, 'PC 프로그램이 꺼져 있어요'), h('span', { class: 'note' }, ' · 켜지면 이 화면이 저절로 이어져요 (5초마다 확인). 화면을 내려도 읽는 건 PC 프로그램이 해요.')),
-    h('ol', { style: 'margin:0;padding-left:20px;font-size:14px;line-height:1.7' }, h('li', {}, '바탕화면의 ', h('b', {}, '[QLEAR PC]'), ' 아이콘을 두 번 누르기'), h('li', {}, '아이콘이 없으면 [명령 복사] → ', h('b', {}, 'Windows 키 + R'), ' → Ctrl + V → Enter')),
+    h('ol', { style: 'margin:0;padding-left:20px;font-size:14px;line-height:1.7' }, h('li', {}, '[명령 복사] → ', h('b', {}, 'Windows 키 + R'), ' → Ctrl + V → Enter (새 버전으로 바꿔 켜요. 백신이 막던 방식도 고쳤어요)'), h('li', {}, '다음부터는 바탕화면의 ', h('b', {}, '[QLEAR PC]'), ' 아이콘을 두 번 누르면 돼요')),
     h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('button', { type: 'button', class: 'addbtn', onclick: async (e) => { try { await navigator.clipboard.writeText(RUN_CMD); e.target.textContent = '복사됨 ✓'; } catch (x) { e.target.textContent = '직접 복사해 주세요'; } } }, '명령 복사'),
       h('button', { type: 'button', class: 'link', style: 'font-size:13px;margin-left:auto', onclick: () => { LS.setItem('qlear.pc', '0'); clearInterval(PC_RT); PC_RT = null; render(); } }, 'PC 프로그램 없이 이 브라우저에서 읽기'))); }
 async function pcPick() { S.toast = '폴더 창이 열렸어요. 문제집 폴더를 고르고 [이 폴더 읽기]를 눌러 주세요. 창이 안 보이면 작업 표시줄을 확인해 주세요.'; render(); try { const r = await pcFetch('/pick', { method: 'POST' }); S.toast = r.folder ? '「' + r.folder + '」 폴더를 PC 프로그램이 읽기 시작했어요. 화면을 꺼도 계속 읽어요.' : null; } catch (e) { S.toast = '폴더 고르기에 실패했어요: ' + (e && e.message || e); } render(); }
@@ -943,7 +948,7 @@ function renderCollect() {
       S.savedDir && !S.savedDir.noHandle ? h('button', { type: 'button', class: 'mini on', onclick: () => pickFolder(true) }, '이 폴더 다시 읽기') : null,
       h('button', { type: 'button', class: 'link', style: 'font-size:13px', onclick: () => { S.files = DEMO_FILES[subj].map(n => guessFile(n)); S.dirName = '예시 폴더'; S.realFiles = false; render(); } }, '예시 파일로 보기'))); if (!PCON) { const pc = pcCard(); if (pc) box.append(pc); } }
   if (S.adding) { const st = ['문항 자르는 중', '유형 나누는 중', '정리하는 중']; box.append(h('div', { class: 'card', style: 'gap:8px' }, h('b', {}, S.adding.w + ' 넣는 중'), h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round((S.adding.step + 1) / 3 * 100) + '%' })), h('span', { class: 'note' }, st[S.adding.step] + '…'))); }
-  if (!realOf(subj).length && !(S.bank && S.bank.pb > 0) && !PCON) box.append(h('div', { class: 'card', style: 'gap:8px' }, h('b', {}, '모은 문제집 ' + coll.length + '권 · 문제 ' + itemsOf(subj).length + '개'),
+  if (!REAL.length && !realOf(subj).length && !(S.bank && S.bank.pb > 0) && !PCON && !PC_MODE()) box.append(h('div', { class: 'card', style: 'gap:8px' }, h('b', {}, '모은 문제집 ' + coll.length + '권 · 문제 ' + itemsOf(subj).length + '개'),
     Object.keys(books).map(w => { const inn = coll.includes(w), base = w === bookWord(P.book);
       return h('div', { class: 'twin' }, h('b', {}, w), base ? h('span', { class: 'fix', style: 'background:#EEF2FF;color:#2F5BFF' }, '기준 문제집') : null,
         h('span', { class: 'note' }, inn ? '예시 ' + books[w].length + '문제 · 유형으로 나눔' : '아직 안 넣음'),
@@ -953,7 +958,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.19';
+const START_VER = '12-10.20';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
