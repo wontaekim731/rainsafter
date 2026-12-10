@@ -4,7 +4,7 @@
 # · 파일은 이 PC 밖으로 나가지 않는다
 param([switch]$Hidden, [switch]$NoTray, [switch]$NoEngine, [int]$Port = 47821)
 $ErrorActionPreference = 'Stop'
-$Ver = '0.3.0'
+$Ver = '0.3.1'
 $Base = 'https://wontaekim731.github.io/rainsafter/'
 if ($env:QLEAR_BASE) { $Base = $env:QLEAR_BASE }
 $Origin = ([Uri]$Base).GetLeftPart([UriPartial]::Authority)
@@ -152,6 +152,15 @@ function Find-Edge {
   foreach ($p in $c) { if ($p -and (Test-Path $p)) { return $p } }
   return $null
 }
+# v0.3.1 원태 캡처 '옛 엔진' 안내가 계속: 예전 프로그램이 띄운 화면 없는 Edge(엔진)가 남아 옛 코드로 계속 읽고 상태를 덮어씀 → 우리 엔진 말고 bank.html?in=pc&pcs= 로 열린 Edge는 모두 끔
+function Kill-Stray {
+  try {
+    $mine = 0; if ($script:Engine -and -not $script:Engine.HasExited) { $mine = $script:Engine.Id }
+    foreach ($p in @(Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" -ErrorAction SilentlyContinue)) {
+      if ($p.ProcessId -ne $mine -and $p.CommandLine -and $p.CommandLine -match 'bank\.html\?in=pc&pcs=' -and $p.CommandLine -notmatch '--type=') { Log "kill stray engine pid=$($p.ProcessId)"; & taskkill /PID $p.ProcessId /T /F 2>$null | Out-Null }
+    }
+  } catch { Log "stray: $_" }
+}
 function Start-Engine {
   if ($NoEngine) { return }
   $alive = $script:Engine -and -not $script:Engine.HasExited
@@ -165,6 +174,9 @@ function Start-Engine {
   # 사용자가 쓰는 Edge와 완전히 따로: 공백 없는 전용 프로필 폴더 (같은 프로필이면 Edge가 열려 있는 창에 탭으로 넘겨 버림)
   if ($env:QLEAR_DATA) { $prof = Join-Path $DataDir 'engine' } else { $prof = Join-Path $env:LOCALAPPDATA 'QLEARPC-engine' }
   New-Item -ItemType Directory -Force -Path $prof | Out-Null
+  Kill-Stray
+  # 예전 페이지가 남긴 서비스 워커·캐시가 옛 엔진 코드를 내주지 않게 켤 때마다 지움 (문제가 든 IndexedDB는 그대로)
+  foreach ($d in 'Service Worker', 'Cache', 'Code Cache') { try { Remove-Item -LiteralPath (Join-Path $prof "Default\$d") -Recurse -Force -ErrorAction SilentlyContinue } catch {} }
   $url = $Base + 'bank.html?in=pc&pcs=' + $Port + '&t=' + [DateTimeOffset]::Now.ToUnixTimeSeconds()
   $eargs = '--headless=new --user-data-dir="' + $prof + '" --no-first-run --no-default-browser-check --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,CalculateNativeWinOcclusion,msEdgeStartupBoost --window-size=1280,900 "' + $url + '"'
   try {
@@ -264,6 +276,7 @@ function Handle($ctx) {
         } catch { Log "db save: $_"; Send $ctx 500 $J '{"ok":false}' }
         return }
       if (Test-Path -LiteralPath $BankFile) { Send $ctx 200 $J ([System.IO.File]::OpenRead($BankFile)) } else { Send $ctx 404 $J '{"error":"none"}' }; return }
+    '/restart-engine' { if ($m -ne 'POST') { break }; Send $ctx 200 $J '{"ok":true}'; Log 'restart engine (asked)'; Stop-Engine; Start-Sleep -Milliseconds 800; $script:EngineAt = [DateTime]::MinValue; $script:Engine = $null; Start-Engine; return }
     '/update' { if ($m -ne 'POST') { break }; Send $ctx 200 $J '{"ok":true}'; Check-Update $true; return }
     '/quit' { if ($m -ne 'POST') { break }; $script:Quit = $true; Send $ctx 200 $J '{"ok":true}'; return }
     '/pc/cmd' { $script:EngSeen = [DateTime]::Now; $a = '[' + ($script:Cmds -join ',') + ']'; $script:Cmds.Clear(); Send $ctx 200 $J $a; return }
@@ -283,6 +296,7 @@ while (-not $script:Quit) {
     try { Handle $ctx } catch { Log "handle: $_"; try { $ctx.Response.Abort() } catch {} }
   }
   $tick++
+  if ($tick % 2000 -eq 0) { Kill-Stray }
   if ($tick % 40 -eq 0) { Start-Engine; Set-Awake $script:Busy; if (([DateTime]::Now - $script:UpdAt).TotalMinutes -ge 30) { Check-Update $false } }
 }
 Stop-Engine; Set-Awake $false
