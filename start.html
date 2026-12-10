@@ -92,6 +92,7 @@ input.txt{height:50px;border:2px solid #CBD5E1;border-radius:12px;padding:0 14px
 .trow.zero,.urow.zero{opacity:.38}
 .zbar{display:flex;align-items:center;gap:8px;padding:4px 6px 8px;font-size:13px;font-weight:600;color:#334155;cursor:pointer}.zbar input{width:18px;height:18px;accent-color:#2F5BFF}.zbar .note{margin-left:auto;font-weight:400}
 .ibtn{font:inherit;width:38px;height:38px;border-radius:50%;border:1px solid #CBD5E1;background:#fff;color:#334155;font-size:18px;font-weight:800;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.ibtn:hover,.ibtn.on{background:#F1F5F9;border-color:#94A3B8}
+.excond{gap:10px;padding:16px 20px;margin-bottom:12px}.exch{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.exch b{font-size:16px}.exch .note{margin-left:auto}.exc2{display:flex;gap:10px 36px;flex-wrap:wrap}.exc2 .row{margin:0}.wrapseg{flex-wrap:wrap}
 .qno{flex:none;min-width:30px;height:30px;padding:0 6px;border-radius:9px;background:#0F172A;color:#fff;font-family:'Space Grotesk',sans-serif;font-size:15px;display:inline-flex;align-items:center;justify-content:center}
 .addbtn{font:inherit;height:38px;padding:0 18px;border-radius:999px;border:2px solid #2F5BFF;background:#2F5BFF;color:#fff;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(47,91,255,.25)}.addbtn:hover{background:#1E40FF}.addbtn.on{background:#fff;color:#2F5BFF;box-shadow:none}
 .fix{font-size:11px;font-weight:700;color:#9A3412;background:#FFEDD5;border-radius:999px;padding:2px 8px}
@@ -403,7 +404,7 @@ function examView(items) {
   const ok = it => (!c.solved || !solvedOf(it)) && (!c.last || !lastExamOf(it)) && (!c.books || c.books.includes(bookOf(it.src))) && (c.kind === '섞기' || kindOf(it) === c.kind) && (c.cur === '모두' || curOf(it) === c.cur) && (!c.past || isPast(it));
   const inAny = it => keys.some(k => inScope(it, k));
   const scoped = items.filter(inAny), avail = scoped.filter(ok);
-  const books = {}; scoped.forEach(it => { const b = bookOf(it.src); books[b] = (books[b] || 0) + 1; });
+  const books = {}; items.forEach(it => { const b = bookOf(it.src); books[b] = (books[b] || 0) + 1; });
   const seg = (k, vals, fmt, after) => h('div', { class: 'seg' }, vals.map(v => h('button', { type: 'button', class: c[k] === v ? 'on' : '', onclick: () => { c[k] = v; if (after) after(); render(); } }, fmt ? fmt(v) : v)));
   const chk = (label, k, hint) => h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: c[k] ? 'checked' : null, onchange: e => { c[k] = e.target.checked; render(); } }), h('span', {}, label), hint ? h('span', { class: 'note' }, hint) : null);
   const step = (label, k) => h('div', { class: 'stp' }, h('span', { class: 'note', style: 'min-width:20px;font-weight:700;color:#334155' }, label),
@@ -421,16 +422,28 @@ function examView(items) {
         shuf(items.filter(it => !used.has(it.id) && !inAny(it) && ok(it) && diffOf(it) === d && units.has(unitIdxOf((labelOf(P, it) || {}).id)))).slice(0, left[d]).forEach(it => { out.push(it.id); used.add(it.id); from[it.id] = 'near'; left[d]--; }); } }
     S.seed = (S.seed || 0) + 1; c.picked = out; c.from = from; S.exStep = 2; render(); };
   const st = S.exStep || 1, setStep = n => { S.exStep = n; render(); window.scrollTo(0, 0); };
-  const TITLES = ['', '범위 선택', '상세 편집', '구성 설정'];
+  const TITLES = ['', '조건·범위', '상세 편집', '이름·배점'];
   const reach = n => n === 1 || ((keys.length || cart.length) && (n === 2 ? true : c.picked.length > 0));
   const head = h('div', { class: 'exhead' }, h('div', { class: 'exttl' }, h('span', { class: 'exstep' }, 'STEP ' + st), h('b', {}, TITLES[st])),
     h('div', { class: 'stepper' }, [1, 2, 3].map(n => h('button', { type: 'button', class: 'sp' + (n === st ? ' on' : n < st ? ' done' : ''), disabled: reach(n) ? null : 'disabled', onclick: () => { if (n === 2 && !c.picked.length) draw(); else setStep(n); } }, h('i', {}, n < st ? '✓' : String(n)), h('span', {}, TITLES[n])))));
   const box = h('div', { class: 'exam' }, head);
   if (S.toast) box.append(h('div', { class: 'warn' }, S.toast));
+  /* v12-10.9 원태 '여기서 물어보는 게 의미가 없어, 저걸 먼저 물어봐야': 출처·형식·교육과정·빼기는 범위보다 먼저 묻고, 범위 트리 개수·쓸 수 있는 문제 수에 바로 반영 */
+  const nOk = items.filter(ok).length, cond = h('div', { class: 'card excond' },
+    h('div', { class: 'exch' }, h('b', {}, '먼저 정할 조건'), h('span', { class: 'note' }, '조건에 맞는 문제 ' + nOk + '개 / 모은 문제 ' + items.length + '개')),
+    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '출처 문제집'), h('div', { class: 'seg wrapseg' }, h('button', { type: 'button', class: !c.books ? 'on' : '', onclick: () => { c.books = null; render(); } }, '전체'),
+      Object.keys(books).sort((a, b) => a.localeCompare(b, 'ko')).map(b => h('button', { type: 'button', class: c.books && c.books.includes(b) ? 'on' : '', onclick: () => { const cur = c.books || []; c.books = cur.includes(b) ? cur.filter(x => x !== b) : cur.concat([b]); if (!c.books.length) c.books = null; render(); } }, b)))),
+    h('div', { class: 'exc2' },
+      h('div', { class: 'row' }, h('span', { class: 'lbl' }, '문제 형식'), seg('kind', ['섞기', '객관식', '주관식'])),
+      h('div', { class: 'row' }, h('span', { class: 'lbl' }, '교육과정'), seg('cur', ['모두', '2022', '2015']))),
+    h('div', { class: 'exc2' },
+      h('div', { class: 'row' }, h('span', { class: 'lbl' }, '빼기'), chk('이 반이 푼 문제', 'solved'), chk('지난 시험에 낸 문제', 'last')),
+      h('div', { class: 'row' }, h('span', { class: 'lbl' }, '모자라면'), chk('같은 단원 비슷한 유형에서 채우기', 'fill'))));
   if (st === 1) {
+    box.append(cond);
     const hasSchool = items.some(it => examMeta(bookOf(it.src))), tabsAll = [['unit', '단원·유형별'], ['book', '문제집별'], ['school', '학교 기출'], ['past', '기출']].filter(([k]) => (k !== 'past' || items.some(isPast)) && (k !== 'school' || hasSchool)), tab = tabsAll.some(t => t[0] === S.exTab) ? S.exTab : 'unit';
     const setTab = k => { S.exTab = k; c.past = k === 'past'; [...S.scope].filter(x => (k === 'book' || k === 'school') !== x.startsWith('book:')).forEach(x => S.scope.delete(x)); render(); };
-    const cntSj = {}; items.forEach(it => { if (tab === 'past' && !isPast(it)) return; const lb = labelOf(P, it); const u = lb && P.tree[unitIdxOf(lb.id)]; const sj = u ? (u.auto || P.subject) : null; if (sj) cntSj[sj] = (cntSj[sj] || 0) + 1; });
+    const cntSj = {}; items.forEach(it => { if (!ok(it)) return; const lb = labelOf(P, it); const u = lb && P.tree[unitIdxOf(lb.id)]; const sj = u ? (u.auto || P.subject) : null; if (sj) cntSj[sj] = (cntSj[sj] || 0) + 1; });
     if (!S.exSj || !SJN[S.exSj]) S.exSj = SJ_ORDER.find(k => cntSj[k]) || P.subject;
     const card = h('div', { class: 'card excard' },
       h('div', { class: 'extabs', role: 'tablist' }, tabsAll.map(([k, n]) => h('button', { type: 'button', role: 'tab', 'aria-selected': k === tab ? 'true' : 'false', class: k === tab ? 'on' : '', onclick: () => setTab(k) }, n))),
@@ -443,7 +456,7 @@ function examView(items) {
       left = h('div', { class: 'tree card exleft' }, h('div', { class: 'note', style: 'padding:4px 6px 8px' }, '학교나 시험지를 고르면 그 시험 문제에서 뽑아요'), Object.keys(G).sort((a, b) => a.localeCompare(b, 'ko')).map(sc => { const L = Object.keys(G[sc]).sort((a, b) => (G[sc][b].m.y || '').localeCompare(G[sc][a].m.y || '') || (G[sc][b].m.g + G[sc][b].m.sem + G[sc][b].m.term).localeCompare(G[sc][a].m.g + G[sc][a].m.sem + G[sc][a].m.term)), allOn = L.every(b => S.scope.has('book:' + b)), tot = L.reduce((a, b) => a + G[sc][b].n, 0);
         return h('div', {}, h('label', { class: 'trow big', style: 'cursor:pointer' }, h('input', { type: 'checkbox', class: 'scb', checked: allOn ? 'checked' : null, onchange: e => { L.forEach(b => e.target.checked ? S.scope.add('book:' + b) : S.scope.delete('book:' + b)); render(); } }), h('span', { class: 'tname' }, h('b', {}, sc)), h('span', { class: 'cnt' }, tot)),
           L.map(b => { const k = 'book:' + b, m = G[sc][b].m; return h('label', { class: 'trow', style: 'cursor:pointer;padding-left:28px' }, h('input', { type: 'checkbox', class: 'scb', checked: S.scope.has(k) ? 'checked' : null, onchange: e => { e.target.checked ? S.scope.add(k) : S.scope.delete(k); render(); } }), h('span', { class: 'tname', title: b }, [m.y && m.y + '년', m.g && m.g + '학년', m.sem && m.sem + '학기', m.term].filter(Boolean).join(' ') || b), h('span', { class: 'cnt' }, G[sc][b].n)); })); })); }
-    else left = h('div', { class: 'exleft' }, treeCard(P, tab === 'past' ? items.filter(isPast) : items, 'exam', S.exSj));
+    else left = h('div', { class: 'exleft' }, treeCard(P, items.filter(ok), 'exam', S.exSj));
     const prev = scoped.filter(ok).slice(0, 3), byD = { 상: 0, 중: 0, 하: 0 }; avail.forEach(it => { byD[diffOf(it)]++; });
     const right = h('div', { class: 'card exright' },
       h('b', { style: 'font-size:16px' }, '고른 범위'),
@@ -452,6 +465,7 @@ function examView(items) {
       cart.length ? h('div', { class: 'note' }, '찾기에서 담은 ' + cart.length + '문제는 그대로 넣어요.') : null,
       h('div', { class: 'row' }, h('span', { class: 'lbl' }, '문항 수'), seg('total', [10, 15, 20, 25, 30], v => v + '문제', () => applyLevel(c))),
       h('div', { class: 'row' }, h('span', { class: 'lbl' }, '난이도'), seg('level', ['쉽게', '보통', '어렵게'], null, () => applyLevel(c)), h('span', { class: 'note' }, '상 ' + c.상 + ' · 중 ' + mid + ' · 하 ' + c.하 + (c.level === '직접' ? ' (직접)' : ''))),
+      h('div', { class: 'row' }, h('span', { class: 'lbl' }, '직접 정하기'), h('div', { style: 'display:flex;gap:14px;flex-wrap:wrap;align-items:center' }, step('상', '상'), h('span', { class: 'note' }, '중 ' + mid), step('하', '하'))),
       prev.length ? h('div', { class: 'expv' }, h('div', { class: 'note', style: 'font-weight:700' }, '미리보기'), prev.map(it => h('div', { class: 'twin' }, h('span', { class: 'dl d' + diffOf(it) }, diffOf(it)), h('div', { style: 'flex:1;min-width:0' }, QV('', it))))) : null,
       h('button', { type: 'button', class: 'primary', disabled: keys.length || cart.length ? null : 'disabled', onclick: draw }, keys.length || cart.length ? '다음: ' + c.total + '문제 뽑기 →' : '범위를 먼저 고르세요'));
     card.append(h('div', { class: 'exbody' }, left, right)); box.append(card); return box; }
@@ -468,17 +482,11 @@ function examView(items) {
         h('div', { style: 'flex:1 1 60%;min-width:0' }, QV('', it)),
         h('button', { type: 'button', class: 'mini', style: 'margin-left:auto;flex:none', onclick: () => { const alt = avail.find(x => diffOf(x) === diffOf(it) && !c.picked.includes(x.id)); if (alt) { c.picked = c.picked.map(x => x === it.id ? alt.id : x); c.from[alt.id] = keys.find(k => inScope(alt, k)); if (f === 'cart') S.cart.delete(it.id); } else alert0(); render(); } }, '바꾸기')); }));
     })();
-    box.append(h('div', { class: 'card draw' }, pk, h('div', { class: 'exnav' }, h('button', { type: 'button', class: 'ghost', onclick: () => setStep(1) }, '← 범위 다시 고르기'), h('button', { type: 'button', class: 'primary', style: 'padding:0 24px', onclick: () => setStep(3) }, '다음: 구성 설정 →'))));
+    box.append(h('div', { class: 'card draw' }, pk, h('div', { class: 'exnav' }, h('button', { type: 'button', class: 'ghost', onclick: () => setStep(1) }, '← 범위 다시 고르기'), h('button', { type: 'button', class: 'primary', style: 'padding:0 24px', onclick: () => setStep(3) }, '다음: 이름·배점 →'))));
     return box; }
-  const more = h('div', { class: 'card draw', style: 'gap:14px' }, h('b', { style: 'font-size:16px' }, '시험지 구성'),
-    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '상·중·하 직접'), h('div', { style: 'display:flex;gap:14px;flex-wrap:wrap;align-items:center' }, step('상', '상'), h('span', { class: 'note' }, '중 ' + mid), step('하', '하'))),
-    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '빼기'), chk('이 반이 푼 문제', 'solved'), chk('지난 시험에 낸 문제', 'last')),
-    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '모자라면'), chk('같은 단원 비슷한 유형에서 채우기', 'fill')),
-    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '출처 문제집'), h('div', { class: 'seg' }, h('button', { type: 'button', class: !c.books ? 'on' : '', onclick: () => { c.books = null; render(); } }, '전체'),
-      Object.keys(books).map(b => h('button', { type: 'button', class: c.books && c.books.includes(b) ? 'on' : '', onclick: () => { const cur = c.books || []; c.books = cur.includes(b) ? cur.filter(x => x !== b) : cur.concat([b]); if (!c.books.length) c.books = null; render(); } }, b)))),
-    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '문제 형식'), seg('kind', ['섞기', '객관식', '주관식'])),
-    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '교육과정'), seg('cur', ['모두', '2022', '2015'])),
-    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '배점·순서'), h('input', { type: 'number', min: 1, max: 10, value: c.pts, class: 'pts', 'aria-label': '문항당 배점', onchange: e => { c.pts = +e.target.value || 4; render(); } }), h('span', { class: 'note' }, '점씩'), seg('order', ['쉬운 순', '섞기'])));
+  const more = h('div', { class: 'card draw', style: 'gap:14px' }, h('b', { style: 'font-size:16px' }, '배점·순서'),
+    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '배점'), h('input', { type: 'number', min: 1, max: 10, value: c.pts, class: 'pts', 'aria-label': '문항당 배점', onchange: e => { c.pts = +e.target.value || 4; render(); } }), h('span', { class: 'note' }, '점씩')),
+    h('div', { class: 'row' }, h('span', { class: 'lbl' }, '문제 순서'), seg('order', ['쉬운 순', '섞기'])));
   const got = c.picked.map(id => items.find(x => x.id === id)).filter(Boolean);
   const saveEx = () => { const l = exams(), d = new Date(), name = (c.title || '').trim() || scopeChips(keys).map(x => x[0]).join(', ') || '담은 문제'; l.unshift({ name: name.slice(0, 40), date: (d.getMonth() + 1) + '/' + d.getDate(), n: got.length, pts: got.length * c.pts, ids: got.map(x => x.id) }); LS.setItem(EXKEY, JSON.stringify(l.slice(0, 20))); S.toast = '저장했어요. 홈의 최근 시험지에 보여요 (인쇄는 다음 단계)'; render(); setTimeout(() => { S.toast = null; render(); }, 2400); };
   box.append(h('div', { class: 'card draw', style: 'gap:12px' }, h('div', { class: 'row' }, h('span', { class: 'lbl' }, '시험지 이름'), h('input', { class: 'txt', style: 'height:42px;font-size:15px;flex:1;min-width:200px', value: c.title || '', placeholder: scopeChips(keys).map(x => x[0]).join(', ') || '시험지', onchange: e => { c.title = e.target.value; } })),
@@ -849,7 +857,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 시험지 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.8';
+const START_VER = '12-10.9';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
