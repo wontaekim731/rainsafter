@@ -47,7 +47,7 @@ Lnk (Join-Path ([Environment]::GetFolderPath('Startup')) 'QLEAR PC.lnk') ('"' + 
 $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\QLEARPC'
 New-Item -Force -Path $k | Out-Null
 Set-ItemProperty $k DisplayName 'QLEAR PC'
-Set-ItemProperty $k DisplayVersion '0.3.1'
+Set-ItemProperty $k DisplayVersion '0.3.2'
 Set-ItemProperty $k Publisher 'QLEAR'
 Set-ItemProperty $k DisplayIcon (Join-Path $dst 'icon.ico')
 Set-ItemProperty $k UninstallString ('powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $dst 'uninstall.ps1') + '"')

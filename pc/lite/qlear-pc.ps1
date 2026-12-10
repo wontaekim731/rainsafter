@@ -4,7 +4,7 @@
 # · 파일은 이 PC 밖으로 나가지 않는다
 param([switch]$Hidden, [switch]$NoTray, [switch]$NoEngine, [int]$Port = 47821)
 $ErrorActionPreference = 'Stop'
-$Ver = '0.3.1'
+$Ver = '0.3.2'
 $Base = 'https://wontaekim731.github.io/rainsafter/'
 if ($env:QLEAR_BASE) { $Base = $env:QLEAR_BASE }
 $Origin = ([Uri]$Base).GetLeftPart([UriPartial]::Authority)
@@ -17,9 +17,9 @@ $DbDir = Join-Path $DataDir 'db'; New-Item -ItemType Directory -Force -Path $DbD
 $ItemsFile = Join-Path $DbDir 'items.json'; $BankFile = Join-Path $DbDir 'bank.json'; $MetaFile = Join-Path $DbDir 'meta.json'
 function Log($m) { try { Add-Content -Path $LogFile -Value ((Get-Date).ToString('s') + ' ' + $m) -Encoding UTF8 } catch {} }
 
-$Cfg = @{ folder = '' }
-if (Test-Path $CfgFile) { try { $j = Get-Content $CfgFile -Raw -Encoding UTF8 | ConvertFrom-Json; if ($j.folder) { $Cfg.folder = [string]$j.folder } } catch {} }
-function Save-Cfg { try { (@{ folder = $Cfg.folder } | ConvertTo-Json) | Set-Content -Path $CfgFile -Encoding UTF8 } catch {} }
+$Cfg = @{ folder = ''; share = ''; pulled = [int64]0 }
+if (Test-Path $CfgFile) { try { $j = Get-Content $CfgFile -Raw -Encoding UTF8 | ConvertFrom-Json; if ($j.folder) { $Cfg.folder = [string]$j.folder }; if ($j.share) { $Cfg.share = [string]$j.share }; if ($j.pulled) { $Cfg.pulled = [int64]$j.pulled } } catch {} }
+function Save-Cfg { try { (@{ folder = $Cfg.folder; share = $Cfg.share; pulled = $Cfg.pulled } | ConvertTo-Json) | Set-Content -Path $CfgFile -Encoding UTF8 } catch {} }
 
 $script:Status = ''; $script:Items = '[]'; $script:Cmds = New-Object System.Collections.ArrayList; $script:Busy = $false
 # v0.3.0 원태 '문제 DB가 완료되면 DB 데이터로 확실히 저장': 엔진(브라우저 저장소)과 따로 이 PC의 파일(db 폴더)에 문제를 저장, 켤 때 바로 불러옴
@@ -32,6 +32,28 @@ function Save-Atomic($path, $writer) {
   # 새 파일을 다 쓴 뒤에만 바꿔 끼움 (쓰다가 꺼져도 예전 파일은 남음, 바로 전 것은 .prev로 보관)
   $tmp = $path + '.tmp'; & $writer $tmp
   if (Test-Path -LiteralPath $path) { [System.IO.File]::Replace($tmp, $path, $path + '.prev') } else { [System.IO.File]::Move($tmp, $path) }
+}
+# v0.3.2 원태 '학원 공유 폴더로 동기화': 고른 공유 폴더(OneDrive·NAS) 안 'QLEAR 문제 DB'에 이 PC의 DB를 올리고, 다른 PC가 올린 새 DB가 있으면 엔진이 받아 책 단위로 합침
+$PcName = [string]$env:COMPUTERNAME; if (-not $PcName) { $PcName = [System.Net.Dns]::GetHostName() }
+$script:ShareAt = [DateTime]::MinValue; $script:ShareInfo = $null; $script:ShareErr = ''
+function Share-Dir { if (-not $Cfg.share) { return $null }; return (Join-Path $Cfg.share 'QLEAR 문제 DB') }
+function Share-Push {
+  $d = Share-Dir; if (-not $d -or -not (Test-Path -LiteralPath $BankFile)) { return }
+  try {
+    New-Item -ItemType Directory -Force -Path $d | Out-Null
+    Save-Atomic (Join-Path $d 'bank.json') { param($f) [System.IO.File]::Copy($BankFile, $f, $true) }
+    $m = @{ at = $script:Meta.at; n = $script:Meta.n; size = $script:Meta.size; pc = $PcName }
+    ($m | ConvertTo-Json -Compress) | Set-Content -Path (Join-Path $d 'meta.json') -Encoding UTF8
+    $script:ShareInfo = $m; $script:ShareErr = ''; Log "share push n=$($m.n)"
+  } catch { $script:ShareErr = [string]$_.Exception.Message; Log "share push: $_" }
+}
+function Share-Check {
+  $script:ShareAt = [DateTime]::Now; $d = Share-Dir; if (-not $d) { return }
+  try {
+    $mf = Join-Path $d 'meta.json'; if (-not (Test-Path -LiteralPath $mf)) { $script:ShareInfo = $null; if (Test-Path -LiteralPath $BankFile) { Share-Push }; return }
+    $j = Get-Content $mf -Raw -Encoding UTF8 | ConvertFrom-Json; $script:ShareInfo = @{ at = [int64]$j.at; n = [int]$j.n; size = [int64]$j.size; pc = [string]$j.pc }; $script:ShareErr = ''
+    if ($script:ShareInfo.pc -ne $PcName -and $script:ShareInfo.at -gt $Cfg.pulled) { $Cfg.pulled = $script:ShareInfo.at; Save-Cfg; [void]$script:Cmds.Add('{"type":"pc-dbpull"}'); Log "share pull from $($script:ShareInfo.pc) n=$($script:ShareInfo.n)" }
+  } catch { $script:ShareErr = [string]$_.Exception.Message; Log "share check: $_" }
 }
 $script:Engine = $null; $script:EngineAt = [DateTime]::MinValue; $script:EngSeen = [DateTime]::MinValue; $script:EngStart = [DateTime]::Now
 
@@ -116,31 +138,33 @@ namespace QlearPc {
 "@
 $HasPicker = $false
 try { Add-Type -TypeDefinition $PickerCs -Language CSharp; $HasPicker = $true } catch { Log "picker: $_" }
-function Pick-Folder {
+function Pick-Folder([switch]$Share) {
+  $tt = '문제집 PDF가 든 폴더를 골라 주세요'; $okl = '이 폴더 읽기'; if ($Share) { $tt = '문제 DB를 함께 쓸 학원 공유 폴더(OneDrive·NAS)를 골라 주세요'; $okl = '이 폴더에 저장' }
   if (-not $HasForms) { return '' }
   # 보이지 않는 1x1 맨 위 창을 화면 가운데 두고 그 위에 띄움 (폴더 창이 다른 창 뒤에 숨지 않게)
   $owner = New-Object System.Windows.Forms.Form; $owner.TopMost = $true; $owner.ShowInTaskbar = $false; $owner.FormBorderStyle = 'None'; $owner.Opacity = 0
   $owner.StartPosition = 'CenterScreen'; $owner.Size = New-Object System.Drawing.Size(1, 1); $owner.Show(); $owner.Activate()
-  $init = ''; if ($Cfg.folder -and (Test-Path -LiteralPath $Cfg.folder)) { $init = $Cfg.folder }
+  $init = ''; $cf = $Cfg.folder; if ($Share) { $cf = $Cfg.share }; if ($cf -and (Test-Path -LiteralPath $cf)) { $init = $cf }
   $sel = $null
   if ($HasPicker) {
-    try { $sel = [string](('QlearPc.FolderPicker' -as [type])::Pick($init, '문제집 PDF가 든 폴더를 골라 주세요', '이 폴더 읽기', $owner.Handle)) } catch { Log "picker show: $_"; $sel = $null }
+    try { $sel = [string](('QlearPc.FolderPicker' -as [type])::Pick($init, $tt, $okl, $owner.Handle)) } catch { Log "picker show: $_"; $sel = $null }
   }
   if ($null -eq $sel) {
     # C# 폴더 창이 안 되면: 같은 최신 탐색기 모양의 '파일 열기' 창을 폴더 고르기로 씀 (아무 파일이나 누르거나 [열기]를 누르면 그 폴더)
     try {
-      $o = New-Object System.Windows.Forms.OpenFileDialog; $o.Title = '문제집 PDF가 든 폴더로 들어가서 [열기]를 눌러 주세요'; $o.CheckFileExists = $false; $o.CheckPathExists = $true; $o.ValidateNames = $false; $o.FileName = '이 폴더 읽기'
+      $o = New-Object System.Windows.Forms.OpenFileDialog; $o.Title = $tt + ' (폴더로 들어가서 [열기])'; $o.CheckFileExists = $false; $o.CheckPathExists = $true; $o.ValidateNames = $false; $o.FileName = '이 폴더 읽기'
       if ($init) { $o.InitialDirectory = $init }
       $r = $o.ShowDialog($owner); $sel = ''; if ([string]$r -eq 'OK') { $sel = Split-Path -Parent $o.FileName; if (-not (Test-Path -LiteralPath $sel -PathType Container)) { $sel = '' } }
     } catch { Log "openfile pick: $_"; $sel = $null }
   }
   if ($null -eq $sel) {
-    $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = '문제집 PDF가 든 폴더를 골라 주세요'; $d.ShowNewFolderButton = $false
+    $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = $tt; $d.ShowNewFolderButton = $false
     if ($init) { $d.SelectedPath = $init }
     $r = $d.ShowDialog($owner); $sel = ''; if ([string]$r -eq 'OK') { $sel = $d.SelectedPath }
   }
   $owner.Close()
   if (-not $sel) { return '' }
+  if ($Share) { $Cfg.share = $sel; $Cfg.pulled = 0; Save-Cfg; Log "share=$sel"; Share-Push; $script:ShareAt = [DateTime]::MinValue; return $sel }
   $Cfg.folder = $sel; Save-Cfg; try { $miFolder.Text = '폴더: ' + $Cfg.folder } catch {}
   [void]$script:Cmds.Add('{"type":"pc-rescan"}'); Log "folder=$($Cfg.folder)"
   return $Cfg.folder
@@ -201,7 +225,7 @@ function Send($ctx, [int]$code, [string]$type, $body) {
 function ReadBody($req) { $sr = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8); $t = $sr.ReadToEnd(); $sr.Close(); return $t }
 function JStr($s) { return ($s | ConvertTo-Json -Compress) }
 function PcInfo { $e = -1; if ($script:EngSeen -ne [DateTime]::MinValue) { $e = [int]([DateTime]::Now - $script:EngSeen).TotalSeconds } elseif (([DateTime]::Now - $script:EngStart).TotalSeconds -lt 60) { $e = 0 }; $u = ''; if ($script:Upd) { $u = ',"upd":' + (JStr $script:Upd) }
-  return '{"version":' + (JStr $Ver) + ',"lite":true,"picker":' + $(if ($HasPicker) { '"new"' } else { '"old"' }) + ',"db":{"at":' + $script:Meta.at + ',"n":' + $script:Meta.n + ',"size":' + $script:Meta.size + '}' + $u + ',"eng":' + $e + ',"folder":' + (JStr ([string]$Cfg.folder)) + ',"ready":' + $(if ($script:Status) { 'true' } else { 'false' }) + '}' }
+  return '{"version":' + (JStr $Ver) + ',"lite":true,"picker":' + $(if ($HasPicker) { '"new"' } else { '"old"' }) + ',"share":' + (JStr ([string]$Cfg.share)) + ',"pcname":' + (JStr $PcName) + $(if ($script:ShareInfo) { ',"sh":{"at":' + $script:ShareInfo.at + ',"n":' + $script:ShareInfo.n + ',"pc":' + (JStr ([string]$script:ShareInfo.pc)) + '}' } else { '' }) + $(if ($script:ShareErr) { ',"shErr":' + (JStr $script:ShareErr) } else { '' }) + ',"db":{"at":' + $script:Meta.at + ',"n":' + $script:Meta.n + ',"size":' + $script:Meta.size + '}' + $u + ',"eng":' + $e + ',"folder":' + (JStr ([string]$Cfg.folder)) + ',"ready":' + $(if ($script:Status) { 'true' } else { 'false' }) + '}' }
 function FileList {
   if (-not $Cfg.folder -or -not (Test-Path -LiteralPath $Cfg.folder)) { return '[]' }
   $root = (Resolve-Path -LiteralPath $Cfg.folder).Path.TrimEnd('\', '/'); $top = Split-Path $root -Leaf
@@ -271,11 +295,14 @@ function Handle($ctx) {
         try {
           Save-Atomic $BankFile { param($f) $fs = [System.IO.File]::Create($f); try { $req.InputStream.CopyTo($fs) } finally { $fs.Close() } }
           $script:Meta = @{ at = [int64]([DateTimeOffset]::Now.ToUnixTimeMilliseconds()); n = $n; size = (Get-Item -LiteralPath $BankFile).Length }
-          ($script:Meta | ConvertTo-Json -Compress) | Set-Content -Path $MetaFile -Encoding UTF8; Log "db saved n=$n size=$($script:Meta.size)"
+          ($script:Meta | ConvertTo-Json -Compress) | Set-Content -Path $MetaFile -Encoding UTF8; Log "db saved n=$n size=$($script:Meta.size)"; Share-Push
           Send $ctx 200 $J '{"ok":true}'
         } catch { Log "db save: $_"; Send $ctx 500 $J '{"ok":false}' }
         return }
-      if (Test-Path -LiteralPath $BankFile) { Send $ctx 200 $J ([System.IO.File]::OpenRead($BankFile)) } else { Send $ctx 404 $J '{"error":"none"}' }; return }
+      $src = $BankFile; if ($req.Url.Query -match 'src=share') { $sd = Share-Dir; if ($sd) { $src = Join-Path $sd 'bank.json' } else { $src = '' } }
+      if ($src -and (Test-Path -LiteralPath $src)) { Send $ctx 200 $J ([System.IO.File]::OpenRead($src)) } else { Send $ctx 404 $J '{"error":"none"}' }; return }
+    '/pick-share' { if ($m -ne 'POST') { break }; $f = Pick-Folder -Share; Send $ctx 200 $J ('{"share":' + (JStr $f) + '}'); return }
+    '/share-off' { if ($m -ne 'POST') { break }; $Cfg.share = ''; Save-Cfg; $script:ShareInfo = $null; Send $ctx 200 $J '{"ok":true}'; return }
     '/restart-engine' { if ($m -ne 'POST') { break }; Send $ctx 200 $J '{"ok":true}'; Log 'restart engine (asked)'; Stop-Engine; Start-Sleep -Milliseconds 800; $script:EngineAt = [DateTime]::MinValue; $script:Engine = $null; Start-Engine; return }
     '/update' { if ($m -ne 'POST') { break }; Send $ctx 200 $J '{"ok":true}'; Check-Update $true; return }
     '/quit' { if ($m -ne 'POST') { break }; $script:Quit = $true; Send $ctx 200 $J '{"ok":true}'; return }
@@ -297,6 +324,7 @@ while (-not $script:Quit) {
   }
   $tick++
   if ($tick % 2000 -eq 0) { Kill-Stray }
+  if ($Cfg.share -and ([DateTime]::Now - $script:ShareAt).TotalSeconds -ge 120) { Share-Check }
   if ($tick % 40 -eq 0) { Start-Engine; Set-Awake $script:Busy; if (([DateTime]::Now - $script:UpdAt).TotalMinutes -ge 30) { Check-Update $false } }
 }
 Stop-Engine; Set-Awake $false
