@@ -136,6 +136,7 @@ input.txt{height:50px;border:2px solid #CBD5E1;border-radius:12px;padding:0 14px
 .empty{background:#fff;border:1px dashed #CBD5E1;border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .qimg{display:block;max-width:100%;max-height:440px;border-radius:8px;background:#fff}
 #bankDock{margin-top:-8px;padding-top:0}
+.basket{border:1px solid #DBEAFE;background:#F8FAFF;border-radius:12px;padding:10px 12px;margin:8px 0}.bhead{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.bchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.bchip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:#1E40AF;background:#DBEAFE;border-radius:99px;padding:3px 6px 3px 10px}.bchip.ex{color:#6D28D9;background:#EDE9FE}.bchip button{border:0;background:transparent;color:inherit;font-size:15px;line-height:1;cursor:pointer;padding:0 4px}
 </style>
 
 </head>
@@ -434,10 +435,12 @@ function examView(items) {
   const draw = () => { const used = new Set(cart.map(it => it.id)), out = cart.map(it => it.id), from = {}; cart.forEach(it => { from[it.id] = 'cart'; });
     const left = { ...need }; cart.forEach(it => { left[diffOf(it)]--; });
     const shuf = a => a.sort((x, y) => hash(x.id + S.seed) - hash(y.id + S.seed)), per = {}; keys.forEach(k => { per[k] = 0; });
+    /* v12-10.22 원태 '원하는 문제집·내신 기출을 한 번에': 출처에 둘 다 담았고 비율을 정했으면 내신 기출을 그 비율만큼 */
+    const isEx = it => !!examMeta(bookOf(it.src)), mix = { e: 0, t: 0 }; cart.forEach(it => { if (isEx(it)) mix.e++; else mix.t++; }); const wantEx = () => mix.e < (c.exRatio / 100) * (mix.e + mix.t + 1);
     for (const d of ['하', '중', '상']) {
       const pools = keys.map(k => ({ k, q: shuf(avail.filter(it => diffOf(it) === d && inScope(it, k))) }));
       while (left[d] > 0) { const p = pools.filter(p => p.q.some(it => !used.has(it.id))).sort((a, b) => per[a.k] - per[b.k] || hash(a.k + S.seed) - hash(b.k + S.seed))[0]; if (!p) break;
-        const it = p.q.find(x => !used.has(x.id)); out.push(it.id); used.add(it.id); from[it.id] = p.k; per[p.k]++; left[d]--; }
+        const it = (c.exRatio ? p.q.find(x => !used.has(x.id) && isEx(x) === wantEx()) : null) || p.q.find(x => !used.has(x.id)); if (isEx(it)) mix.e++; else mix.t++; out.push(it.id); used.add(it.id); from[it.id] = p.k; per[p.k]++; left[d]--; }
       if (left[d] > 0 && c.fill) { const units = new Set(keys.filter(k => !k.startsWith('book:')).map(k => unitIdxOf(k.split('/')[0]))); units.delete(-1);
         shuf(items.filter(it => !used.has(it.id) && !inAny(it) && ok(it) && diffOf(it) === d && units.has(unitIdxOf((labelOf(P, it) || {}).id)))).slice(0, left[d]).forEach(it => { out.push(it.id); used.add(it.id); from[it.id] = 'near'; left[d]--; }); } }
     S.seed = (S.seed || 0) + 1; c.picked = out; c.from = from; S.exStep = 2; render(); };
@@ -453,7 +456,7 @@ function examView(items) {
   const allB = Object.keys(books), exB = allB.filter(b => examMeta(b)), txB = allB.filter(b => !examMeta(b)).sort((a, b) => a.localeCompare(b, 'ko'));
   const togB = (L, on) => { const cur = new Set(c.books || []); L.forEach(b => on ? cur.add(b) : cur.delete(b)); c.books = cur.size ? [...cur] : null; render(); };
   const srcSum = () => { if (!c.books) return h('span', {}, h('b', {}, '전체'), h('span', { class: 'note' }, ' · 문제집 ' + txB.length + '권' + (exB.length ? ' · 내신 기출 ' + exB.length + '회' : ''))); const tb = c.books.filter(b => !examMeta(b)), eb = c.books.filter(b => examMeta(b)), sch = [...new Set(eb.map(b => examMeta(b).school))];
-    return h('span', {}, h('b', {}, [tb.length ? tb[0] + (tb.length > 1 ? ' 외 ' + (tb.length - 1) + '권' : '') : '', eb.length ? (sch.length === 1 ? sch[0] : sch[0] + ' 외 ' + (sch.length - 1) + '곳') + ' 기출 ' + eb.length + '회' : ''].filter(Boolean).join(' · '))); };
+    return h('span', {}, h('b', {}, [tb.length ? tb[0] + (tb.length > 1 ? ' 외 ' + (tb.length - 1) + '권' : '') : '', eb.length ? (sch.length === 1 ? sch[0] : sch[0] + ' 외 ' + (sch.length - 1) + '곳') + ' 기출 ' + eb.length + '회' : '', tb.length && eb.length && c.exRatio ? '기출 ' + c.exRatio + '%' : ''].filter(Boolean).join(' · '))); };
   const srcPicker = () => { const tab = S.srcTab === 'exam' && exB.length ? 'exam' : 'book', sel = new Set(c.books || []), q = (S.srcQ || '').trim();
     const row = (b, label, n, ind) => h('label', { class: 'srow2' + (sel.has(b) ? ' on' : ''), 'data-k': (b + ' ' + label).toLowerCase(), style: ind ? 'padding-left:34px' : '' }, h('input', { type: 'checkbox', class: 'scb', checked: sel.has(b) ? 'checked' : null, onchange: e => togB([b], e.target.checked) }), h('span', { class: 'tname' }, label), h('span', { class: 'cnt has' }, n));
     const filt = e => { S.srcQ = e.target.value; const k = S.srcQ.trim().toLowerCase(); e.target.closest('.srcpk').querySelectorAll('[data-k]').forEach(r => { r.style.display = !k || r.dataset.k.includes(k) ? '' : 'none'; }); };
@@ -466,7 +469,13 @@ function examView(items) {
     return h('div', { class: 'srcpk' }, h('div', { class: 'srctop' }, h('div', { class: 'extabs', role: 'tablist' }, [['book', '문제집 ' + txB.length], ['exam', '내신 기출 ' + exB.length]].filter(([k]) => k === 'book' || exB.length).map(([k, n]) => h('button', { type: 'button', role: 'tab', class: k === tab ? 'on' : '', onclick: () => { S.srcTab = k; render(); } }, n))),
         h('input', { class: 'txt srcq', type: 'search', placeholder: tab === 'book' ? '문제집 이름으로 찾기' : '학교·연도로 찾기', value: q, oninput: filt }),
         h('button', { type: 'button', class: 'mini', onclick: () => { c.books = null; render(); } }, '전체로'), h('button', { type: 'button', class: 'mini on', onclick: () => { S.srcOpen = false; render(); } }, '다 골랐어요')),
-      h('div', { class: 'srclist' }, body)); };
+      basket(), h('div', { class: 'srclist' }, body)); };
+  const basket = () => { const L = c.books || []; if (!L.length) return h('div', { class: 'note', style: 'padding:6px 2px' }, '아직 고른 출처가 없어요 · 고르지 않으면 모은 문제 전체에서 뽑아요. 문제집과 내신 기출 탭을 오가며 함께 담을 수 있어요.');
+    const tb = L.filter(b => !examMeta(b)), eb = L.filter(b => examMeta(b)), n = L.reduce((a, b) => a + (books[b] || 0), 0);
+    const chip = b => { const m = examMeta(b); return h('span', { class: 'bchip' + (m ? ' ex' : '') }, m ? m.label : b, h('button', { type: 'button', 'aria-label': '빼기', onclick: () => togB([b], false) }, '×')); };
+    return h('div', { class: 'basket' }, h('div', { class: 'bhead' }, h('b', {}, '담은 출처'), h('span', { class: 'note' }, [tb.length ? '문제집 ' + tb.length + '권' : '', eb.length ? '내신 기출 ' + eb.length + '회' : '', '문제 ' + n + '개'].filter(Boolean).join(' · '))),
+      h('div', { class: 'bchips' }, L.map(chip)),
+      tb.length && eb.length ? h('div', { class: 'row', style: 'gap:8px;margin-top:6px' }, h('span', { class: 'lbl', style: 'min-width:auto' }, '내신 기출 비율'), h('div', { class: 'seg' }, [0, 20, 30, 40, 50, 70].map(v => h('button', { type: 'button', class: (c.exRatio || 0) === v ? 'on' : '', onclick: () => { c.exRatio = v || null; render(); } }, v ? v + '%' : '자동')))) : null); };
   const nOk = items.filter(ok).length, cond = h('div', { class: 'card excond' },
     h('div', { class: 'exch' }, h('b', {}, '먼저 정할 조건'), h('span', { class: 'note' }, '조건에 맞는 문제 ' + nOk + '개 / 모은 문제 ' + items.length + '개')),
     h('div', { class: 'row' }, h('span', { class: 'lbl' }, '출처'), h('button', { type: 'button', class: 'srcbtn' + (S.srcOpen ? ' on' : ''), onclick: () => { S.srcOpen = !S.srcOpen; render(); } }, srcSum(), h('span', { class: 'go' }, S.srcOpen ? '닫기 ▴' : '고르기 ▾'))),
@@ -790,8 +799,8 @@ function onBankStatus(d) {
   if (S.view === 'bank' && (!was || !!was.wait !== !!d.wait || !!was.busy !== !!d.busy || (was.need > 0) !== (d.need > 0) || (was.fail > 0) !== (d.fail > 0) || was.ver !== d.ver || Math.floor((was.hqd || 0) / Math.max(1, was.hqt || 1) * 20) !== Math.floor((d.hqd || 0) / Math.max(1, d.hqt || 1) * 20) || !!was.hqOn !== !!d.hqOn)) { const ae = document.activeElement; if (!ae || !/INPUT|SELECT|TEXTAREA/.test(ae.tagName)) { render(); bgKeep(d); return; } }
   const bb = document.getElementById('bankBar'); if (bb) bb.replaceWith(bankBar()); const sb = document.querySelector('.card.steps'); if (sb) sb.replaceWith(stepBar()); if (!PCON) bgKeep(d); }
 /* ── v12-09.19 원태 'PC용 작은 프로그램': QLEAR PC(설치 프로그램)가 이 PC에서 창 없이 폴더를 읽으면, 시험판은 127.0.0.1:47821 에서 진행·문제를 받아 보여 줌. 화면을 꺼도 PC 프로그램이 계속 읽음 ── */
-var PC_URL = 'http://127.0.0.1:47821', PC_DL = 'https://drive.google.com/file/d/1AcYxbFbTFNG255ioZy0BFJQ-Y1kU_lOh/view?usp=drivesdk', PC_CMD = "[Net.ServicePointManager]::SecurityProtocol=3072; iex ([Text.Encoding]::UTF8.GetString((New-Object Net.WebClient).DownloadData('https://wontaekim731.github.io/rainsafter/pc/lite/install.ps1')))";
-var RUN_CMD = 'powershell -w h -ep bypass -c "[Net.ServicePointManager]::SecurityProtocol=3072;iex([Text.Encoding]::UTF8.GetString((New-Object Net.WebClient).DownloadData(\'https://wontaekim731.github.io/rainsafter/pc/lite/install.ps1\')))"'; var PCON = false, PC_T = null, PC_FAIL = 0;
+var PC_URL = 'http://127.0.0.1:47821', PC_DL = 'https://drive.google.com/file/d/1c-BMuAfd1zBGsyKSfnpXBl1SsXraYWt5/view?usp=drivesdk', PC_CMD = "[Net.ServicePointManager]::SecurityProtocol=3072; iex ([Text.Encoding]::UTF8.GetString((New-Object Net.WebClient).DownloadData('https://wontaekim731.github.io/rainsafter/pc/app/install.ps1')))";
+var RUN_CMD = 'powershell -w h -ep bypass -c "[Net.ServicePointManager]::SecurityProtocol=3072;iex([Text.Encoding]::UTF8.GetString((New-Object Net.WebClient).DownloadData(\'https://wontaekim731.github.io/rainsafter/pc/app/install.ps1\')))"'; var PCON = false, PC_T = null, PC_FAIL = 0;
 async function pcFetch(p, o) { const r = await fetch(PC_URL + p, Object.assign({ cache: 'no-store', signal: AbortSignal.timeout(p === '/pick' ? 600000 : 4000) }, o || {})); if (!r.ok) throw new Error('pc ' + r.status); return r.json(); }
 async function pcProbe(force) { if (IN_FRAME || (!force && LS.getItem('qlear.pc') !== '1')) return false;
   try { const d = await pcFetch('/status'); PCON = true; if (DOCK) { DOCK.remove(); DOCK = null; BANK_READY = false; } /* v12-09.22 원태 '실제로 자이를 읽고 있어': PC에 연결되면 이 브라우저 안 문제 은행(예전 폴더)은 끄고, 진행·책 목록은 PC 프로그램 것만 */ PC_FAIL = 0; LS.setItem('qlear.pc', '1'); S.pc = d.pc || {}; S.bankOn = true; S.files = null; if (!PC_T) PC_T = setInterval(pcPoll, 2500); onBankStatus(d); if (S.view === 'bank') render(); return true; }
@@ -963,7 +972,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.21';
+const START_VER = '12-10.22';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
