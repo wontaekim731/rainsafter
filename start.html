@@ -96,6 +96,7 @@ input.txt{height:50px;border:2px solid #CBD5E1;border-radius:12px;padding:0 14px
 .recut{position:relative;display:block;padding:10px 14px 14px;margin:0 0 10px;border-radius:12px;background:#EEF2FF;color:#1E3A8A;font-size:13px;overflow:hidden}.recut i{position:absolute;left:0;bottom:0;height:4px;background:#2F5BFF;border-radius:0 4px 4px 0}
 .srcbtn{font:inherit;display:flex;align-items:center;gap:12px;flex:1;min-width:260px;max-width:720px;height:44px;padding:0 14px;border:1px solid #CBD5E1;border-radius:12px;background:#fff;cursor:pointer;text-align:left;font-size:14px}.srcbtn:hover,.srcbtn.on{border-color:#2F5BFF}.srcbtn .go{margin-left:auto;color:#2F5BFF;font-weight:700;font-size:13px}
 .srcpk{border:1px solid #E2E8F0;border-radius:14px;background:#F8FAFC;padding:10px}.srctop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.srctop .extabs{border:0;margin:0}.srcq{flex:1;min-width:180px;height:38px;font-size:14px}.srclist{max-height:320px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:2px;background:#fff;border-radius:10px;padding:6px}.srow2{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;min-height:38px}.srow2:hover{background:#F1F5F9}.srow2.on{background:#EEF2FF}.srow2 .tname{flex:1;font-size:14px}.srow2.sch{margin-top:6px}
+.pcre{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 10px;font-size:14px;line-height:1.6}.pcre>div{flex:1;min-width:260px}
 .qno{flex:none;min-width:30px;height:30px;padding:0 6px;border-radius:9px;background:#0F172A;color:#fff;font-family:'Space Grotesk',sans-serif;font-size:15px;display:inline-flex;align-items:center;justify-content:center}
 .addbtn{font:inherit;height:38px;padding:0 18px;border-radius:999px;border:2px solid #2F5BFF;background:#2F5BFF;color:#fff;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(47,91,255,.25)}.addbtn:hover{background:#1E40FF}.addbtn.on{background:#fff;color:#2F5BFF;box-shadow:none}
 .fix{font-size:11px;font-weight:700;color:#9A3412;background:#FFEDD5;border-radius:999px;padding:2px 8px}
@@ -719,7 +720,11 @@ function bankReset(thenPick) { S.askReset = null; bankPost({ type: 'qlbank-reset
 /* v12-10.10 원태 '이게 화질 최선이야?': PC 엔진이 옛 버전이면 다시 켜 달라고 알리고, 문제 그림을 다시 자르는 진행(%)을 보임 */
 const ENG_MIN = [47, 322];
 function engNote() { const b = S.bank || {}; if (!b.loaded) return null; const m = String(b.ver || '').match(/v(\d+)\.(\d+)/), old = PCON && (!m || +m[1] < ENG_MIN[0] || (+m[1] === ENG_MIN[0] && +m[2] < ENG_MIN[1]));
-  if (old) return h('div', { class: 'warn', style: 'margin:0 0 10px;font-size:14px;line-height:1.6' }, h('b', {}, 'PC 프로그램을 한 번 다시 켜 주세요. '), '문제를 자르는 엔진이 옛 버전' + (m ? ' (v' + m[1] + '.' + m[2] + ')' : '') + '이라 문제 그림이 흐리고 책 번호가 남아 있어요. 화면 오른쪽 아래 알림 영역의 QLEAR 아이콘 → [끝내기] → 바탕화면 [QLEAR PC]로 다시 켜면, 모은 문제를 선명하게 다시 잘라요.');
+  /* v12-10.12 원태 '끝내기가 어딨어': 알림 영역 메뉴를 찾게 하지 않고 버튼 하나로 끄고, 바탕화면 아이콘으로 다시 켜게 */
+  if (S.pcRe === 'off') return h('div', { class: 'warn pcre' }, h('div', {}, h('b', {}, 'PC 프로그램을 껐어요. 바탕화면의 [QLEAR PC] 아이콘을 두 번 눌러 다시 켜 주세요.'), h('div', { class: 'note' }, '켜지면 이 화면이 저절로 이어지고, 모은 문제를 선명하게 다시 잘라요.')),
+    h('button', { type: 'button', class: 'mini', onclick: async () => { try { await navigator.clipboard.writeText(PC_CMD); S.toast = '복사했어요. 시작 메뉴에서 PowerShell을 열고 붙여 넣은 뒤 Enter를 누르면 새로 설치되고 켜져요.'; } catch (e) { S.toast = '복사하지 못했어요. 모으기 화면 아래 [PC 프로그램 설치]의 명령을 써 주세요.'; } render(); } }, '아이콘이 없어요 (설치 명령 복사)'));
+  if (old) return h('div', { class: 'warn pcre' }, h('div', {}, h('b', {}, 'PC 프로그램을 한 번 다시 켜야 해요. '), h('span', {}, '문제를 자르는 엔진이 옛 버전' + (m ? ' (v' + m[1] + '.' + m[2] + ')' : '') + '이라 그림이 흐리고 책 번호가 남아 있어요.')),
+    h('button', { type: 'button', class: 'addbtn', onclick: pcRestart }, 'PC 프로그램 끄기 → 다시 켜기'));
   if (b.hqt && b.hqd < b.hqt) { const pct = Math.floor(b.hqd / b.hqt * 100); return h('div', { class: 'note recut' }, h('b', {}, '문제 그림을 선명하게 다시 자르는 중 ' + pct + '%'), h('span', {}, ' ' + b.hqd.toLocaleString() + ' / ' + b.hqt.toLocaleString() + (b.hqOn ? '' : ' · 문항 자르기·유형 붙이기가 끝나면 이어서 해요')), h('i', { style: 'width:' + Math.max(2, pct) + '%' })); }
   return null; }
 function stallCard() { const b = S.bank || {}; if (!b.loaded || b.busy || PCON) return null; const nm = (S.savedDir && S.savedDir.name) || (S.handoff && S.handoff.dir) || '';
@@ -744,7 +749,8 @@ async function pcFetch(p, o) { const r = await fetch(PC_URL + p, Object.assign({
 async function pcProbe(force) { if (IN_FRAME || (!force && LS.getItem('qlear.pc') !== '1')) return false;
   try { const d = await pcFetch('/status'); PCON = true; if (DOCK) { DOCK.remove(); DOCK = null; BANK_READY = false; } /* v12-09.22 원태 '실제로 자이를 읽고 있어': PC에 연결되면 이 브라우저 안 문제 은행(예전 폴더)은 끄고, 진행·책 목록은 PC 프로그램 것만 */ PC_FAIL = 0; LS.setItem('qlear.pc', '1'); S.pc = d.pc || {}; S.bankOn = true; S.files = null; if (!PC_T) PC_T = setInterval(pcPoll, 2500); onBankStatus(d); if (S.view === 'bank') render(); return true; }
   catch (e) { if (force) { S.toast = 'PC 프로그램을 찾지 못했어요. 설치한 뒤 실행했는지(화면 오른쪽 아래 Q 아이콘) 확인해 주세요. Edge가 「로컬 네트워크 장치 연결」을 물으면 [허용]을 눌러 주세요.'; render(); } return false; } }
-async function pcPoll() { try { const d = await pcFetch('/status'); PC_FAIL = 0; S.pc = d.pc || {}; onBankStatus(d); } catch (e) { if (++PC_FAIL >= 4) { PCON = false; clearInterval(PC_T); PC_T = null; S.pc = null; S.toast = 'PC 프로그램과 연결이 끊겼어요. 프로그램이 켜져 있는지 확인해 주세요.'; if (S.view === 'bank') render(); } } }
+async function pcRestart() { S.pcRe = 'off'; render(); try { await pcFetch('/quit', { method: 'POST' }); } catch (e) { } }
+async function pcPoll() { try { const d = await pcFetch('/status'); PC_FAIL = 0; S.pc = d.pc || {}; if (S.pcRe === 'off') { S.pcRe = null; S.toast = 'PC 프로그램이 다시 켜졌어요. 새 엔진이 준비되면 문제를 다시 잘라요.'; render(); } onBankStatus(d); } catch (e) { if (S.pcRe === 'off') return; if (++PC_FAIL >= 4) { PCON = false; clearInterval(PC_T); PC_T = null; S.pc = null; S.toast = 'PC 프로그램과 연결이 끊겼어요. 프로그램이 켜져 있는지 확인해 주세요.'; if (S.view === 'bank') render(); } } }
 async function pcPick() { S.toast = '폴더 창이 열렸어요. 문제집 폴더를 고르고 [이 폴더 읽기]를 눌러 주세요. 창이 안 보이면 작업 표시줄을 확인해 주세요.'; render(); try { const r = await pcFetch('/pick', { method: 'POST' }); S.toast = r.folder ? '「' + r.folder + '」 폴더를 PC 프로그램이 읽기 시작했어요. 화면을 꺼도 계속 읽어요.' : null; } catch (e) { S.toast = '폴더 고르기에 실패했어요: ' + (e && e.message || e); } render(); }
 function pcCard() { if (IN_FRAME || !BANK_OK) return null;
   if (PCON && S.pc && S.pc.eng != null && (S.pc.eng < 0 || S.pc.eng > 90)) return h('div', { class: 'card', style: 'flex-direction:row;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border:1px solid #FED7AA;background:#FFF7ED' }, h('span', { style: 'flex:1;min-width:220px;font-size:14px;color:#9A3412' }, h('b', {}, 'PC 프로그램의 읽기 엔진을 켜는 중이에요'), ' · ' + (S.pc.eng < 0 ? '1분이 넘게 안 켜지면 오른쪽 아래 Q 아이콘 → 끝내기 후 바탕화면의 QLEAR PC를 다시 실행해 주세요' : '엔진이 ' + Math.round(S.pc.eng / 60) + '분째 응답이 없어 다시 켜고 있어요')), h('button', { type: 'button', class: 'mini', onclick: pcPick }, '폴더 바꾸기'));
@@ -884,7 +890,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.11';
+const START_VER = '12-10.12';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
