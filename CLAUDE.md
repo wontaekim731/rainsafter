@@ -21,3 +21,4 @@
 - PC 판 폴더 창(0.2.3): Pick-Folder는 최신 탐색기 모양 IFileOpenDialog 폴더 모드(C# Add-Type QlearPc.FolderPicker, 확인 버튼 '이 폴더 읽기', 보이지 않는 1x1 맨 위 창이 주인)를 쓰고, 실패하면 예전 FolderBrowserDialog
 - 지금 하는 일(v12-10.2): 진행 카드 큰 % 아래 nowLine() 한 줄(지금/멈춤/끝 표시 + 「책」 bank txt · status pct%). bank bkProg가 QB.curPct를 두고 qlbank-status pct로 보냄. 문항 자르기·정답 단계 %에 지금 책 %를 더함(frac). 책 줄: 읽는 책은 % + 막대, 0문항 책은 '멈춤 · 문항을 찾지 못했어요 (이유)'
 - 해설 없음(v12-10.3, lite v47.318): bkStageN bl = [이름, st, 문항 수, err, 해설 상태(self·none·wait·done), 정답 수]. start: 짝 해설 없는 책(none)이 있으면 정답 칸 빨간 '해설 없음'·이유 상자·nowLine 멈춤·책 줄 '해설 없음' 칩, 끝 칸은 정답이 done/skip일 때만(전체 100% 안 됨). 해설이 아예 없을 때도 skip이 아니라 warn
+- 내신 기출(v12-10.4~, 사용자 '제일 중요'): start examMeta(이름) → {school,g,sem,term,y,label} (학교 이름 …고/여고/고등학교/중 + 학기·중간/기말·내신/기출 중 하나 있어야). 책 줄에 보라 '내신 · 라벨' 칩, isPast에 포함(시험지 '기출' 탭). 다음: 학교>연도>시험 탭, 학교 칩, 정답 없는 내신 처리(사용자 결정 대기)
