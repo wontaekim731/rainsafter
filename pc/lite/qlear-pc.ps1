@@ -4,7 +4,7 @@
 # · 파일은 이 PC 밖으로 나가지 않는다
 param([switch]$Hidden, [switch]$NoTray, [switch]$NoEngine, [int]$Port = 47821)
 $ErrorActionPreference = 'Stop'
-$Ver = '0.3.2'
+$Ver = '0.3.3'
 $Base = 'https://wontaekim731.github.io/rainsafter/'
 if ($env:QLEAR_BASE) { $Base = $env:QLEAR_BASE }
 $Origin = ([Uri]$Base).GetLeftPart([UriPartial]::Authority)
@@ -24,10 +24,11 @@ function Save-Cfg { try { (@{ folder = $Cfg.folder; share = $Cfg.share; pulled =
 $script:Status = ''; $script:Items = '[]'; $script:Cmds = New-Object System.Collections.ArrayList; $script:Busy = $false
 # v0.3.0 원태 '문제 DB가 완료되면 DB 데이터로 확실히 저장': 엔진(브라우저 저장소)과 따로 이 PC의 파일(db 폴더)에 문제를 저장, 켤 때 바로 불러옴
 $U8 = New-Object System.Text.UTF8Encoding($false)
-if (Test-Path -LiteralPath $ItemsFile) { try { $script:Items = [System.IO.File]::ReadAllText($ItemsFile, $U8); if (-not $script:Items.TrimStart().StartsWith('[')) { $script:Items = '[]' } } catch { Log "items load: $_" } }
+# v0.3.3: 문제 목록(100MB 넘을 수 있음)은 문자열로 들고 있지 않고 파일로 바로 주고받음 (큰 목록을 받는 동안 몇 초씩 멈춰 시험판이 끊긴 줄 알던 것)
 $script:Meta = @{ at = 0; n = 0; size = 0 }
 if (Test-Path -LiteralPath $MetaFile) { try { $j = Get-Content $MetaFile -Raw -Encoding UTF8 | ConvertFrom-Json; $script:Meta = @{ at = [int64]$j.at; n = [int]$j.n; size = [int64]$j.size } } catch {} }
 $script:ResetOk = $false; $script:Upd = ''; $script:UpdSeen = [DateTime]::MinValue; $script:UpdAt = [DateTime]::Now.AddMinutes(-29)
+function Open-Shared($path) { return [System.IO.File]::Open($path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]'ReadWrite, Delete') }
 function Save-Atomic($path, $writer) {
   # 새 파일을 다 쓴 뒤에만 바꿔 끼움 (쓰다가 꺼져도 예전 파일은 남음, 바로 전 것은 .prev로 보관)
   $tmp = $path + '.tmp'; & $writer $tmp
@@ -61,7 +62,7 @@ $script:Engine = $null; $script:EngineAt = [DateTime]::MinValue; $script:EngSeen
 $L = New-Object System.Net.HttpListener
 $L.Prefixes.Add("http://127.0.0.1:$Port/")
 $ok = $false
-for ($i = 0; $i -lt 12 -and -not $ok; $i++) { try { $L.Start(); $ok = $true } catch { if ($i -eq 0) { Log "port busy, wait: $_" }; Start-Sleep -Milliseconds 500; $L = New-Object System.Net.HttpListener; $L.Prefixes.Add("http://127.0.0.1:$Port/") } }
+for ($i = 0; $i -lt 40 -and -not $ok; $i++) { try { $L.Start(); $ok = $true } catch { if ($i -eq 0) { Log "port busy, wait: $_" }; Start-Sleep -Milliseconds 500; $L = New-Object System.Net.HttpListener; $L.Prefixes.Add("http://127.0.0.1:$Port/") } }
 if (-not $ok) { Log 'port busy, exit'; if (-not $Hidden) { Start-Process $Trial }; exit }
 Log "start v$Ver port=$Port folder=$($Cfg.folder)"
 
@@ -255,12 +256,18 @@ function Check-Update([bool]$force) {
     if (-not ($nv -match '^\d+\.\d+\.\d+$') -or [version]$nv -le [version]$Ver) { $script:Upd = ''; return }
     $script:Upd = $nv; if ($script:UpdSeen -eq [DateTime]::MinValue) { $script:UpdSeen = [DateTime]::Now }
     if (-not $force -and $script:Busy -and ([DateTime]::Now - $script:UpdSeen).TotalMinutes -lt 30) { return }
-    $inst = Join-Path $DataDir 'install.ps1'
-    $wc.DownloadFile($Base + 'pc/lite/install.ps1?t=' + $t, $inst)
-    Log "update $Ver -> $nv"; Set-TrayText ('새 버전 ' + $nv + ' 받는 중')
-    $env:QLEAR_QUIET = '1'
-    Start-Process powershell.exe -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $inst + '"')
-    $env:QLEAR_QUIET = $null
+    # v0.3.3: 설치 스크립트를 따로 돌리지 않고(창 없이 실패하면 프로그램이 꺼진 채 남던 것) 새 파일을 받아 검사한 뒤 바꿔 끼우고 스스로 다시 켬
+    $tmp = Join-Path $DataDir 'update'; New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+    foreach ($f in 'qlear-pc.ps1', 'qlear-pc.vbs', 'icon.ico', 'uninstall.ps1') { $wc.DownloadFile($Base + 'pc/lite/' + $f + '?t=' + $t, (Join-Path $tmp $f)) }
+    $np = Join-Path $tmp 'qlear-pc.ps1'; $txt = [System.IO.File]::ReadAllText($np, $U8); $pe = $null
+    [void][System.Management.Automation.Language.Parser]::ParseInput($txt, [ref]$null, [ref]$pe)
+    if (($pe -and $pe.Count) -or $txt.IndexOf("`$Ver = '" + $nv + "'") -lt 0) { Log "update bad file ($($pe.Count) errors)"; return }
+    $dst = $PSScriptRoot; if (-not $dst) { return }
+    foreach ($f in 'qlear-pc.ps1', 'qlear-pc.vbs', 'icon.ico', 'uninstall.ps1') { try { Copy-Item -Force (Join-Path $tmp $f) (Join-Path $dst $f) } catch { Log "update copy $f : $_" } }
+    try { Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\QLEARPC' DisplayVersion $nv } catch {}
+    Log "update $Ver -> $nv (restart)"; Set-TrayText ('새 버전 ' + $nv + '으로 다시 켜는 중')
+    Start-Process (Join-Path $env:WINDIR 'System32\wscript.exe') -ArgumentList ('"' + (Join-Path $dst 'qlear-pc.vbs') + '" -Hidden')
+    $script:Quit = $true
   } catch { Log "update: $_" }
 }
 function Handle($ctx) {
@@ -271,22 +278,23 @@ function Handle($ctx) {
   $J = 'application/json; charset=utf-8'
   switch ($p) {
     '/status' { if ($script:Status) { $s = $script:Status.TrimEnd(); Send $ctx 200 $J ($s.Substring(0, $s.Length - 1) + ',"pc":' + (PcInfo) + '}') } else { Send $ctx 200 $J ('{"pc":' + (PcInfo) + '}') }; return }
-    '/items' { Send $ctx 200 $J $script:Items; return }
+    '/items' { if (Test-Path -LiteralPath $ItemsFile) { $fs = $null; try { $fs = Open-Shared $ItemsFile } catch {}; if ($fs) { Send $ctx 200 $J $fs; return } }; Send $ctx 200 $J '[]'; return }
     '/pick' { if ($m -ne 'POST') { break }; $f = Pick-Folder; Send $ctx 200 $J ('{"folder":' + (JStr $f) + '}'); return }
     '/rescan' { if ($m -ne 'POST') { break }; [void]$script:Cmds.Add('{"type":"pc-rescan"}'); Send $ctx 200 $J '{"ok":true}'; return }
     '/msg' {
       if ($m -ne 'POST') { break }; $t = ReadBody $req
       try { $x = $t | ConvertFrom-Json } catch { $x = $null }
       if (-not $x -or $x.type -notmatch '^qlbank-(reset|delbook|reread|retry)$') { Send $ctx 400 $J '{"error":"type"}'; return }
-      if ($x.type -eq 'qlbank-reset') { $Cfg.folder = ''; Save-Cfg; $script:Items = '[]'; $script:ResetOk = $true; try { Save-Atomic $ItemsFile { param($f) [System.IO.File]::WriteAllText($f, '[]', $U8) } } catch {} }
+      if ($x.type -eq 'qlbank-reset') { $Cfg.folder = ''; Save-Cfg; $script:ResetOk = $true; try { Save-Atomic $ItemsFile { param($f) [System.IO.File]::WriteAllText($f, '[]', $U8) } } catch {} }
       $c = '{"type":' + (JStr ([string]$x.type)); if ($x.name) { $c += ',"name":' + (JStr ([string]$x.name)) }; [void]$script:Cmds.Add($c + '}')
       Send $ctx 200 $J '{"ok":true}'; return }
     '/pc/files' { Send $ctx 200 $J (FileList); return }
     '/pc/file' { $rel = [Uri]::UnescapeDataString(($req.Url.Query -replace '^\?p=', '' -replace '&.*$', '')); $fs = $null; try { $fs = OpenFile $rel } catch {}; if ($fs) { Send $ctx 200 'application/pdf' $fs } else { Send $ctx 404 $J '{"error":"file"}' }; return }
     '/pc/status' { if ($m -eq 'POST') { $script:EngSeen = [DateTime]::Now; $script:Status = ReadBody $req; try { $x = $script:Status | ConvertFrom-Json; $script:Busy = [bool]($x.busy -or $x.cls); if ($x.busy -or $x.cls) { Set-TrayText ('읽는 중 · 문제 ' + $x.items + ' · 유형 ' + $x.eng) } else { Set-TrayText ('다 읽음 · 문제 ' + $x.items + ' · 정답 ' + $x.keys + ' · 유형 ' + $x.eng) } } catch {} }; Send $ctx 200 $J '{"ok":true}'; return }
-    '/pc/items' { if ($m -eq 'POST') { $t = ReadBody $req
+    '/pc/items' { if ($m -eq 'POST') {
         # 엔진이 막 켜져 아직 아무것도 없을 때 보내는 빈 목록으로 저장된 문제를 덮지 않음 (모두 지우기 뒤에만 비움)
-        if ($t.Length -gt 4 -or $script:ResetOk -or $script:Items.Length -le 4) { $script:Items = $t; try { Save-Atomic $ItemsFile { param($f) [System.IO.File]::WriteAllText($f, $t, $U8) } } catch { Log "items save: $_" } } }
+        $old = 0; if (Test-Path -LiteralPath $ItemsFile) { $old = (Get-Item -LiteralPath $ItemsFile).Length }
+        if ($req.ContentLength64 -gt 4 -or $script:ResetOk -or $old -le 4) { try { Save-Atomic $ItemsFile { param($f) $fs = [System.IO.File]::Create($f); try { $req.InputStream.CopyTo($fs) } finally { $fs.Close() } } } catch { Log "items save: $_" } } else { try { $req.InputStream.CopyTo([System.IO.Stream]::Null) } catch {} } }
       Send $ctx 200 $J '{"ok":true}'; return }
     '/pc/db' {
       if ($m -eq 'POST') {
@@ -300,7 +308,7 @@ function Handle($ctx) {
         } catch { Log "db save: $_"; Send $ctx 500 $J '{"ok":false}' }
         return }
       $src = $BankFile; if ($req.Url.Query -match 'src=share') { $sd = Share-Dir; if ($sd) { $src = Join-Path $sd 'bank.json' } else { $src = '' } }
-      if ($src -and (Test-Path -LiteralPath $src)) { Send $ctx 200 $J ([System.IO.File]::OpenRead($src)) } else { Send $ctx 404 $J '{"error":"none"}' }; return }
+      if ($src -and (Test-Path -LiteralPath $src)) { Send $ctx 200 $J (Open-Shared $src) } else { Send $ctx 404 $J '{"error":"none"}' }; return }
     '/pick-share' { if ($m -ne 'POST') { break }; $f = Pick-Folder -Share; Send $ctx 200 $J ('{"share":' + (JStr $f) + '}'); return }
     '/share-off' { if ($m -ne 'POST') { break }; $Cfg.share = ''; Save-Cfg; $script:ShareInfo = $null; Send $ctx 200 $J '{"ok":true}'; return }
     '/restart-engine' { if ($m -ne 'POST') { break }; Send $ctx 200 $J '{"ok":true}'; Log 'restart engine (asked)'; Stop-Engine; Start-Sleep -Milliseconds 800; $script:EngineAt = [DateTime]::MinValue; $script:Engine = $null; Start-Engine; return }

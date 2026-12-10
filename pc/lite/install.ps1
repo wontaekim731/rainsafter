@@ -2,7 +2,7 @@
 #   [Net.ServicePointManager]::SecurityProtocol=3072; iex ([Text.Encoding]::UTF8.GetString((New-Object Net.WebClient).DownloadData('https://wontaekim731.github.io/rainsafter/pc/lite/install.ps1')))
 # Or unzip QLEAR-PC.zip and double-click install.cmd (uses the files beside this script).
 # Installs to %LOCALAPPDATA%\Programs\QLEAR PC for this user only (no admin). Files never leave this PC.
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Continue'   # never stop half-way: the last step (start the program) must always run
 $base = 'https://wontaekim731.github.io/rainsafter/pc/lite/'
 $dst = Join-Path $env:LOCALAPPDATA 'Programs\QLEAR PC'
 $quiet = ($env:QLEAR_QUIET -eq '1')   # self-update from the running program: no browser window, start hidden
@@ -47,7 +47,7 @@ Lnk (Join-Path ([Environment]::GetFolderPath('Startup')) 'QLEAR PC.lnk') ('"' + 
 $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\QLEARPC'
 New-Item -Force -Path $k | Out-Null
 Set-ItemProperty $k DisplayName 'QLEAR PC'
-Set-ItemProperty $k DisplayVersion '0.3.2'
+Set-ItemProperty $k DisplayVersion '0.3.3'
 Set-ItemProperty $k Publisher 'QLEAR'
 Set-ItemProperty $k DisplayIcon (Join-Path $dst 'icon.ico')
 Set-ItemProperty $k UninstallString ('powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $dst 'uninstall.ps1') + '"')
