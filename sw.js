@@ -1,7 +1,7 @@
 /* QLEAR 오프라인 지원: 인터넷이 끊겨도 앱을 열고 이 기기에 저장된 문제집·BLOCK·기출 팩으로 공부할 수 있게.
    - 앱 화면(html): 인터넷이 되면 늘 새 버전(네트워크 먼저), 끊기면 마지막으로 받아 둔 버전
    - 도구(pdf.js·글자 인식·글꼴): 한 번 받으면 저장해 두고 그것을 쓴다(버전이 주소에 들어 있어 바뀌지 않음) */
-const CACHE = 'qlear-v3';   /* v3: 새 버전을 받아 두기 전에 일꾼이 꺼져 계속 예전 화면이 나오던 것 고침 */
+const CACHE = 'qlear-v4';   /* v4: lib/ 파일을 저장본 먼저 쓰다 보니 바뀐 도구 파일이 영영 안 바뀌던 것 → 네트워크 먼저, 끊기면 저장본 */   /* v3: 새 버전을 받아 두기 전에 일꾼이 꺼져 계속 예전 화면이 나오던 것 고침 */
 /* 처음 한 번 인터넷이 될 때 모두 받아 둔다: 앱 화면 + PDF 도구 + 글자 인식(영어·한글) + 보안 PDF 풀기 + 손글씨 엔진 */
 const PRE = ['./', './index.html', './fillin.html', './beta.html', './lib/pdf.min.js', './lib/pdf.worker.min.js',
   './lib/tess/tesseract.min.js', './lib/tess/worker.min.js', './lib/tess/core/tesseract-core-simd-lstm.wasm.js', './lib/tess/core/tesseract-core-lstm.wasm.js',
@@ -36,7 +36,7 @@ self.addEventListener('fetch', e => {
       return;
     }
     if (u.pathname.includes('/lib/') && !u.pathname.includes('/lib/pack/')) {   // 기출 팩 조각은 저장하지 않음(앱이 IndexedDB에 넣음)
-       e.respondWith(caches.match(r, { ignoreSearch: true }).then(m => m || fetch(r).then(res => { if (res.ok) caches.open(CACHE).then(c => c.put(r, res.clone())); return res }))); }
+       e.respondWith(fetch(r).then(res => { if (res.ok && res.status === 200) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)).catch(() => {}) } return res }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || Response.error()))); }
     return;
   }
   if (TOOL.test(u.hostname)) {   // 도구: 저장본 먼저, 없으면 받아서 저장
