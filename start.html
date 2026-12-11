@@ -893,7 +893,7 @@ function diagData() { const b = S.bank || {}, pc = S.pc || {};
   return { v: START_VER, app: LS.getItem('qlear.app') || '', pcv: pc.version || '', engv: b.ver || '', pcon: !!PCON, pcmode: PC_MODE(), engSec: pc.eng == null ? null : pc.eng, view: S.tab || '',
     loaded: !!b.loaded, busy: !!b.busy, cls: !!b.cls, cur: b.cur || '', txt: String(b.txt || '').slice(0, 160), pct: b.pct == null ? null : b.pct, items: b.items || 0, eng: b.eng || 0, keys: b.keys || 0, need: b.need || 0, fail: b.fail || 0, wait: !!b.wait,
     hqd: b.hqd || 0, hqt: b.hqt || 0, pb: b.pb || 0, pbd: b.pbd || 0, sb: b.sb || 0, sbd: b.sbd || 0, stallSec: stallSec(), kwhy: String(b.kwhy || '').slice(0, 200), err: String(b.err || '').slice(0, 200),
-    books: (b.bl || []).slice(0, 40).map(x => [String(x[0]).slice(0, 60), x[1], x[2], String(x[3] || '').slice(0, 120), x[4], x[5]]), db: pc.db ? pc.db.n : null, shErr: pc.shErr ? String(pc.shErr).slice(0, 120) : '', real: REAL.length, ua: navigator.userAgent.slice(0, 120) }; }
+    books: (b.bl || []).slice(0, 40).map(x => [String(x[0]).slice(0, 60), x[1], x[2], String(x[3] || '').slice(0, 120), x[4], x[5], String(x[6] || '').slice(0, 160)]), db: pc.db ? pc.db.n : null, shErr: pc.shErr ? String(pc.shErr).slice(0, 120) : '', real: REAL.length, ua: navigator.userAgent.slice(0, 120) }; }
 async function diagSend(force) { if (!diagOn() || IN_FRAME) return; const d = diagData(), sig = JSON.stringify(Object.assign({}, d, { stallSec: Math.floor(d.stallSec / 60) }));
   if (!force && sig === DIAG_LAST && Date.now() - DIAG_AT < 5 * 60e3) return;
   try { const a = await diagAuth(); const body = { fields: { kind: { stringValue: 'qlear-diag' }, at: { timestampValue: new Date().toISOString() }, aca: { stringValue: String((typeof AC !== 'undefined' && AC && AC.name) || '').slice(0, 40) }, j: { stringValue: JSON.stringify(d) } } };
@@ -1030,7 +1030,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.31';
+const START_VER = '12-10.32';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
