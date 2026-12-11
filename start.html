@@ -857,6 +857,33 @@ function resumeCard() { const b = S.bank || {}; if (S.resumeSeen || S.askReset |
   const go = () => { S.resumeSeen = 1; S.askResume = 0; if (PCON) { pcFetch('/rescan', { method: 'POST' }).catch(() => {}); S.toast = '하던 곳부터 이어서 읽어요.'; } else if (S.savedDir && !S.savedDir.noHandle) pickFolder(true); else if (!S.bankOn) pickFolder(false); render(); setTimeout(() => { S.toast = null; render(); }, 3000); };
   return h('div', { class: 'card resume' }, h('div', { style: 'flex:1;min-width:240px' }, h('b', {}, '이전에 하던 작업이 있어요'), h('div', { class: 'note' }, '책 ' + (b.pb || b.books || 0) + '권 중 ' + (b.pbd || 0) + '권 끝 · 문제 ' + (b.items || REAL.length || 0).toLocaleString() + '개 모음' + (b.need ? ' · 분류할 문제 ' + b.need.toLocaleString() + '개 남음' : ''))),
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('button', { type: 'button', class: 'addbtn', style: 'padding:12px 22px', onclick: go }, '이어 하기'), h('button', { type: 'button', class: 'mini', style: 'padding:12px 18px', onclick: () => { S.resumeSeen = 1; S.askResume = 0; S.askReset = 'new'; render(); } }, '처음부터 다시'))); }
+/* v12-10.24 원태 '핀을 심어놔서 지금 어떤 상태인지 너한테 알려 주게': 1분마다 진행 상태만(단계·쪽수·문항 수·마지막 움직임·버전·오류·책 이름) QLEAR Firebase(pubs/<익명 id>, kind 'qlear-diag')에 올림.
+   문제 그림·PDF·폴더 경로는 보내지 않음. LS qlear.diag=0이면 끔. 읽기: tools/diag.py */
+const DIAG_KEY = 'AIzaSyBptnht_TuoG15P3CUQ8ZgpeBBD3j_-JfU', DIAG_DB = 'https://firestore.googleapis.com/v1/projects/qlear-4dc2f/databases/(default)/documents/pubs/';
+const diagOn = () => LS.getItem('qlear.diag') !== '0';
+let DIAG_LAST = '', DIAG_AT = 0, DIAG_ERR = '';
+async function diagAuth() { let a = null; try { a = JSON.parse(LS.getItem('qlear.diagAuth') || 'null'); } catch (e) { }
+  if (a && a.exp > Date.now() + 60e3) return a;
+  let r;
+  if (a && a.rt) { r = await (await fetch('https://securetoken.googleapis.com/v1/token?key=' + DIAG_KEY, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.rt) })).json(); if (r.id_token) a = { uid: r.user_id, tok: r.id_token, rt: r.refresh_token, exp: Date.now() + (+r.expires_in || 3600) * 1000 }; else a = null; }
+  if (!a) { r = await (await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + DIAG_KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"returnSecureToken":true}' })).json(); if (!r.idToken) throw new Error('auth'); a = { uid: r.localId, tok: r.idToken, rt: r.refreshToken, exp: Date.now() + (+r.expiresIn || 3600) * 1000 }; }
+  LS.setItem('qlear.diagAuth', JSON.stringify(a)); return a; }
+function diagData() { const b = S.bank || {}, pc = S.pc || {};
+  return { v: START_VER, app: LS.getItem('qlear.app') || '', pcv: pc.version || '', engv: b.ver || '', pcon: !!PCON, pcmode: PC_MODE(), engSec: pc.eng == null ? null : pc.eng, view: S.tab || '',
+    loaded: !!b.loaded, busy: !!b.busy, cls: !!b.cls, cur: b.cur || '', txt: String(b.txt || '').slice(0, 160), pct: b.pct == null ? null : b.pct, items: b.items || 0, eng: b.eng || 0, keys: b.keys || 0, need: b.need || 0, fail: b.fail || 0, wait: !!b.wait,
+    hqd: b.hqd || 0, hqt: b.hqt || 0, pb: b.pb || 0, pbd: b.pbd || 0, sb: b.sb || 0, sbd: b.sbd || 0, stallSec: stallSec(), kwhy: String(b.kwhy || '').slice(0, 200), err: String(b.err || '').slice(0, 200),
+    books: (b.bl || []).slice(0, 40).map(x => [String(x[0]).slice(0, 60), x[1], x[2], String(x[3] || '').slice(0, 120), x[4], x[5]]), db: pc.db ? pc.db.n : null, shErr: pc.shErr ? String(pc.shErr).slice(0, 120) : '', real: REAL.length, ua: navigator.userAgent.slice(0, 120) }; }
+async function diagSend(force) { if (!diagOn() || IN_FRAME) return; const d = diagData(), sig = JSON.stringify(Object.assign({}, d, { stallSec: Math.floor(d.stallSec / 60) }));
+  if (!force && sig === DIAG_LAST && Date.now() - DIAG_AT < 5 * 60e3) return;
+  try { const a = await diagAuth(); const body = { fields: { kind: { stringValue: 'qlear-diag' }, at: { timestampValue: new Date().toISOString() }, aca: { stringValue: String((typeof AC !== 'undefined' && AC && AC.name) || '').slice(0, 40) }, j: { stringValue: JSON.stringify(d) } } };
+    const r = await fetch(DIAG_DB + a.uid, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.tok }, body: JSON.stringify(body) }); if (!r.ok) throw new Error('http ' + r.status);
+    DIAG_LAST = sig; DIAG_AT = Date.now(); DIAG_ERR = ''; } catch (e) { DIAG_ERR = String(e && e.message || e); } }
+setInterval(() => diagSend(false), 60e3); setTimeout(() => diagSend(true), 8000);
+function diagLine() { if (IN_FRAME) return null; const on = diagOn();
+  return h('div', { class: 'note', style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px', title: '단계·쪽수·문항 수·마지막 움직임·버전·오류·책 이름만 보내요. 문제 그림·PDF·폴더 경로는 보내지 않아요.' },
+    h('span', { style: 'color:' + (on ? '#047857' : '#64748B') }, on ? '● 상태 보고 켜짐' + (DIAG_AT ? ' · ' + agoTxt(Math.floor((Date.now() - DIAG_AT) / 1000)) + ' 보냄' : '') + (DIAG_ERR ? ' · 보내기 실패' : '') : '○ 상태 보고 꺼짐'),
+    h('span', { class: 'note' }, '(진행 상태만 · 문제 그림·PDF는 안 보내요)'),
+    h('button', { type: 'button', class: 'link', style: 'font-size:12px', onclick: () => { LS.setItem('qlear.diag', on ? '0' : '1'); if (!on) diagSend(true); render(); } }, on ? '끄기' : '켜기')); }
 function bankBar() { const b = S.bank || {}, H = S.handoff, nm = r => r.split('/').pop().replace(/\.pdf$/i, '').normalize('NFC');
   const per = {}; REAL.forEach(it => { per[it.bn] = per[it.bn] || [0, 0, 0, 0]; per[it.bn][0]++; if (it.key) per[it.bn][1]++; if (it.code) per[it.bn][2]++; if (needChk(it)) per[it.bn][3]++; });
   const books = H ? H.files.filter(f => f[1] && f[1] !== 'x' && f[1] !== '해설').map(f => nm(f[0])) : (b.bl || []).map(x => String(x[0]).normalize('NFC')), cur = b.busy && b.cur ? String(b.cur).normalize('NFC') : '';
@@ -872,7 +899,7 @@ function bankBar() { const b = S.bank || {}, H = S.handoff, nm = r => r.split('/
         b.loaded && (b.items || b.books) ? h('button', { type: 'button', class: 'mini', style: 'padding:10px 14px;color:#B91C1C', onclick: () => { S.askReset = 'all'; render(); } }, '모은 문제 모두 지우기') : null)),
     S.askReset ? h('div', { class: 'warn', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;padding:10px 14px' }, h('span', { style: 'flex:1;min-width:220px' }, (S.askReset === 'new' ? '지금 모은 문제를 모두 지우고 새 폴더를 골라요. ' : '모은 문제 ' + (b.items || 0) + '개와 책 목록을 모두 지워요. ') + 'PDF 파일은 그대로 있어요. 되돌릴 수 없어요.'),
       h('button', { type: 'button', class: 'mini on', style: 'background:#B91C1C;border-color:#B91C1C', onclick: () => bankReset(S.askReset === 'new') }, '지우기'), h('button', { type: 'button', class: 'mini', onclick: () => { S.askReset = null; render(); } }, '취소')) : null,
-    pcVerNote(), engNote(), dbLine(), shareLine(), REAL.length ? statLine(clsStats(REAL)) : null,
+    pcVerNote(), engNote(), dbLine(), shareLine(), diagLine(), REAL.length ? statLine(clsStats(REAL)) : null,
     b.redo && !PCON ? h('div', { class: 'note', style: 'color:#9A3412' }, '예전 방식으로 잘라 한글이 빠졌던 책 ' + b.redo + '권은 다시 자를게요. 폴더를 다시 고르면 바로 시작해요.') : null,
     books.length ? h('div', { class: 'blist' }, books.map((w, i) => { const c = per[w], on = b.busy && i === order, done = !on && c && (order < 0 || i < order || !b.busy);
       return h('div', { class: 'brow' + (on ? ' on' : '') }, h('span', { class: 'bdot' }, on ? '▶' : done ? '✓' : '·'), h('b', {}, w), examMeta(w) ? h('span', { style: 'font-size:12px;font-weight:800;color:#6D28D9;background:#EDE9FE;border-radius:99px;padding:2px 8px', title: '파일 이름으로 알아본 내신 기출' }, '내신 · ' + examMeta(w).label) : null, ebl(w)[4] === 'none' ? h('span', { style: 'font-size:12px;font-weight:800;color:#B91C1C;background:#FEE2E2;border-radius:99px;padding:2px 8px', title: '해설(정답) PDF를 같은 폴더에 넣고 [다시 읽기]를 눌러 주세요' }, '해설 없음') : null, b.loaded ? h('span', { class: 'bact' }, h('button', { type: 'button', class: 'link', title: '이 책 문항을 지우고 다시 잘라요', onclick: () => bankPost({ type: 'qlbank-reread', name: w }) }, '다시 자르기'), h('button', { type: 'button', class: 'link', style: 'color:#B91C1C', title: '이 책과 문항을 모은 문제에서 지워요 (PDF는 그대로)', onclick: () => { if (S.askDel === w) { S.askDel = null; bankPost({ type: 'qlbank-delbook', name: w }); } else { S.askDel = w; render(); } } }, S.askDel === w ? '정말 지우기' : '지우기')) : null,
@@ -982,7 +1009,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.23';
+const START_VER = '12-10.24';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
