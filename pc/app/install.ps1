@@ -50,7 +50,7 @@ Lnk (Join-Path ([Environment]::GetFolderPath('Startup')) 'QLEAR.lnk') '--hidden'
 $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\QLEAR'
 New-Item -Force -Path $k | Out-Null
 Set-ItemProperty $k DisplayName 'QLEAR'
-Set-ItemProperty $k DisplayVersion '1.0.1'
+Set-ItemProperty $k DisplayVersion '1.0.2'
 Set-ItemProperty $k Publisher 'QLEAR'
 Set-ItemProperty $k DisplayIcon ($exe + ',0')
 Set-ItemProperty $k InstallLocation $dst

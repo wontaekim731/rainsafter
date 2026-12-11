@@ -23,7 +23,7 @@ namespace Qlear
 {
     static class App
     {
-        public const string Ver = "1.0.1";
+        public const string Ver = "1.0.2";
         public const int Port = 47821;
         public static string Base = "https://wontaekim731.github.io/rainsafter/";
         public static string Origin;
@@ -368,13 +368,36 @@ namespace Qlear
             }
             return App.Json.Serialize(list);
         }
+        // HttpListener QueryString decodes %XX with the system code page (CP949 on Korean Windows) -> Korean names break. Decode UTF-8 ourselves.
+        static string Qp(HttpListenerRequest r, string name)
+        {
+            var raw = r.RawUrl ?? ""; int i = raw.IndexOf('?'); if (i < 0) return "";
+            foreach (var kv in raw.Substring(i + 1).Split('&'))
+            {
+                int e = kv.IndexOf('='); var k = e < 0 ? kv : kv.Substring(0, e);
+                if (k != name) continue;
+                var v = e < 0 ? "" : kv.Substring(e + 1).Replace('+', ' ');
+                try { return Uri.UnescapeDataString(v); } catch { return v; }
+            }
+            return "";
+        }
         static Stream OpenPdf(string rel)
         {
-            if (string.IsNullOrEmpty(State.Folder)) return null;
-            var root = Path.GetFullPath(State.Folder);
-            var full = Path.GetFullPath(Path.Combine(root, rel.Replace('/', Path.DirectorySeparatorChar)));
-            if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !full.ToLowerInvariant().EndsWith(".pdf") || !File.Exists(full)) return null;
-            return Fs.OpenShared(full);
+            if (string.IsNullOrEmpty(State.Folder) || string.IsNullOrEmpty(rel)) return null;
+            var root = Path.GetFullPath(State.Folder).TrimEnd('\\', '/');
+            var top = Path.GetFileName(root);
+            foreach (var cand in new[] { rel, rel.Normalize(NormalizationForm.FormC), rel.Normalize(NormalizationForm.FormD) })
+            {
+                var r2 = cand.Replace('\\', '/');
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    if (pass == 1) { if (!string.IsNullOrEmpty(top) && r2.StartsWith(top + "/")) r2 = r2.Substring(top.Length + 1); else break; }
+                    var full = Path.GetFullPath(Path.Combine(root, r2.Replace('/', Path.DirectorySeparatorChar)));
+                    if (!full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !full.ToLowerInvariant().EndsWith(".pdf")) continue;
+                    if (File.Exists(full)) return Fs.OpenShared(full);
+                }
+            }
+            return null;
         }
         static void Handle(HttpListenerContext c)
         {
@@ -412,7 +435,9 @@ namespace Qlear
                 case "/pc/files": Send(c, 200, JT, FileList()); return;
                 case "/pc/file":
                     {
-                        var q = req.QueryString["p"] ?? ""; Stream fs = null; try { fs = OpenPdf(q); } catch { }
+                        var q = Qp(req, "p"); Stream fs = null; string why = "";
+                        try { fs = OpenPdf(q); if (fs == null) why = "not found"; } catch (Exception e) { why = e.Message; }
+                        if (fs == null) App.Log("pc/file fail: " + q + " : " + why);
                         if (fs != null) Send(c, 200, "application/pdf", fs); else Send(c, 404, JT, "{\"error\":\"file\"}"); return;
                     }
                 case "/pc/status":
@@ -446,7 +471,7 @@ namespace Qlear
                 case "/pc/db":
                     if (post)
                     {
-                        int n = 0; int.TryParse(req.QueryString["n"] ?? "0", out n);
+                        int n = 0; int.TryParse(Qp(req, "n"), out n);
                         if (n == 0 && !State.ResetOk && State.MetaN > 0) { Send(c, 200, JT, "{\"ok\":false,\"why\":\"empty\"}"); return; }
                         try
                         {
@@ -462,7 +487,7 @@ namespace Qlear
                     else
                     {
                         string src = App.BankFile;
-                        if (req.QueryString["src"] == "share") { var sd = ShareSync.Dir(); src = sd == null ? "" : Path.Combine(sd, "bank.json"); }
+                        if (Qp(req, "src") == "share") { var sd = ShareSync.Dir(); src = sd == null ? "" : Path.Combine(sd, "bank.json"); }
                         if (src != "" && File.Exists(src)) Send(c, 200, JT, Fs.OpenShared(src)); else Send(c, 404, JT, "{\"error\":\"none\"}");
                         return;
                     }
