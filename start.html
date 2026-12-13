@@ -182,6 +182,20 @@ body .card.stall{flex-direction:column;justify-content:center;align-items:center
 body .srow2{justify-content:center;text-align:center}body .seg,body .segw,body .sjtabs{justify-content:center}
 body input.txt{text-align:center}
 body .menu,body .advbox{align-items:stretch}body .menu button,body .advbox button,body .advbox a{text-align:center}
+
+/* v12-10.44 원태 '여기는 왼쪽 정렬..' (문제 만들기): 조건 줄·탭·과목 칸은 가운데. 유형 목록은 줄마다 가운데면 지그재그라 → 목록 덩어리(.tlist)를 가운데에 두고 안에서는 체크칸·화살표·코드·이름이 같은 세로선, 개수는 오른쪽 한 줄 */
+body .excond .exch{justify-content:center;text-align:center}body .excond .exch .note{margin-left:0}
+body .exc2,body .row{justify-content:center}body .lbl{text-align:center}
+body .excond .srcbtn{justify-content:center;text-align:center}body .excond .srcbtn .go{margin-left:8px}
+body .extabs,body .sjchips{justify-content:safe center}
+.tlist{display:flex;flex-direction:column;gap:2px;width:fit-content;min-width:min(100%,340px);max-width:100%;margin:0 auto;box-sizing:border-box}
+.tsubj>.tlist{padding:0 10px 10px}
+body .tlist .trow,body .tlist .urow,body .tlist .trow.unit{justify-content:flex-start;text-align:left}
+body .tlist .urow .trow.unit{flex:1 1 auto}
+body .tlist .tname{flex:1 1 auto!important;justify-content:flex-start;text-align:left}
+body .tlist .trow .cnt{margin-left:auto}
+body .tlist .tkids{margin-left:15px;padding-left:12px}
+body .tlist .tleaves{margin-left:30px}
 </style>
 
 </head>
@@ -418,7 +432,7 @@ function treeCard(T, items, mode, onlySj) {
     if (hz && !n && !onlySj) return null;
     return h('div', { class: 'tsubj' + (shut ? ' shut' : '') }, onlySj ? null : h('div', { class: 'srow' }, ex ? scopeBox(ts.every(t => scopeState(t.id) === 'on') ? 'on' : ts.some(t => scopeState(t.id)) ? 'part' : '', SJN[g.sj] || g.sj, on => { ts.forEach(t => toggleScope0(t.id, on)); render(); }) : null,
         h('button', { type: 'button', class: 'trow subj', onclick: () => { S.open[k] = shut ? true : false; render(); } }, h('span', { class: 'tw' }, shut ? '▸' : '▾'), h('b', {}, SJN[g.sj] || g.sj), h('span', { class: 'cnt' + (n ? ' has' : '') }, n))),
-      shut ? null : g.us.length ? g.us.map(([u, ui]) => unitEl(u, ui)) : h('div', { class: 'note', style: 'padding:2px 8px 8px 30px' }, '아직 이 과목 문제가 없어요')); }));
+      shut ? null : g.us.length ? h('div', { class: 'tlist' }, g.us.map(([u, ui]) => unitEl(u, ui))) : h('div', { class: 'note', style: 'padding:2px 8px 8px 30px' }, '아직 이 과목 문제가 없어요')); }));
 }
 /* 가지 옮기기: 엔진 세부 유형 하나를 다른 큰 유형 아래로 (= 합치기·나누기) */
 function moveSelect(T, t, c) { const sel = h('select', { class: 'mv', 'aria-label': (E.names[c] || c) + ' 옮기기', onchange: async e => { const to = bigById(T, e.target.value); if (!to) return; t.from = t.from.filter(x => x !== c); to.from.push(c); S.open[to.id] = true; await save(); render(); } },
@@ -542,12 +556,12 @@ function examView(items) {
       tab !== 'book' && tab !== 'school' ? h('div', { class: 'sjchips' }, SJ_ORDER.map(k => h('button', { type: 'button', class: 'sjc' + (k === S.exSj ? ' on' : ''), onclick: () => { S.exSj = k; render(); } }, SJN[k], h('span', {}, cntSj[k] || 0)))) : null);
     let left;
     if (tab === 'book') { const bc = {}; items.forEach(it => { const b = bookOf(it.src); bc[b] = (bc[b] || 0) + 1; });
-      left = h('div', { class: 'tree card exleft' }, h('div', { class: 'note', style: 'padding:4px 6px 8px' }, '문제집을 고르면 그 책 문제에서 뽑아요'), Object.keys(bc).sort().map(b => { const k = 'book:' + b, on = S.scope.has(k);
-        return h('label', { class: 'trow big', style: 'cursor:pointer' }, h('input', { type: 'checkbox', class: 'scb', checked: on ? 'checked' : null, onchange: e => { e.target.checked ? S.scope.add(k) : S.scope.delete(k); render(); } }), h('span', { class: 'tname' }, b), h('span', { class: 'cnt' }, bc[b])); })); }
+      left = h('div', { class: 'tree card exleft' }, h('div', { class: 'note', style: 'padding:4px 6px 8px' }, '문제집을 고르면 그 책 문제에서 뽑아요'), h('div', { class: 'tlist' }, Object.keys(bc).sort().map(b => { const k = 'book:' + b, on = S.scope.has(k);
+        return h('label', { class: 'trow big', style: 'cursor:pointer' }, h('input', { type: 'checkbox', class: 'scb', checked: on ? 'checked' : null, onchange: e => { e.target.checked ? S.scope.add(k) : S.scope.delete(k); render(); } }), h('span', { class: 'tname' }, b), h('span', { class: 'cnt' }, bc[b])); }))); }
     else if (tab === 'school') { const G = {}; items.forEach(it => { const b = bookOf(it.src), m = examMeta(b); if (!m) return; (G[m.school] = G[m.school] || {})[b] = (G[m.school][b] || { n: 0, m }); G[m.school][b].n++; });   /* v12-10.6 원태 '내신 기출 데이터베이스': 학교 > 시험지(연도·학년·학기·시험) */
-      left = h('div', { class: 'tree card exleft' }, h('div', { class: 'note', style: 'padding:4px 6px 8px' }, '학교나 시험지를 고르면 그 시험 문제에서 뽑아요'), Object.keys(G).sort((a, b) => a.localeCompare(b, 'ko')).map(sc => { const L = Object.keys(G[sc]).sort((a, b) => (G[sc][b].m.y || '').localeCompare(G[sc][a].m.y || '') || (G[sc][b].m.g + G[sc][b].m.sem + G[sc][b].m.term).localeCompare(G[sc][a].m.g + G[sc][a].m.sem + G[sc][a].m.term)), allOn = L.every(b => S.scope.has('book:' + b)), tot = L.reduce((a, b) => a + G[sc][b].n, 0);
+      left = h('div', { class: 'tree card exleft' }, h('div', { class: 'note', style: 'padding:4px 6px 8px' }, '학교나 시험지를 고르면 그 시험 문제에서 뽑아요'), h('div', { class: 'tlist' }, Object.keys(G).sort((a, b) => a.localeCompare(b, 'ko')).map(sc => { const L = Object.keys(G[sc]).sort((a, b) => (G[sc][b].m.y || '').localeCompare(G[sc][a].m.y || '') || (G[sc][b].m.g + G[sc][b].m.sem + G[sc][b].m.term).localeCompare(G[sc][a].m.g + G[sc][a].m.sem + G[sc][a].m.term)), allOn = L.every(b => S.scope.has('book:' + b)), tot = L.reduce((a, b) => a + G[sc][b].n, 0);
         return h('div', {}, h('label', { class: 'trow big', style: 'cursor:pointer' }, h('input', { type: 'checkbox', class: 'scb', checked: allOn ? 'checked' : null, onchange: e => { L.forEach(b => e.target.checked ? S.scope.add('book:' + b) : S.scope.delete('book:' + b)); render(); } }), h('span', { class: 'tname' }, h('b', {}, sc)), h('span', { class: 'cnt' }, tot)),
-          L.map(b => { const k = 'book:' + b, m = G[sc][b].m; return h('label', { class: 'trow', style: 'cursor:pointer;padding-left:28px' }, h('input', { type: 'checkbox', class: 'scb', checked: S.scope.has(k) ? 'checked' : null, onchange: e => { e.target.checked ? S.scope.add(k) : S.scope.delete(k); render(); } }), h('span', { class: 'tname', title: b }, [m.y && m.y + '년', m.g && m.g + '학년', m.sem && m.sem + '학기', m.term].filter(Boolean).join(' ') || b), h('span', { class: 'cnt' }, G[sc][b].n)); })); })); }
+          L.map(b => { const k = 'book:' + b, m = G[sc][b].m; return h('label', { class: 'trow', style: 'cursor:pointer;padding-left:28px' }, h('input', { type: 'checkbox', class: 'scb', checked: S.scope.has(k) ? 'checked' : null, onchange: e => { e.target.checked ? S.scope.add(k) : S.scope.delete(k); render(); } }), h('span', { class: 'tname', title: b }, [m.y && m.y + '년', m.g && m.g + '학년', m.sem && m.sem + '학기', m.term].filter(Boolean).join(' ') || b), h('span', { class: 'cnt' }, G[sc][b].n)); })); }))); }
     else left = h('div', { class: 'exleft' }, treeCard(P, items.filter(ok), 'exam', S.exSj));
     const prev = scoped.filter(ok).slice(0, 3), byD = { 상: 0, 중: 0, 하: 0 }; avail.forEach(it => { byD[diffOf(it)]++; });
     const right = h('div', { class: 'card exright' },
@@ -1204,7 +1218,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.43';
+const START_VER = '12-10.44';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
