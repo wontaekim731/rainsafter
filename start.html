@@ -742,8 +742,8 @@ async function readAll() { if (!PDFJS) { S.autoGo = false; S.toast = 'PDF 읽기
 function readBar() { const F = S.files || [], R = F.filter(f => f.st), done = R.filter(f => f.st === 'done' || f.st === 'err').length, cur = R.find(f => f.st === 'run');
   if (!R.length) return null;
   const frac = R.length ? (done + (cur && cur.pages ? cur.pg / cur.pages : 0)) / R.length : 1, pages = R.reduce((a, f) => a + (f.st === 'done' ? f.pages || 0 : f.st === 'run' ? f.pg || 0 : 0), 0);
-  return h('div', { class: 'card', style: 'gap:8px;border:2px solid #2F5BFF' }, h('div', { style: 'display:flex;align-items:baseline;gap:8px;flex-wrap:wrap' }, h('b', { style: 'font-size:16px' }, S.reading ? '읽는 중 ' + Math.round(frac * 100) + '%' : done === R.length ? '다 읽었어요' : '멈춤 · ' + done + '/' + R.length),
-      h('span', { class: 'note' }, '파일 ' + done + ' / ' + R.length + ' · 지금까지 ' + pages + '쪽'), S.reading ? h('button', { type: 'button', class: 'mini', style: 'margin-left:auto', onclick: () => { S.readStop = true; } }, '멈추기') : done < R.length ? h('button', { type: 'button', class: 'mini on', style: 'margin-left:auto', onclick: readAll }, '이어 읽기') : null),
+  return h('div', { class: 'card', style: 'gap:8px;border:2px solid #2F5BFF' }, h('div', { style: 'display:flex;align-items:baseline;gap:8px;flex-wrap:wrap' }, h('b', { style: 'font-size:16px' }, S.reading ? '읽는 중 ' + Math.round(frac * 100) + '%' : done === R.length ? '다 읽었어요' : '일시 정지 · ' + done + '/' + R.length),
+      h('span', { class: 'note' }, '파일 ' + done + ' / ' + R.length + ' · 지금까지 ' + pages + '쪽'), S.reading ? h('button', { type: 'button', class: 'mini', style: 'margin-left:auto', onclick: () => { S.readStop = true; } }, '일시 정지') : done < R.length ? h('button', { type: 'button', class: 'mini on', style: 'margin-left:auto', onclick: readAll }, '다시 시작') : null),
     h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(frac * 100) + '%' })),
     cur ? h('span', { class: 'note' }, cur.name + ' · ' + (cur.pages ? cur.pg + ' / ' + cur.pages + '쪽' : '여는 중')) : null); }
 const stTxt = f => f.st === 'run' ? (f.pages ? '읽는 중 ' + f.pg + '/' + f.pages + '쪽' : '여는 중') : f.st === 'wait' ? '읽을 차례' : f.st === 'err' ? '읽지 못함' : f.st === 'done' ? f.pages + '쪽 · ' + (f.scan ? '스캔 PDF (글자 인식은 뱅크에서)' : (f.kind === '해설' ? '해설 PDF' : f.solFrom ? '해설 ' + f.solFrom + '쪽부터' : '해설 쪽 없음') + (f.mc ? ' · 객관식 약 ' + f.mc + '문항' : '')) : '';
@@ -873,7 +873,7 @@ addEventListener('message', e => { if (PCON || e.origin !== location.origin || !
 /* v12-10.23 원태 '잘 되고 있는 건가, 알 수가 없어': 진행(쪽·문항·유형·정답·다시 자르기)이 마지막으로 움직인 시각을 기억 → 'n초 전', 1분 넘게 그대로면 노란 '멈춘 것 같아요 · [다시 시작]', 5분이면 엔진을 저절로 새로 켬(10분에 한 번까지) */
 let MOVE_SIG = '', MOVE_AT = Date.now();
 const moveSig = d => [d.cur, String(d.txt || '').replace(/ · \d+초.*$/, '').replace(/ · \d+곳에서 동시에.*$/, ''), d.pct, d.items, d.eng, d.keys, d.hqd, d.busy, d.cls].join('|');
-function stallSec() { const b = S.bank || {}; return b.loaded && (b.busy || b.cls) ? Math.floor((Date.now() - MOVE_AT) / 1000) : 0; }
+function stallSec() { const b = S.bank || {}; return b.loaded && !b.paused && (b.busy || b.cls) ? Math.floor((Date.now() - MOVE_AT) / 1000) : 0; }
 function stallRow() { const sec = stallSec(); if (sec < 60) return null; const m = Math.floor(sec / 60);
   return h('div', { class: 'warn', style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;padding:10px 14px' }, h('span', { style: 'flex:1;min-width:220px' }, h('b', {}, '멈춘 것 같아요'), ' · ' + m + '분 넘게 진행이 그대로예요.' + (sec >= 300 && PCON ? ' 읽기 엔진을 저절로 새로 켜는 중이에요.' : ' [다시 시작]을 누르면 읽던 쪽부터 이어서 읽어요.')),
     PCON ? h('button', { type: 'button', class: 'addbtn', disabled: S.engRe ? 'disabled' : null, onclick: () => { MOVE_AT = Date.now(); engRestart(false); } }, S.engRe ? '다시 시작하는 중…' : '다시 시작') : h('button', { type: 'button', class: 'addbtn', onclick: () => { MOVE_AT = Date.now(); bankPost({ type: 'qlbank-retry' }); } }, '다시 시작')); }
@@ -883,7 +883,7 @@ function onBankStatus(d) {
   /* v12-10.31: 오프라인 저장본(sw)이 예전 도구 파일을 쓰던 브라우저에서 스캔 책이 0문항으로 끝남 → 새 엔진 버전마다 한 번 다시 자름 */
   if (!PCON && d.loaded && d.ver && !d.busy) (d.bl || []).forEach(x => { if (x[1] === 'err' && /^스캔 쪽에서 문제 번호를 하나도/.test(x[3] || '')) { const k = 'qlear.scanRe.' + d.ver + '.' + x[0]; if (!LS.getItem(k)) { LS.setItem(k, '1'); bankPost({ type: 'qlbank-reread', name: String(x[0]) }); } } });
   { const sg = moveSig(d); if (sg !== MOVE_SIG) { MOVE_SIG = sg; MOVE_AT = Date.now(); } else if (PCON && (d.busy || d.cls) && Date.now() - MOVE_AT > 300e3) { const last = +LS.getItem('qlear.stallRe') || 0; if (!S.engRe && Date.now() - last > 600e3) { LS.setItem('qlear.stallRe', String(Date.now())); engRestart(true); } } }
-  const was = S.bank; S.bank = d; if (d.loaded && !d.busy && d.wait && d.need > 0 && S.dirHandle && !IN_FRAME && !AUTO_RES) { AUTO_RES = 1; S.dirHandle.queryPermission({ mode: 'read' }).then(st => { if (st === 'granted') bankPost({ type: 'qlbank-start', hint: S.handoff || null, handle: S.dirHandle, files: null }); }).catch(() => {}); }   /* 허용이 남아 있으면 새로고침 뒤에도 묻지 않고 이어서 */ if (d.loaded) { CLS_HIST.push([Date.now(), d.eng || 0]); while (CLS_HIST.length > 2 && CLS_HIST[CLS_HIST.length - 1][0] - CLS_HIST[0][0] > 10 * 60000) CLS_HIST.shift(); if (CLS_HIST.length > 400) CLS_HIST.splice(1, 200); } if (d.loaded && !BANK_READY) { BANK_READY = true; bankSend(); }
+  const was = S.bank; S.bank = d; if (d.paused || (!d.busy && !d.cls)) S.pausing = false; if (d.loaded && !d.busy && !d.paused && d.wait && d.need > 0 && S.dirHandle && !IN_FRAME && !AUTO_RES) { AUTO_RES = 1; S.dirHandle.queryPermission({ mode: 'read' }).then(st => { if (st === 'granted') bankPost({ type: 'qlbank-start', hint: S.handoff || null, handle: S.dirHandle, files: null }); }).catch(() => {}); }   /* 허용이 남아 있으면 새로고침 뒤에도 묻지 않고 이어서 */ if (d.loaded) { CLS_HIST.push([Date.now(), d.eng || 0]); while (CLS_HIST.length > 2 && CLS_HIST[CLS_HIST.length - 1][0] - CLS_HIST[0][0] > 10 * 60000) CLS_HIST.shift(); if (CLS_HIST.length > 400) CLS_HIST.splice(1, 200); } if (d.loaded && !BANK_READY) { BANK_READY = true; bankSend(); }
   if (!was || was.items !== d.items || was.eng !== d.eng || was.keys !== d.keys || was.hq !== d.hq) { clearTimeout(REAL_T); REAL_T = setTimeout(async () => { await loadReal(); if (S.view === 'bank') render(); }, 1200); }
   if (S.view === 'bank' && (!was || !!was.wait !== !!d.wait || !!was.busy !== !!d.busy || (was.need > 0) !== (d.need > 0) || (was.fail > 0) !== (d.fail > 0) || was.ver !== d.ver || Math.floor((was.hqd || 0) / Math.max(1, was.hqt || 1) * 20) !== Math.floor((d.hqd || 0) / Math.max(1, d.hqt || 1) * 20) || !!was.hqOn !== !!d.hqOn)) { const ae = document.activeElement; if (!ae || !/INPUT|SELECT|TEXTAREA/.test(ae.tagName)) { render(); bgKeep(d); return; } }
   const bb = document.getElementById('bankBar'); if (bb) bb.replaceWith(bankBar()); const sb = document.querySelector('.card.steps'); if (sb) sb.replaceWith(stepBar()); if (!PCON) bgKeep(d); }
@@ -1135,6 +1135,8 @@ function bigSub(all) { const b = S.bank || {}, L = readBooks(), n = L.length, cu
 function bigPct(all) { const b = S.bank || {}; return b.busy && b.cur && b.pct != null && !/해설|정답/.test(String(b.txt || '')) ? Math.max(0, Math.min(100, Math.round(b.pct))) : all; }
 const agoTxt = sec => sec < 5 ? '방금' : sec < 60 ? sec + '초 전' : Math.floor(sec / 60) + '분 전';
 function nowLine() { const b = S.bank || {}, t = String(b.txt || '').replace(/ · \d+초$/, '').replace(/ · \d+곳에서 동시에.*$/, '');
+  if (b.paused && b.pausing) return ['run', '멈추는 중 · 지금 읽던 쪽까지 저장하고 멈춰요'];
+  if (b.paused) return ['warn', '일시 정지 중 · 모은 문제 ' + (b.items || 0).toLocaleString() + '개는 그대로예요 · [다시 시작]을 누르면 멈춘 곳부터 이어 읽어요'];
   if (PCON && S.pc && S.pc.eng != null && (S.pc.eng < 0 || S.pc.eng > 90)) return ['warn', 'PC 프로그램의 읽기 엔진이 응답하지 않아 다시 켜는 중이에요'];
   if (b.busy && b.cur) return [stallSec() >= 60 ? 'warn' : 'run', '「' + b.cur + '」 ' + (t || '읽는 중') + (b.pct != null ? ' · 이 책 ' + b.pct + '%' : '') + ' · 마지막 움직임 ' + agoTxt(stallSec())];
   if (b.cls) return ['run', '유형 붙이는 중 · 남은 ' + (b.need || 0).toLocaleString() + '문제' + (b.clsNow ? ' · 방금 「' + b.clsNow.b + '」 ' + b.clsNow.q + '번' : '')];
@@ -1146,7 +1148,13 @@ function nowLine() { const b = S.bank || {}, t = String(b.txt || '').replace(/ �
   if (b.kwhy) return ['warn', '정답을 붙이지 못했어요: ' + b.kwhy];
   return ['done', '다 읽었어요 · 문제 ' + (b.items || 0).toLocaleString() + '개 · 정답 ' + (b.keys || 0).toLocaleString() + '개']; }
 /* v12-10.33 원태 '너무 화면이 복잡해': 기본 화면의 한 줄은 책 이름 · 몇 쪽 · 문항 수만 (멈춤·경고는 그대로, 긴 글은 [자세히]) */
-function nowShort(nk, nt) { const b = S.bank || {}; if (S.stepMore || nk !== 'run' || !b.busy || !b.cur) return nt;
+/* v12-10.45 원태 '문제 모으기 잠시 일시 정지 버튼도 만들자': 읽는 중엔 [일시 정지], 멈춘 뒤엔 [다시 시작] (읽던 쪽 묶음부터 이어 읽음, 모은 문제는 그대로) */
+function pauseBtn() { const b = S.bank || {}; if (PCON) return null;
+  if (b.paused && !b.pausing) return h('button', { type: 'button', class: 'primary', style: 'padding:0 22px;height:42px', onclick: () => { S.pausing = false; MOVE_AT = Date.now(); bankPost({ type: 'qlbank-resume' }); S.bank = Object.assign({}, b, { paused: 0, busy: true }); render(); } }, '다시 시작');
+  if (b.pausing || (S.pausing && !b.paused)) return h('button', { type: 'button', class: 'mini', style: 'padding:8px 14px', disabled: 'disabled' }, '멈추는 중…');
+  if (!b.busy && !b.cls) return null;
+  return h('button', { type: 'button', class: 'mini', style: 'padding:8px 14px', onclick: () => { S.pausing = true; bankPost({ type: 'qlbank-pause' }); render(); } }, '일시 정지'); }
+function nowShort(nk, nt) { const b = S.bank || {}; if (b.paused || S.stepMore || nk !== 'run' || !b.busy || !b.cur) return nt;
   const t = String(b.txt || ''), pg = (t.match(/\d+\s*\/\s*\d+\s*쪽/) || [''])[0].replace(/\s+/g, ''), what = /해설|정답/.test(t) ? '정답 읽는 중' : /유형/.test(t) ? '유형 붙이는 중' : '';
   return ['「' + b.cur + '」', what, pg, '문제 ' + (b.items || 0).toLocaleString() + '개'].filter(Boolean).join(' · '); }
 function stepBar() { const [k, amt] = stepNow();
@@ -1162,7 +1170,7 @@ function stepBar() { const [k, amt] = stepNow();
       h('button', { type: 'button', class: 'link', style: 'font-size:12px;color:#64748B', onclick: () => { S.stepMore = true; render(); } }, '지난 읽기 자세히'));
     return h('div', { class: 'card steps', style: 'padding:16px 18px;gap:12px' }, h('div', { class: 'collhd' }, h('b', {}, '새 문제 모으기')),
       h('div', { class: 'stall-top' }, h('div', { class: 'bigwrap' }, h('div', { class: 'bigpct' }, bigPct(all) + '%'), h('div', { class: 'bigsub' }, bigSub(all))), h('div', { style: 'flex:1;min-width:0;text-align:center' }, h('div', { class: 'sbar big' }, h('b', { style: 'width:' + Math.max(bigPct(all) ? 2 : 0, bigPct(all)) + '%' })), (() => { const [nk, nt] = nowLine(); return h('div', { class: 'nowline ' + nk, title: nt }, h('span', { class: 'nowk' }, nk === 'warn' ? '멈춤' : nk === 'done' ? '끝' : '지금'), h('span', { class: 'nowt' }, nowShort(nk, nt))); })()),
-        h('div', { style: 'display:flex;flex-direction:column;gap:6px;align-items:center' }, !PCON && !IN_FRAME ? h('button', { type: 'button', class: 'mini', style: 'padding:8px 14px', onclick: dropClick }, '폴더 고르기') : null,
+        h('div', { style: 'display:flex;flex-direction:column;gap:6px;align-items:center' }, pauseBtn(), !PCON && !IN_FRAME && !S.bank.paused ? h('button', { type: 'button', class: 'mini', style: 'padding:8px 14px', onclick: dropClick }, '폴더 고르기') : null,
           h('button', { type: 'button', class: 'link', style: 'font-size:13px', onclick: () => { S.stepMore = !more; render(); } }, more ? '간단히' : '자세히'))),
       !more ? null : h('div', { class: 'stepline prog' }, cells.map((x, i) => h('div', { class: 'st' + (x.st === 'done' ? ' done' : x.st === 'skip' ? ' skip' : x.st === 'warn' ? ' warn' : '') + (i === cur ? ' now' : '') },
         h('div', { class: 'sth' }, h('i', {}, x.st === 'done' ? '✓' : x.st === 'skip' ? '–' : x.st === 'warn' ? '!' : String(i + 1)), h('span', {}, x.n)),
@@ -1218,7 +1226,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.44';
+const START_VER = '12-10.45';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
