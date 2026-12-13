@@ -164,6 +164,23 @@ input.txt{height:50px;border:2px solid #CBD5E1;border-radius:12px;padding:0 14px
 .qimg{display:block;max-width:100%;max-height:440px;border-radius:8px;background:#fff}
 #bankDock{margin-top:-8px;padding-top:0}
 .basket{border:1px solid #DBEAFE;background:#F8FAFF;border-radius:12px;padding:10px 12px;margin:8px 0}.bhead{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.bchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.bchip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:#1E40AF;background:#DBEAFE;border-radius:99px;padding:3px 6px 3px 10px}.bchip.ex{color:#6D28D9;background:#EDE9FE}.bchip button{border:0;background:transparent;color:inherit;font-size:15px;line-height:1;cursor:pointer;padding:0 4px}
+/* v12-10.42 원태 '왼쪽 메뉴바도 그렇고, 버튼·체크바 모두 다': 앱 전체 글·버튼·체크칸을 가로·세로 가운데로 (옆 메뉴 포함, 예외 없음) */
+body .nitem{justify-content:center;text-align:center}body .lnav .home{justify-content:center;text-align:center}
+body .nfoot{align-items:center}body .nfoot>*{align-self:stretch;text-align:center}body .adv summary{text-align:center}
+body .card,body .warn,body .empty,body .attn,body .path,body .item,body .tree,body .stepnow,body .home-wrap p{text-align:center}
+body .empty{align-items:center;justify-content:center}
+body .statline{justify-content:center;align-items:center}
+body .zbar{justify-content:center}body .zbar .note{margin-left:8px}
+body .trow,body .trow.unit,body .urow{justify-content:center;align-items:center}body .tname{flex:none!important;justify-content:center}body .urow .trow.unit{flex:none}body .trow .cnt{margin-left:6px}
+body .path{justify-content:center}body .item>div{justify-content:center;align-items:center}
+body [style*="display:flex"],body [style*="display: flex"]{justify-content:center!important;align-items:center!important}
+body [style*="margin-left:auto"]{margin-left:0!important}body [style*="justify-self:start"]{justify-self:center!important}
+body [style*="flex:1;min-width:2"],body [style*="flex:1;min-width:1"]{flex:1 1 100%!important;text-align:center}
+body .warn[style*="display:flex"],body .card.stall{flex-wrap:wrap}
+body .card.stall{flex-direction:column;justify-content:center;align-items:center}body .card.stall>div{flex:none!important;min-width:0!important;align-items:center}
+body .srow2{justify-content:center;text-align:center}body .seg,body .segw,body .sjtabs{justify-content:center}
+body input.txt{text-align:center}
+body .menu,body .advbox{align-items:stretch}body .menu button,body .advbox button,body .advbox a{text-align:center}
 </style>
 
 </head>
