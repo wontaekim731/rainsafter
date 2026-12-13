@@ -204,6 +204,19 @@ body .brow.calmost,body .srow2.calmost{background:#F7FEF9;box-shadow:inset 3px 0
 body .srow2.cdone.on,body .srow2.calmost.on{border-color:#16A34A}
 .cbadge{font-size:12px;font-weight:800;color:#166534;background:#DCFCE7;border-radius:99px;padding:2px 9px;white-space:nowrap}
 .calmost .cbadge{color:#3F6212;background:#ECFCCB}
+
+/* v12-10.47 새 문제 모으기 카드: 모두 가운데 */
+body .coll2{padding:18px 20px;gap:10px;align-items:center;text-align:center}
+.coll2 .c2pct{font-size:44px;font-weight:900;line-height:1;color:#0F172A;font-family:'Space Grotesk',sans-serif}
+.coll2 .c2bar{width:min(100%,560px);margin:2px auto 0}
+.coll2 .c2sum{font-size:15px;font-weight:700;color:#334155}
+.coll2 .c2now{margin-top:0;justify-content:center;max-width:100%;font-size:13px;font-weight:600;color:#64748B}.coll2 .c2now.warn{color:#9A3412}
+.coll2 .c2btns{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.coll2 .c3row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,640px);margin:4px auto 0}
+.coll2 .c3{background:#F8FAFC;border-radius:12px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.coll2 .c3 .sbar{width:100%}.coll2 .c3n{font-size:14px;color:#334155}.coll2 .c3p{font-size:22px;font-weight:800;color:#2F5BFF;font-family:'Space Grotesk',sans-serif}.coll2 .c3s{font-size:12px;color:#64748B}
+.coll2 .c3.done .c3p{color:#166534}.coll2 .c3.warn .c3p{color:#B91C1C}
+@media(max-width:560px){.coll2 .c3row{grid-template-columns:1fr}}
 </style>
 
 </head>
@@ -1168,6 +1181,10 @@ function pauseBtn() { const b = S.bank || {}; if (PCON) return null;
   if (b.pausing || (S.pausing && !b.paused)) return h('button', { type: 'button', class: 'mini', style: 'padding:8px 14px', disabled: 'disabled' }, '멈추는 중…');
   if (!b.busy && !b.cls) return null;
   return h('button', { type: 'button', class: 'mini', style: 'padding:8px 14px', onclick: () => { S.pausing = true; bankPost({ type: 'qlbank-pause' }); render(); } }, '일시 정지'); }
+/* v12-10.47 둘째 줄: 읽는 책 이름(짧게)과 쪽만. 문제·유형 수는 위 요약 줄에 있으니 뺌 */
+function c2now(nk, nt) { const b = S.bank || {}; if (nk !== 'run' || !b.busy || !b.cur || b.paused) return nt;
+  const t = String(b.txt || ''), pg = (t.match(/\d+\s*\/\s*\d+\s*쪽/) || [''])[0].replace(/\s+/g, ''), nm = String(b.cur), sh = nm.length > 28 ? nm.slice(0, 27) + '…' : nm, what = /해설|정답/.test(t) ? '정답 읽는 중' : /유형/.test(t) ? '유형 붙이는 중' : '읽는 중';
+  return ['지금 「' + sh + '」', what, pg].filter(Boolean).join(' · '); }
 function nowShort(nk, nt) { const b = S.bank || {}; if (b.paused || S.stepMore || nk !== 'run' || !b.busy || !b.cur) return nt;
   const t = String(b.txt || ''), pg = (t.match(/\d+\s*\/\s*\d+\s*쪽/) || [''])[0].replace(/\s+/g, ''), what = /해설|정답/.test(t) ? '정답 읽는 중' : /유형/.test(t) ? '유형 붙이는 중' : '';
   return ['「' + b.cur + '」', what, pg, '문제 ' + (b.items || 0).toLocaleString() + '개'].filter(Boolean).join(' · '); }
@@ -1182,18 +1199,20 @@ function stepBar() { const [k, amt] = stepNow();
       PCON ? h('div', { class: 'note' }, '새 PDF를 폴더에 넣으면 PC 프로그램이 알아서 읽어요.') : h('button', { type: 'button', class: 'drop', style: 'width:100%', onclick: dropClick }, h('b', {}, '문제집 폴더 고르기'), h('span', { class: 'note' }, '새 문제집·해설 PDF를 고르면 지금 문제 은행에 더해져요')),
       S.savedDir && !S.savedDir.noHandle && !PCON ? h('button', { type: 'button', class: 'link', style: 'font-size:13px', onclick: () => pickFolder(true) }, '지난번 폴더 「' + S.savedDir.name + '」 다시 읽기') : null,
       h('button', { type: 'button', class: 'link', style: 'font-size:12px;color:#64748B', onclick: () => { S.stepMore = true; render(); } }, '지난 읽기 자세히'));
-    return h('div', { class: 'card steps', style: 'padding:16px 18px;gap:12px' }, h('div', { class: 'collhd' }, h('b', {}, '새 문제 모으기')),
-      h('div', { class: 'stall-top' }, h('div', { class: 'bigwrap' }, h('div', { class: 'bigpct' }, bigPct(all) + '%'), h('div', { class: 'bigsub' }, bigSub(all))), h('div', { style: 'flex:1;min-width:0;text-align:center' }, h('div', { class: 'sbar big' }, h('b', { style: 'width:' + Math.max(bigPct(all) ? 2 : 0, bigPct(all)) + '%' })), (() => { const [nk, nt] = nowLine(); return h('div', { class: 'nowline ' + nk, title: nt }, h('span', { class: 'nowk' }, nk === 'warn' ? '멈춤' : nk === 'done' ? '끝' : '지금'), h('span', { class: 'nowt' }, nowShort(nk, nt))); })()),
-        h('div', { style: 'display:flex;flex-direction:column;gap:6px;align-items:center' }, pauseBtn(), !PCON && !IN_FRAME && !S.bank.paused ? h('button', { type: 'button', class: 'mini', style: 'padding:8px 14px', onclick: dropClick }, '폴더 고르기') : null,
-          h('button', { type: 'button', class: 'link', style: 'font-size:13px', onclick: () => { S.stepMore = !more; render(); } }, more ? '간단히' : '자세히'))),
-      !more ? null : h('div', { class: 'stepline prog' }, cells.map((x, i) => h('div', { class: 'st' + (x.st === 'done' ? ' done' : x.st === 'skip' ? ' skip' : x.st === 'warn' ? ' warn' : '') + (i === cur ? ' now' : '') },
-        h('div', { class: 'sth' }, h('i', {}, x.st === 'done' ? '✓' : x.st === 'skip' ? '–' : x.st === 'warn' ? '!' : String(i + 1)), h('span', {}, x.n)),
-        i >= 2 && i <= 4 ? h('div', { class: 'spct', style: x.lbl ? 'color:#B91C1C;font-size:16px' : '' }, x.st === 'skip' ? '–' : x.lbl || pc(x) + '%') : null,
-        i >= 2 && i <= 4 && x.st !== 'skip' ? h('div', { class: 'sbar' }, h('b', { style: 'width:' + Math.max(pc(x) ? 2 : 0, pc(x)) + '%' })) : null,
-        more ? h('div', { class: 'ssub' }, x.sub) : null))),
-      more ? h('div', { class: 'stepnow' }, h('b', {}, cur < 5 ? '지금: ' + c.n : '끝'), h('span', {}, ' · ' + desc), h('div', { class: 'note', style: 'margin-top:4px' }, [amt, eta].filter(Boolean).join(' · '))) : null,
+    /* v12-10.47 원태 '인터페이스가 별로인데' → '이대로 해줘': 큰 % 하나(전체)·막대 하나·한 줄 요약, 버튼은 막대 아래 가운데 한 줄, 자세히 = 자르기·정답·유형 3칸(번호 없음), 긴 설명 줄 없앰 */
+    const bb = S.bank, sumLine = [bb.pb ? '책 ' + bb.pb + '권 중 ' + (bb.pbd || 0) + '권 끝' : '', '문제 ' + (bb.items || 0).toLocaleString() + '개', '유형 ' + (bb.eng || 0).toLocaleString() + '개'].filter(Boolean).join(' · ');
+    const [nk, nt] = nowLine(), showNow = nk !== 'done';
+    const cell3 = (x, name) => h('div', { class: 'c3' + (x.st === 'done' ? ' done' : x.st === 'warn' ? ' warn' : '') }, h('b', { class: 'c3n' }, name), h('div', { class: 'c3p' }, x.st === 'skip' ? '–' : x.lbl || pc(x) + '%'), x.st !== 'skip' ? h('div', { class: 'sbar' }, h('b', { style: 'width:' + Math.max(pc(x) ? 2 : 0, pc(x)) + '%' })) : null, h('div', { class: 'c3s' }, x.sub || ''));
+    return h('div', { class: 'card steps coll2' }, h('div', { class: 'collhd' }, h('b', {}, '새 문제 모으기')),
+      h('div', { class: 'c2pct' }, all + '%'),
+      h('div', { class: 'sbar big c2bar' }, h('b', { style: 'width:' + Math.max(all ? 2 : 0, all) + '%' })),
+      h('div', { class: 'c2sum' }, sumLine),
+      showNow ? h('div', { class: 'nowline c2now ' + nk, title: nt }, nk === 'warn' ? h('span', { class: 'nowk' }, '멈춤') : null, h('span', { class: 'nowt' }, c2now(nk, nt))) : null,
+      h('div', { class: 'c2btns' }, pauseBtn(), !PCON && !IN_FRAME && !bb.paused ? h('button', { type: 'button', class: 'mini', style: 'padding:8px 14px', onclick: dropClick }, '폴더 고르기') : null,
+        h('button', { type: 'button', class: 'mini', style: 'padding:8px 14px', onclick: () => { S.stepMore = !more; render(); } }, more ? '간단히' : '자세히')),
+      more ? h('div', { class: 'c3row' }, cell3(cells[2], '자르기'), cell3(cells[3], '정답'), cell3(cells[4], '유형')) : null,
       stallRow(),
-      cells[2].st === 'warn' && cells[2].why ? h('div', { class: 'nosolbox', style: 'font-size:13px' }, h('b', {}, '문항 0개: '), more ? cells[2].why + ' · ' : '', '책 줄의 [다시 자르기]를 눌러 보세요.') : null, cells[3].st === 'warn' && cells[3].why ? h('div', { class: 'nosolbox', style: 'font-size:13px' }, h('b', {}, '정답: '), cells[3].why) : null); }   /* 원태 '이거 못하는데?': 정답이 안 붙은 이유를 쉬운 말로 */
+      cells[2].st === 'warn' && cells[2].why ? h('div', { class: 'nosolbox', style: 'font-size:13px' }, h('b', {}, '문항 0개: '), '책 줄의 [다시 자르기]를 눌러 보세요.') : null, cells[3].st === 'warn' && cells[3].why ? h('div', { class: 'nosolbox', style: 'font-size:13px' }, h('b', {}, '정답: '), cells[3].why) : null); }   /* 원태 '이거 못하는데?': 정답이 안 붙은 이유를 쉬운 말로 */
   return h('div', { class: 'card steps', style: 'padding:14px 16px;gap:10px' },
     h('div', { class: 'stepline' }, STEPS.map(([n], i) => h('div', { class: 'st' + (i < k || (k === 5 && i === 5) ? ' done' : i === k ? ' now' : '') }, h('i', {}, i < k || (k === 5 && i === 5) ? '✓' : String(i + 1)), h('span', {}, n)))),
     k >= 0 ? h('div', { class: 'stepnow' }, h('b', {}, (k < 5 ? '지금: ' : '') + STEPS[k][0]), h('span', {}, ' · ' + STEPS[k][1]), h('div', { class: 'note', style: 'margin-top:4px' }, amt)) : h('div', { class: 'note' }, amt)); }
@@ -1240,7 +1259,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.46';
+const START_VER = '12-10.47';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
