@@ -208,7 +208,54 @@ body .srow2.cdone.on,body .srow2.calmost.on{border-color:#16A34A}
 .calmost .cbadge{color:#3F6212;background:#ECFCCB}
 
 /* v12-10.47 새 문제 모으기 카드: 모두 가운데 */
-body .card.steps.one{width:100%;max-width:820px;margin:0 auto;align-items:center;text-align:center}.bbin{display:flex;flex-direction:column;gap:10px;align-items:center;width:100%;border-top:1px solid #E2E8F0;padding-top:12px;margin-top:4px}.bbin>*{max-width:100%}
+body .collbig{zoom:1.25}
+.collbig .c3l{font-size:16px;grid-template-columns:56px 100px 1fr}
+.collbig .mini{font-size:15px}
+.collbig .note{font-size:15px}
+.collbig .c2sum{font-size:18px}
+.collbig .nowline{font-size:16px}
+.collbig .collhd{font-size:17px}
+.collbig .card .link{font-size:15px!important}
+.collbig .stline{font-size:15px}
+.c2split{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 28px;align-items:center;width:100%}
+.c2split>.c2l{display:flex;justify-content:center;align-items:center}
+.c2split>.c2r{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0}
+.c2r .c3lines{width:100%;max-width:440px;margin:4px auto 0}
+.c2r .c2now{max-width:100%}
+.ccen .card.chkcard{align-items:stretch}
+.ccen .card.chkcard .chkrow *{text-align:left}
+.ccen .card.chkcard .chkn,.ccen .card.chkcard .chkn *{text-align:center}
+@media (max-width:760px){.c2split{grid-template-columns:1fr}}
+.chkcard{padding:18px 20px;gap:12px;align-items:stretch;text-align:center}
+.chklist{display:flex;flex-direction:column;gap:10px;width:100%}
+.chkrow{display:grid;grid-template-columns:86px minmax(0,1fr);grid-template-areas:'n t' 'n b';gap:4px 14px;align-items:center;text-align:left;border:1px solid #E2E8F0;border-radius:12px;padding:12px 14px;background:#fff}
+.chkrow.on{border-color:#2F5BFF;background:#EEF2FF}
+.chkn{grid-area:n;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.chkn b{font:900 28px 'Space Grotesk',sans-serif;color:#B45309;line-height:1.1}
+.chkn span{font-size:13px;color:#92400E;font-weight:700}
+.chkt{grid-area:t;display:flex;flex-direction:column;gap:2px}
+.chkt b{font-size:16px;color:#0F172A}
+.chkt span{font-size:14px;color:#64748B;line-height:1.5}
+.chkb{grid-area:b;display:flex;gap:6px;flex-wrap:wrap}
+.chkb .mini{padding:7px 12px}
+.chkok{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;flex:1;min-height:200px}
+.chkok b{font-size:22px;color:#0F766E}
+.chkok span{font-size:15px;color:#64748B}
+.duo>.chkcard{justify-content:flex-start;align-items:stretch}
+.card.dbtop{zoom:1.15}
+.dbduo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;width:100%;align-items:stretch}
+.dbhalf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-width:0}
+.dbhalf+.dbhalf{border-left:1px solid #E2E8F0;padding-left:24px}
+.dbtop .bign b{font-size:46px}
+.dbtop .bign span{font-size:16px}
+.dbtop .sjbars{width:100%;max-width:520px}
+.dbtop .sjbar .sjn,.dbtop .sjbar .sjcn{font-size:16px}
+.dbset{width:100%;max-width:420px;grid-template-columns:1fr!important}
+.dbset .mtile .mtl{font-size:15px}.dbset .mtile .mtv{font-size:30px}
+.sjbar.on{background:#EEF2FF;outline:1px solid #C7D2FE}
+.dbfoot{font-size:13px}
+@media (max-width:900px){.dbduo{grid-template-columns:1fr}.dbhalf+.dbhalf{border-left:0;padding-left:0;border-top:1px solid #E2E8F0;padding-top:18px}}
+.card.steps.one{width:100%;max-width:820px;margin:0 auto;align-items:center;text-align:center}.bbin{display:flex;flex-direction:column;gap:10px;align-items:center;width:100%;border-top:1px solid #E2E8F0;padding-top:12px;margin-top:4px}.bbin>*{max-width:100%}
 .coll2{padding:18px 20px;gap:10px;align-items:center;text-align:center}
 .coll2 .c2pct{font-size:44px;font-weight:900;line-height:1;color:#0F172A;font-family:'Space Grotesk',sans-serif}
 .coll2 .c2bar{width:min(100%,560px);margin:2px auto 0}
@@ -976,7 +1023,7 @@ function onBankStatus(d) {
   const was = S.bank; S.bank = d; if (d.paused || (!d.busy && !d.cls)) S.pausing = false; if (d.loaded && !d.busy && !d.paused && d.wait && d.need > 0 && S.dirHandle && !IN_FRAME && !AUTO_RES) { AUTO_RES = 1; S.dirHandle.queryPermission({ mode: 'read' }).then(st => { if (st === 'granted') bankPost({ type: 'qlbank-start', hint: S.handoff || null, handle: S.dirHandle, files: null }); }).catch(() => {}); }   /* 허용이 남아 있으면 새로고침 뒤에도 묻지 않고 이어서 */ if (d.loaded) { CLS_HIST.push([Date.now(), d.eng || 0]); while (CLS_HIST.length > 2 && CLS_HIST[CLS_HIST.length - 1][0] - CLS_HIST[0][0] > 10 * 60000) CLS_HIST.shift(); if (CLS_HIST.length > 400) CLS_HIST.splice(1, 200); } if (d.loaded && !BANK_READY) { BANK_READY = true; bankSend(); }
   if (!was || was.items !== d.items || was.eng !== d.eng || was.keys !== d.keys || was.hq !== d.hq) { clearTimeout(REAL_T); REAL_T = setTimeout(async () => { await loadReal(); if (S.view === 'bank') render(); }, 1200); }
   if (S.view === 'bank' && (!was || !!was.wait !== !!d.wait || !!was.busy !== !!d.busy || (was.need > 0) !== (d.need > 0) || (was.fail > 0) !== (d.fail > 0) || was.ver !== d.ver || Math.floor((was.hqd || 0) / Math.max(1, was.hqt || 1) * 20) !== Math.floor((d.hqd || 0) / Math.max(1, d.hqt || 1) * 20) || !!was.hqOn !== !!d.hqOn)) { const ae = document.activeElement; if (!ae || !/INPUT|SELECT|TEXTAREA/.test(ae.tagName)) { render(); bgKeep(d); return; } }
-  const bb = document.getElementById('bankBar'), sb = document.querySelector('.card.steps'); if (bb) { const inS = sb && sb.contains(bb), nb = bankBar(); if (inS) { const ns = stepBar(); ns.classList.add('one'); ns.append(nb); sb.replaceWith(ns); } else { bb.replaceWith(nb); if (sb) sb.replaceWith(stepBar()); } const oc = document.getElementById('bookCard'); if (oc && bankLst.card) oc.replaceWith(bankLst.card); else if (oc) oc.remove(); } else if (sb) sb.replaceWith(stepBar()); if (!PCON) bgKeep(d); }
+  const bb = document.getElementById('bankBar'), sb = document.querySelector('.card.steps'); if (bb) { const inS = sb && sb.contains(bb), nb = bankBar(); if (inS) { const ns = stepBar(); ns.append(nb); sb.replaceWith(ns); } else { bb.replaceWith(nb); if (sb) sb.replaceWith(stepBar()); } const oc = document.getElementById('bookCard'); if (oc && bankLst.card) oc.replaceWith(bankLst.card); else if (oc) oc.remove(); } else if (sb) sb.replaceWith(stepBar()); { const cc = document.getElementById('chkCard'); if (cc) cc.replaceWith(chkCard()); } if (!PCON) bgKeep(d); }
 /* ── v12-09.19 원태 'PC용 작은 프로그램': QLEAR PC(설치 프로그램)가 이 PC에서 창 없이 폴더를 읽으면, 시험판은 127.0.0.1:47821 에서 진행·문제를 받아 보여 줌. 화면을 꺼도 PC 프로그램이 계속 읽음 ── */
 var PC_URL = 'http://127.0.0.1:47821', PC_DL = 'https://drive.google.com/file/d/1B89Dgc3bksvTnZS6_v8W-d45FdOp1pqN/view?usp=drivesdk', PC_CMD = "[Net.ServicePointManager]::SecurityProtocol=3072; iex ([Text.Encoding]::UTF8.GetString((New-Object Net.WebClient).DownloadData('https://wontaekim731.github.io/rainsafter/pc/app/install.ps1')))";
 var RUN_CMD = 'powershell -w h -ep bypass -c "[Net.ServicePointManager]::SecurityProtocol=3072;iex([Text.Encoding]::UTF8.GetString((New-Object Net.WebClient).DownloadData(\'https://wontaekim731.github.io/rainsafter/pc/app/install.ps1\')))"'; var PCON = false, PC_T = null, PC_FAIL = 0;
@@ -1092,16 +1139,17 @@ function dbTop(items, all) { const b = S.bank || {}, A = all || items, RA = A.fi
   const nb = S.dbSj ? Object.keys(books).length : Math.max(Object.keys(books).length, (b.bl || []).filter(x => x[1] !== 'off' && x[1] !== 'skip').length);
   const nSet = L.filter(needSet).length, nWait = b.cls ? L.filter(it => it.real && !it.code).length : 0;   /* v12-10.48 원태 '유형 안 정한게 왜 많지': 아직 유형 붙이는 중인 문제는 그렇다고 보여 줌 */
   const tile = (l, v, on, click, sub) => h(click ? 'button' : 'div', { type: click ? 'button' : null, class: 'mtile' + (click ? ' mclick' : '') + (on ? ' on' : ''), onclick: click || null }, h('div', { class: 'mtl' }, l), h('div', { class: 'mtv' }, v), sub ? h('div', { class: 'mts' }, sub) : null);
-  /* v12-10.62 원태 '내 문제은행은 여기(모으기)에 없애도 될거 같아': 책·문제·유형 큰 숫자와 과목별 막대는 이 화면 맨 위로 (전체일 때). 과목을 고르면 예전처럼 숫자 3칸 */
-  const big = RA.length && !S.dbSj ? bankSum(nb) : null;
-  const tiles = h('div', { class: 'mtiles', style: 'width:100%;grid-template-columns:' + (big ? '1fr;max-width:420px;margin:0 auto' : 'repeat(3,1fr)') },
-    big ? null : tile('문제집', nb + '권'), big ? null : tile('문제', L.length.toLocaleString() + '개'),
-    tile('유형 안 정한 문제', nSet.toLocaleString() + '개', S.sel && S.sel.big === 'set', RA.length ? () => pick({ big: 'set' }) : null, RA.length ? (nWait ? '지금 유형 붙이는 중 · ' + nWait.toLocaleString() + '개 남음' : nSet ? '눌러서 유형 정하기' : '모두 정해졌어요') : null));
-  return h('div', { class: 'card dbtop' }, h('div', { class: 'dbh' }, '내 문제 은행'), big,
-    RA.length ? null : h('div', { class: 'note' }, '지금 보이는 건 예시 문제예요. [모으기]에서 문제집 폴더를 읽으면 진짜 문제로 바뀌어요.'),
-    sjRow, tiles,
-    RA.length ? bankAttn((b.bl || []).some(x => x[1] === 'err' || x[1] === 'nosol' || x[4] === 'none' || (x[1] === 'done' && !x[2])), true) : null,
-    h('span', { class: 'note', style: 'font-size:12px' }, '아래 왼쪽에서 [유형별] [문제집별] [시험지별]로 골라 보세요.')); }
+  /* v12-10.62→63 원태 '가운데 정보 몰빵하지 말고, 왼쪽 오른쪽을 균형있게 써줘': 왼쪽 = 책·문제·유형 큰 숫자 + 과목 칸, 오른쪽 = 과목별 막대 + 유형 안 정한 문제. 과목을 고르면 숫자는 그 과목 것 */
+  const typed = L.filter(it => labelOf(P, it) && !needChk(it)).length;
+  const setTile = tile('유형 안 정한 문제', nSet.toLocaleString() + '개', S.sel && S.sel.big === 'set', RA.length ? () => pick({ big: 'set' }) : null, RA.length ? (nWait ? '지금 유형 붙이는 중 · ' + nWait.toLocaleString() + '개 남음' : nSet ? '눌러서 유형 정하기' : '모두 정해졌어요') : null);
+  const attn = RA.length ? bankAttn((b.bl || []).some(x => x[1] === 'err' || x[1] === 'nosol' || x[4] === 'none' || (x[1] === 'done' && !x[2])), true) : null, foot = h('span', { class: 'note dbfoot' }, '아래 왼쪽에서 [유형별] [문제집별] [시험지별]로 골라 보세요.');
+  if (!RA.length) return h('div', { class: 'card dbtop' }, h('div', { class: 'dbh' }, '내 문제 은행'), h('div', { class: 'note' }, '지금 보이는 건 예시 문제예요. [모으기]에서 문제집 폴더를 읽으면 진짜 문제로 바뀌어요.'), sjRow,
+    h('div', { class: 'mtiles', style: 'width:100%;grid-template-columns:repeat(3,1fr)' }, tile('문제집', nb + '권'), tile('문제', L.length.toLocaleString() + '개'), setTile), foot);
+  const bs = bankSum(nb), bars = bs && bs.querySelector ? bs.querySelector('.sjbars') : null, bigN = (v, l) => h('div', { class: 'bign' }, h('b', {}, Number(v || 0).toLocaleString()), h('span', {}, l));
+  const nums = h('div', { class: 'bigrow' }, bigN(nb, '책'), bigN(L.length, '문제'), bigN(S.dbSj ? typed : (b.eng != null ? b.eng : typed), '유형'));
+  return h('div', { class: 'card dbtop' }, h('div', { class: 'dbh' }, S.dbSj ? '내 문제 은행 · ' + (SJN[S.dbSj] || S.dbSj) : '내 문제 은행'),
+    h('div', { class: 'dbduo' }, h('div', { class: 'dbhalf' }, nums, sjRow), h('div', { class: 'dbhalf' }, bars, h('div', { class: 'mtiles dbset' }, setTile))),
+    attn, foot); }
 /* v12-10.40 원태 '문제집별 시험지별': 왼쪽 목록 맨 위에 [유형별] [문제집별] [시험지별] 세 칸 — 문제집별은 문제집 → 그 책 문제(단원·쪽 순), 시험지별은 저장한 시험지 → 그 문제 */
 function sideCard(items, tab) { const v = S.side === 'book' || S.side === 'exam' ? S.side : 'type', b = S.bank || {};
   const sb = (k, t) => h('button', { type: 'button', class: 'segb' + (v === k ? ' on' : ''), 'aria-pressed': v === k ? 'true' : 'false', onclick: () => { S.side = k; render(); } }, t);
@@ -1160,13 +1208,31 @@ function bankStats(nb) { const b = S.bank || {}, st = clsStats(REAL), all = st.a
   return h('div', { style: 'display:flex;flex-direction:column;gap:12px' },
     h('div', { class: 'mtiles' }, tile('책', (nb || 0) + '권'), tile('문제', all.toLocaleString() + '개'), tile('정답 붙음', pc(keyN, all)), tile('유형 정해짐', pc(typN, all))),
     rows.length ? h('div', { class: 'sjbars' }, rows.map(([k, n]) => h('div', { class: 'sjrow' }, h('span', { class: 'sjn' }, k), h('span', { class: 'sbar' }, h('b', { style: 'width:' + Math.max(2, Math.round(n / mx * 100)) + '%' })), h('span', { class: 'sjcnt' }, n.toLocaleString() + '문제')))) : null); }
+/* v12-10.63 원태 '퍼센테이지를 왼쪽 카드에 넣고, 오른쪽에 에러들을 표시해주면 될 것 같아': 모으기 = 왼쪽 진행 카드 + 오른쪽 '확인할 것' 카드(숫자·까닭·버튼). 오른쪽에 모으면 왼쪽 카드의 같은 줄(못 정한 문제·정답 없는 문제·조각·확인할 것)은 뺌 */
+const chkOn = () => S.view === 'bank' && S.tab === 'collect' && !!S.bankOn && !S.files && !isEmptyBank();
+function openBooks() { S.bookList = true; render(); requestAnimationFrame(() => { const c = document.getElementById('bookCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }
+function chkCard() { const b = S.bank || {}, st = clsStats(REAL), n = x => (x || 0).toLocaleString(), it = b.items || 0, ik = S.issue && S.issue.kind;
+  const noSol = (b.bl || []).filter(x => (x[1] === 'nosol' || x[4] === 'none') && x[1] !== 'off').length, zero = (b.bl || []).filter(x => x[1] === 'err' || (x[1] === 'done' && !x[2])).length, unp = (b.sl || []).filter(x => !x[1]).length;
+  const btn = (t, f, main) => h('button', { type: 'button', class: 'mini' + (main ? ' on' : ''), onclick: f }, t);
+  const row = (k, cnt, unit, name, why, ...B) => cnt > 0 ? h('div', { class: 'chkrow' + (ik && ik === k ? ' on' : '') }, h('div', { class: 'chkn' }, h('b', {}, n(cnt)), h('span', {}, unit)), h('div', { class: 'chkt' }, h('b', {}, name), h('span', {}, why)), h('div', { class: 'chkb' }, ...B.filter(Boolean))) : null;
+  const R = [
+    b.need > 0 && b.wait && !b.busy ? row('wait', b.need, '문제', '유형 기다리는 문제', '읽기가 멈춰 있어요. 같은 폴더를 다시 고르면 이어서 붙여요', btn(S.dirHandle && !IN_FRAME ? '이어 하기' : '같은 폴더 고르기', bankResume, 1)) : null,
+    row('fail', b.need > 0 ? 0 : b.fail, '문제', '유형 못 정한 문제', '그림이 흐리거나 문제가 잘못 잘려 유형을 고르지 못했어요', PCON ? null : btn('어떤 문제인지 보기', () => issueOpen('fail'), 1), PCON ? null : btn('모두 다시 해 보기', () => bankPost({ type: 'qlbank-retry' }))),
+    row('frag', b.fr && b.fr.total, '개', '잘못 잘린 조각', '문제 일부(보기만·한 줄)만 있거나 빈 칸이에요', PCON ? null : btn('어떤 조각인지 보기', () => issueOpen('frag'), 1)),
+    row('nokey', Math.max(0, it - (b.keys || 0)), '문제', '정답 없는 문제', '짝 해설이 없거나 해설에서 그 번호를 찾지 못했어요', PCON ? null : btn('왜 없는지 보기', () => issueOpen('nokey'), 1)),
+    row('pair', unp, '개', '짝 없는 해설', '어느 문제집의 해설인지 몰라 정답을 붙이지 못했어요', btn('짝 고르기', openBooks, 1)),
+    row('nosol', noSol, '권', '해설 없는 책', '같은 폴더에서 이 책의 해설 PDF를 찾지 못했어요', btn('책 보기', openBooks)),
+    row('zero', zero, '권', '문항 0개인 책', '책에서 문제 번호를 하나도 찾지 못했어요', btn('책 보기', openBooks)),
+    row('chk', st.chk, '문제', '유형 확인 필요', '유형을 붙였지만 맞는지 한 번 봐야 해요', btn('유형 확인하기', () => { S.tab = 'find'; S.sel = { big: 'chk' }; render(); window.scrollTo(0, 0); }))].filter(Boolean);
+  return h('div', { id: 'chkCard', class: 'card chkcard' }, h('div', { class: 'collhd' }, h('b', {}, '확인할 것')),
+    R.length ? h('div', { class: 'chklist' }, ...R) : h('div', { class: 'chkok' }, h('b', {}, '확인할 것 없어요'), h('span', {}, b.busy || b.cls ? '읽는 동안 생기면 여기에 바로 보여요' : '모은 문제에 손볼 것이 없어요'))); }
 function bankSum(nb) { const b = S.bank || {}, st = clsStats(REAL), all = st.all || b.items || 0;   /* v12-10.37: 모으기엔 한 줄 요약만, 자세한 현황은 [문제 은행] */
   if (!all && !nb) return h('div', { class: 'note', style: 'text-align:center' }, '아직 모은 문제가 없어요. 위에서 문제집 폴더를 고르면 여기에 쌓여요.');
   /* v12-10.53 원태 '오른쪽 화면이 너무 밋밋한데' → 초안 1: 책·문제·유형 큰 숫자 + 과목별 막대(누르면 그 과목 문제 은행) */
   const ty = b.eng != null ? b.eng : REAL.filter(it => it.code).length, bigN = (n, l) => h('div', { class: 'bign' }, h('b', {}, Number(n || 0).toLocaleString()), h('span', {}, l));
   const cnt = {}; REAL.forEach(it => { const sj = itemSj(it); if (sj) cnt[sj] = (cnt[sj] || 0) + 1; }); const sjs = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x]).slice(0, 5), mx = Math.max(1, ...sjs.map(k => cnt[k]));
   return h('div', { class: 'banknums' }, h('div', { class: 'bigrow' }, bigN(nb || 0, '책'), bigN(all, '문제'), bigN(ty, '유형')),
-    sjs.length ? h('div', { class: 'sjbars' }, h('div', { class: 'collhd' }, '과목별 문제'), ...sjs.map(k => h('button', { type: 'button', class: 'sjbar', title: (SJN[k] || k) + ' 문제 보기', onclick: () => { S.tab = 'find'; S.dbSj = k; S.sel = null; render(); window.scrollTo(0, 0); } }, h('span', { class: 'sjn' }, SJN[k] || k), h('span', { class: 'sbar' }, h('b', { style: 'width:' + Math.max(2, Math.round(cnt[k] / mx * 100)) + '%' })), h('span', { class: 'sjcn' }, cnt[k].toLocaleString() + '개')))) : null); }
+    sjs.length ? h('div', { class: 'sjbars' }, h('div', { class: 'collhd' }, '과목별 문제'), ...sjs.map(k => h('button', { type: 'button', class: 'sjbar' + (S.tab === 'find' && S.dbSj === k ? ' on' : ''), title: (SJN[k] || k) + ' 문제 보기', onclick: () => { const on = S.tab === 'find' && S.dbSj === k; S.dbSj = on ? null : k; S.sel = null; if (S.tab !== 'find') { S.tab = 'find'; window.scrollTo(0, 0); } render(); } }, h('span', { class: 'sjn' }, SJN[k] || k), h('span', { class: 'sbar' }, h('b', { style: 'width:' + Math.max(2, Math.round(cnt[k] / mx * 100)) + '%' })), h('span', { class: 'sjcn' }, cnt[k].toLocaleString() + '개')))) : null); }
 function bankAttn(badN, inDb) { const b = S.bank || {}, st = clsStats(REAL), noSol = (b.bl || []).filter(x => (x[1] === 'nosol' || x[4] === 'none') && x[1] !== 'off').length, zero = (b.bl || []).filter(x => x[1] === 'err' || (x[1] === 'done' && !x[2])).length;
   const L = [noSol ? '해설 없는 책 ' + noSol + '권' : '', zero ? '문항 0개인 책 ' + zero + '권' : '', st.chk ? '유형 확인 필요 ' + st.chk.toLocaleString() + '문제' : ''].filter(Boolean);
   if (!L.length) return null;
@@ -1187,7 +1253,7 @@ function bankBar() { const b = S.bank || {}, H = S.handoff, nm = r => r.split('/
       h('button', { type: 'button', class: 'mini on', style: 'background:#B91C1C;border-color:#B91C1C', onclick: () => bankReset(S.askReset === 'new') }, '지우기'), h('button', { type: 'button', class: 'mini', onclick: () => { S.askReset = null; render(); } }, '취소')) : null,
     pcVerNote(), engNote(), pwaLine(),
     b.redo && !PCON ? h('div', { class: 'note', style: 'color:#9A3412' }, '예전 방식으로 잘라 한글이 빠졌던 책 ' + b.redo + '권은 다시 자를게요. 폴더를 다시 고르면 바로 시작해요.') : null,
-    bankAttn(badN && !(more || S.bookList || !b.busy)),
+    chkOn() ? null : bankAttn(badN && !(more || S.bookList || !b.busy)),
     h('div', { style: 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap' }, books.length ? h('button', { type: 'button', class: 'mini', style: 'padding:10px 16px', onclick: () => { S.bookList = !S.bookList; render(); if (S.bookList) requestAnimationFrame(() => { const c = document.getElementById('bookCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); } }, S.bookList ? '책 목록 접기' : '책별로 보기') : null,
       (b.items || REAL.length) ? h('button', { type: 'button', class: 'mini on', style: 'padding:10px 16px', onclick: () => { S.tab = 'find'; S.sel = null; render(); window.scrollTo(0, 0); } }, '내 문제 은행 보기') : null),
     ...bankLst(S.bookList && books.length ? bookTiles(books, per, b) : null,
@@ -1281,8 +1347,8 @@ function c3lines(cells) { const b = S.bank || {}, it = b.items || 0, f = (x, y) 
     ln('자르기', b.pb ? f(b.pbd || 0, b.pb) : 0, (b.pb ? (b.pbd || 0) + '/' + b.pb + '권 · ' : '') + n(it) + '문제', ct.st === 'warn' ? 'warn' : 'cut', ct.why || ''),
     ln('정답', f(b.keys, it), b.keys ? n(b.keys) + '문제에 정답' : (at.lbl || '정답 없음'), at.st === 'warn' ? 'warn' : 'ans', at.why || ''),
     ln('유형', f(b.eng, it), n(b.eng) + '문제 정함' + (b.fail ? ' · ' + n(b.fail) + '개 못 정함' : ''), 'typ', ''),
-    it > (b.keys || 0) && !PCON ? h('button', { type: 'button', class: 'link', style: 'font-size:13px;align-self:center', onclick: () => issueOpen('nokey') }, '정답 없는 문제 ' + n(it - (b.keys || 0)) + '개 · 왜 없는지 보기') : null,
-    b.fr && b.fr.total && !PCON ? h('button', { type: 'button', class: 'link', style: 'font-size:13px;align-self:center', onclick: () => issueOpen('frag') }, '잘못 잘린 조각 ' + n(b.fr.total) + '개 · 보기') : null); }
+    it > (b.keys || 0) && !PCON && !chkOn() ? h('button', { type: 'button', class: 'link', style: 'font-size:13px;align-self:center', onclick: () => issueOpen('nokey') }, '정답 없는 문제 ' + n(it - (b.keys || 0)) + '개 · 왜 없는지 보기') : null,
+    b.fr && b.fr.total && !PCON && !chkOn() ? h('button', { type: 'button', class: 'link', style: 'font-size:13px;align-self:center', onclick: () => issueOpen('frag') }, '잘못 잘린 조각 ' + n(b.fr.total) + '개 · 보기') : null); }
 /* v12-10.59 원태 '왜 계속 오류가 남아 있지?' '에러를 확인할 수 있어야지, 사용자가': 유형 못 정한 문제·정답 없는 문제를 그림·책·쪽·번호·까닭과 함께 목록으로. 못 정한 문제는 유형을 직접 고르거나 하나씩 다시 해 봄 */
 function issueOpen(kind, o) { S.issue = Object.assign({ kind, why: '', book: '', off: 0 }, o || {}); S.issueData = null; bankPost({ type: 'qlbank-list', kind, why: S.issue.why, book: S.issue.book, off: S.issue.off, lim: 20 }); render(); setTimeout(() => { const c = document.getElementById('issueCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
 const issueAgain = (ms) => setTimeout(() => { if (S.issue) bankPost({ type: 'qlbank-list', kind: S.issue.kind, why: S.issue.why, book: S.issue.book, off: S.issue.off, lim: 20 }); }, ms || 900);
@@ -1311,9 +1377,13 @@ function issueCard() { const I = S.issue; if (!I || PCON) return null; const D =
 /* v12-10.57: 멈춤 안내는 큰 노란 상자 대신 왼쪽 카드 안 한 줄 (같은 [이어 하기] = bankResume) */
 function stallLine() { const b = S.bank || {}; if (!b.loaded || b.busy || PCON) return null;
   if (b.need > 0 && b.wait) return h('button', { type: 'button', class: 'stline', title: S.dirHandle && !IN_FRAME ? '[이어 하기]를 누르고 「허용」하면 남은 문제부터 이어서 붙여요' : '같은 폴더를 한 번 더 고르면 이어서 붙여요', onclick: bankResume }, h('span', {}, '유형 기다리는 문제 ' + b.need.toLocaleString() + '개'), h('b', {}, S.dirHandle && !IN_FRAME ? '이어 하기 ›' : '같은 폴더 고르기 ›'));
-  if (!b.need && b.fail > 0) return h('div', { class: 'stline soft' }, h('span', {}, '유형 못 정한 문제 ' + b.fail.toLocaleString() + '개'), h('button', { type: 'button', class: 'link', onclick: () => issueOpen('fail') }, '어떤 문제인지 보기'), h('button', { type: 'button', class: 'link', onclick: () => bankPost({ type: 'qlbank-retry' }) }, '모두 다시 해 보기'), b.fr && b.fr.total ? h('button', { type: 'button', class: 'link', onclick: () => issueOpen('frag') }, '잘못 잘린 조각 ' + b.fr.total.toLocaleString() + '개') : null);
+  if (!b.need && b.fail > 0 && !chkOn()) return h('div', { class: 'stline soft' }, h('span', {}, '유형 못 정한 문제 ' + b.fail.toLocaleString() + '개'), h('button', { type: 'button', class: 'link', onclick: () => issueOpen('fail') }, '어떤 문제인지 보기'), h('button', { type: 'button', class: 'link', onclick: () => bankPost({ type: 'qlbank-retry' }) }, '모두 다시 해 보기'), b.fr && b.fr.total ? h('button', { type: 'button', class: 'link', onclick: () => issueOpen('frag') }, '잘못 잘린 조각 ' + b.fr.total.toLocaleString() + '개') : null);
   return null; }
-function stepBar() { const [k, amt] = stepNow();
+/* v12-10.63 원태 '문제 모으기 탭도 그렇게 해줘'(왼쪽·오른쪽 균형): 진행 카드 안도 왼쪽 = 큰 % 고리, 오른쪽 = 책 n권 중·버튼·자르기/정답/유형 줄 */
+function stepBar() { const el = stepBar0(), ring = el && el.classList && el.classList.contains('coll2') ? el.querySelector(':scope > .c2ring') : null; if (!ring) return el;
+  const R = [...el.children].filter(x => x !== ring && !x.classList.contains('collhd')), sp = h('div', { class: 'c2split' }, h('div', { class: 'c2l' }), h('div', { class: 'c2r' }));
+  ring.replaceWith(sp); sp.firstChild.append(ring); R.forEach(x => sp.lastChild.append(x)); return el; }
+function stepBar0() { const [k, amt] = stepNow();
   if (k >= 2 && S.bank && S.bank.loaded && S.bank.pb != null) { const { cells, cur } = stageCells(), c = cells[cur] || cells[5], desc = (STEPS.find(x => x[0] === c.n) || ['', ''])[1];
     const eta = cur === 4 ? (S.bank.wait && !S.bank.busy ? '' : clsLine()) : cur === 2 ? (String(S.bank.txt || '').match(/[0-9]+분[^·]*남|[0-9]+분 안에[^·]*/) || [''])[0] : '';
     /* v12-09.17 원태 '현 상황을 퍼센티지로 깔끔하게, 글자가 너무 많아': 전체 % 하나 크게 + 단계마다 %·막대만, 설명·파일명·초는 [자세히] */
@@ -1337,7 +1407,7 @@ function stepBar() { const [k, amt] = stepNow();
         h('button', { type: 'button', class: 'mini', style: 'padding:8px 14px', onclick: () => { S.stepMore = !more; render(); } }, more ? '간단히' : '자세히')),
       more ? (S.bankOn ? c3lines(cells) : h('div', { class: 'c3row' }, cell3(cells[2], '자르기'), cell3(cells[3], '정답'), cell3(cells[4], '유형'))) : null,
       S.bankOn ? stallLine() : null, stallRow(),
-      cells[2].st === 'warn' && cells[2].why ? h('div', { class: 'nosolbox', style: 'font-size:13px' }, h('b', {}, '문항 0개: '), '책 줄의 [다시 자르기]를 눌러 보세요.') : null, cells[3].st === 'warn' && cells[3].why && !(S.bankOn && !more) ? h('div', { class: 'nosolbox', style: 'font-size:13px' }, h('b', {}, '정답: '), cells[3].why) : null); }   /* 원태 '이거 못하는데?': 정답이 안 붙은 이유를 쉬운 말로 */
+      cells[2].st === 'warn' && cells[2].why && !chkOn() ? h('div', { class: 'nosolbox', style: 'font-size:13px' }, h('b', {}, '문항 0개: '), '책 줄의 [다시 자르기]를 눌러 보세요.') : null, cells[3].st === 'warn' && cells[3].why && !(S.bankOn && !more) && !chkOn() ? h('div', { class: 'nosolbox', style: 'font-size:13px' }, h('b', {}, '정답: '), cells[3].why) : null); }   /* 원태 '이거 못하는데?': 정답이 안 붙은 이유를 쉬운 말로 */
   /* v12-10.49 원태 '이어하기를 눌렀는데, 이건 어떤 상황이지?': 폴더 살펴보기·파일 고르기 동안에도 예전 6칸 단계 줄 대신 v12-10.47처럼 가운데 한 줄 + [그만 두고 돌아가기]. 뒤에서 하던 유형 붙이기는 그대로 간다고 알림 */
   const bk = S.bank || {}, run = !!(bk.busy || bk.cls);
   return h('div', { class: 'card steps coll2' }, h('div', { class: 'collhd' }, h('b', {}, '새 문제 모으기')),
@@ -1361,12 +1431,12 @@ function renderCollect() {
   const subj = P.subject, coll = collOf(subj), all = allItemsOf(subj), books = {};
   all.forEach(it => { const w = bookWord(it.src); (books[w] = books[w] || []).push(it); });
   const add = w => { S.adding = { w, step: 0 }; render(); const tick = () => { S.adding.step++; if (S.adding.step < 3) { render(); setTimeout(tick, 600); } else { setColl(subj, collOf(subj).concat([w])); S.adding = null; S.toast = w + ' 문제 ' + books[w].length + '개를 모아 유형으로 나눴어요'; render(); setTimeout(() => { S.toast = null; render(); }, 2200); } }; setTimeout(tick, 600); };
-    const box = h('div', { class: 'home-wrap ccen' }, h('h1', {}, '문제 모으기'), h('p', { class: 'sub' }, '문제집 PDF나 스캔 사진을 올리면 문항을 하나씩 잘라서 우리 학원 유형으로 나눠요.'));
+    const box = h('div', { class: 'home-wrap ccen collbig' }, h('h1', {}, '문제 모으기'), h('p', { class: 'sub' }, '문제집 PDF나 스캔 사진을 올리면 문항을 하나씩 잘라서 우리 학원 유형으로 나눠요.'));
   if (S.toast) box.append(h('div', { class: 'warn', style: 'background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast));
   if (S.subjAsk && SCHEMES[S.subjAsk]) box.append(h('div', { class: 'warn', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', { style: 'flex:1' }, '모은 문제가 대부분 ' + SCHEMES[S.subjAsk].subject + '예요. 지금 유형 체계는 ' + SCHEMES[P.subject].subject + '예요.'), h('button', { type: 'button', class: 'mini on', onclick: () => { const k = S.subjAsk; S.subjAsk = null; P = autoTree(k); setColl(k, [bookWord(P.book)]); save(); S.sel = null; render(); } }, SCHEMES[S.subjAsk].subject + '로 바꾸기'), h('button', { type: 'button', class: 'mini', onclick: () => { S.subjAsk = null; render(); } }, '그대로')));
   const EMPTY = isEmptyBank(); let SBX = null;
   if (EMPTY) box.append(emptyCard()); else { { const dc = pcDownCard(); if (dc) box.append(dc); } if (!S.bankOn) { const pw = pwaLine(); if (pw) box.append(pw); } SBX = stepBar(); box.append(SBX); { const sc = S.bankOn && SBX.querySelector('.c2btns') ? null : stallCard(); if (sc) box.append(sc); } if (PCON) box.append(pcCard()); }
-  if (S.bankOn && !S.files && !EMPTY) { const bb = bankBar(); if (SBX && SBX.parentNode === box) { SBX.classList.add('one'); SBX.append(bb); } else box.append(bb); if (bankLst.card) box.append(bankLst.card); { const ic = issueCard(); if (ic) box.append(ic); } }
+  if (S.bankOn && !S.files && !EMPTY) { const bb = bankBar(); if (SBX && SBX.parentNode === box) { SBX.append(bb); const duo = h('div', { class: 'duo' }); SBX.replaceWith(duo); duo.append(SBX, chkCard()); } else box.append(bb); if (bankLst.card) box.append(bankLst.card); { const ic = issueCard(); if (ic) box.append(ic); } }
   if (S.handoff && !S.files && !BANK_OK) { const url = (/github\.io$/.test(location.hostname) || location.protocol === 'http:' ? 'bank.html' : 'https://wontaekim731.github.io/rainsafter/bank.html') + '#start=' + encodeURIComponent(JSON.stringify(S.handoff)), n = S.handoff.files.filter(f => f[1] && f[1] !== 'x' && f[1] !== '해설').length;
     box.append(h('div', { class: 'card handoff', style: 'padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:2px solid var(--blue,#2F5BFF)' }, h('div', { style: 'flex:1;min-width:240px' }, h('b', { style: 'font-size:17px' }, '다음: 문제 자르기 · 정답 붙이기'), h('p', { class: 'note', style: 'margin:4px 0 0' }, '정리한 문제집 ' + n + '권을 문제마다 잘라 단원·유형을 붙이고, 짝 해설에서 정답을 읽어 붙여요. 새 창에서 같은 폴더 「' + S.handoff.dir + '」를 한 번 더 고르면 바로 시작해요.')), h('a', { class: 'primary', href: url, target: '_blank', rel: 'noopener', style: 'text-decoration:none;display:inline-flex;align-items:center;padding:12px 20px' }, '문제 자르기 시작 →'))); }
   if (S.walk) box.append(h('div', { class: 'card', style: 'gap:8px' }, h('b', {}, '「' + S.walk.name + '」 폴더에서 PDF 찾는 중…'), h('span', { class: 'note' }, 'PDF ' + S.walk.n + '개 찾음 · 파일·폴더 ' + S.walk.seen + '개 봄' + (S.walk.at ? ' · 지금 ' + S.walk.at.slice(-40) : '')), h('div', {}, h('button', { type: 'button', class: 'mini', onclick: () => { S.walk.stop = true; } }, '그만 찾고 여기까지 가져오기'))));
@@ -1388,7 +1458,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.62';
+const START_VER = '12-10.63';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
