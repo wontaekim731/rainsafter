@@ -226,6 +226,15 @@ body .coll2{padding:18px 20px;gap:10px;align-items:center;text-align:center}
 @media(max-width:560px){.coll2 .c3row{grid-template-columns:1fr}}
 .menu .warnbtn{color:#B91C1C;font-weight:700}
 .sollist{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px;text-align:center}.sollist .solhd{font-size:14px;color:#334155}.solrow{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;align-items:center;font-size:13px}.solrow .soln{font-weight:700;color:#0F172A}.solrow.nopair .soln{color:#94A3B8;font-weight:600}.solrow.warn .note{color:#B45309;font-weight:600}
+/* v12-10.59 유형 못 정한 문제·정답 없는 문제 목록 (줄은 왼쪽 정렬) */
+#issueCard{position:relative;overflow:hidden;padding-top:64px!important}#issueCard>.collhd{position:absolute;top:0;left:0;right:0;height:46px;margin:0;display:flex;align-items:center;justify-content:center;background:#B45309;color:#fff;font-size:15px}#issueCard>.collhd b{color:#fff}
+.ischips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.ischip{all:unset;cursor:pointer;padding:6px 12px;border:1px solid #CBD5E1;border-radius:99px;font-size:13px;color:#334155}.ischip.on{background:#0F172A;color:#fff;border-color:#0F172A}
+.ccen .card .islist{align-self:stretch;width:100%;display:flex;flex-direction:column;gap:10px}
+.ccen .card .isrow{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:start;padding:10px;border:1px solid #E2E8F0;border-radius:12px;text-align:left}
+.isimg{width:220px;max-height:180px;object-fit:contain;object-position:left top;background:#fff;border-radius:6px}.isimg.none{display:flex;align-items:center;justify-content:center;height:80px;background:#F1F5F9;color:#94A3B8;font-size:13px}
+.ccen .card .istx{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;font-size:14px}.istx .iswhy{color:#B45309;font-weight:600}
+.ccen .card .isact{display:flex!important;gap:8px;flex-wrap:wrap;justify-content:flex-start!important;margin-top:6px}.issel{height:36px;border:1px solid #CBD5E1;border-radius:8px;padding:0 8px;font:inherit;font-size:14px;max-width:280px}
+.stline.soft{cursor:default}.stline .link{font-size:14px;padding:0;color:#2F5BFF;font-weight:700}
 /* v12-10.58 원태가 고른 색 초안 2 '카드 머리 색 띠': 모으기 카드 위에 색 띠 + 흰 제목 (새 문제 모으기 = 파랑, 내 문제 은행·책별로 보기 = 청록, 과목 막대도 청록) */
 .card.steps,#bankBar,#bookCard{position:relative;overflow:hidden;padding-top:64px!important}
 .card.steps>.collhd:first-child,#bankBar>.collhd,#bookCard>.collhd{position:absolute;top:0;left:0;right:0;height:46px;margin:0;display:flex;align-items:center;justify-content:center;background:#2F5BFF;color:#fff;font-size:15px;letter-spacing:0}
@@ -927,11 +936,11 @@ function stallCard() { const b = S.bank || {}; if (!b.loaded || b.busy || PCON) 
       window.showDirectoryPicker && !IN_FRAME ? h('button', { type: 'button', class: 'link', style: 'font-size:13px;padding:2px 0', onclick: bankRepick }, '업로드 창으로 고르기') : null,
       h('button', { type: 'button', class: 'link', style: 'font-size:12px;padding:2px 0;color:#64748B', onclick: () => { S.resumeSeen = 1; S.askResume = 0; S.askReset = 'new'; render(); } }, '처음부터 다시')));
   if (!b.need && b.fail > 0) return h('div', { class: 'card stall soft' }, h('div', { style: 'flex:1;min-width:260px' }, h('b', {}, '유형을 정하지 못한 문제 ' + b.fail.toLocaleString() + '개'),
-      h('p', {}, '글을 읽지 못했거나 시간이 너무 걸린 문제예요. 한 번 더 해 볼 수 있어요.')),
-    h('button', { type: 'button', class: 'ghost', style: 'padding:0 18px', onclick: () => bankPost({ type: 'qlbank-retry' }) }, '다시 해 보기'));
+      h('p', {}, '어떤 문제인지, 왜 못 정했는지 볼 수 있고 유형을 직접 고를 수도 있어요.')),
+    h('div', { style: 'display:flex;gap:8px' }, h('button', { type: 'button', class: 'primary', style: 'padding:0 18px', onclick: () => issueOpen('fail') }, '어떤 문제인지 보기'), h('button', { type: 'button', class: 'ghost', style: 'padding:0 18px', onclick: () => bankPost({ type: 'qlbank-retry' }) }, '모두 다시 해 보기')));
   return null; }
 let AUTO_RES = 0;
-addEventListener('message', e => { if (PCON || e.origin !== location.origin || !DOCK || e.source !== DOCK.firstChild.contentWindow) return; const d = e.data || {}; if (d.type !== 'qlbank-status') return; onBankStatus(d); });
+addEventListener('message', e => { if (PCON || e.origin !== location.origin || !DOCK || e.source !== DOCK.firstChild.contentWindow) return; const d = e.data || {}; if (d.type === 'qlbank-list') { if (S.issue && S.issue.kind === d.kind) { S.issueData = d; render(); } return; } if (d.type !== 'qlbank-status') return; onBankStatus(d); });
 /* v12-10.23 원태 '잘 되고 있는 건가, 알 수가 없어': 진행(쪽·문항·유형·정답·다시 자르기)이 마지막으로 움직인 시각을 기억 → 'n초 전', 1분 넘게 그대로면 노란 '멈춘 것 같아요 · [다시 시작]', 5분이면 엔진을 저절로 새로 켬(10분에 한 번까지) */
 let MOVE_SIG = '', MOVE_AT = Date.now();
 const moveSig = d => [d.cur, String(d.txt || '').replace(/ · \d+초.*$/, '').replace(/ · \d+곳에서 동시에.*$/, ''), d.pct, d.items, d.eng, d.keys, d.hqd, d.busy, d.cls].join('|');
@@ -1032,7 +1041,7 @@ async function diagAuth() { let a = null; try { a = JSON.parse(LS.getItem('qlear
 function diagData() { const b = S.bank || {}, pc = S.pc || {};
   return { v: START_VER, app: LS.getItem('qlear.app') || '', pcv: pc.version || '', engv: b.ver || '', pcon: !!PCON, pcmode: PC_MODE(), engSec: pc.eng == null ? null : pc.eng, view: S.tab || '',
     loaded: !!b.loaded, busy: !!b.busy, cls: !!b.cls, cur: b.cur || '', txt: String(b.txt || '').slice(0, 160), pct: b.pct == null ? null : b.pct, items: b.items || 0, eng: b.eng || 0, keys: b.keys || 0, need: b.need || 0, fail: b.fail || 0, wait: !!b.wait,
-    hqd: b.hqd || 0, hqt: b.hqt || 0, pb: b.pb || 0, pbd: b.pbd || 0, sb: b.sb || 0, sbd: b.sbd || 0, stallSec: stallSec(), kwhy: String(b.kwhy || '').slice(0, 260), sl: (b.sl || []).slice(0, 30), err: String(b.err || '').slice(0, 200),
+    hqd: b.hqd || 0, hqt: b.hqt || 0, pb: b.pb || 0, pbd: b.pbd || 0, sb: b.sb || 0, sbd: b.sbd || 0, stallSec: stallSec(), kwhy: String(b.kwhy || '').slice(0, 260), fw: b.fw || null, kw: b.kw || null, sl: (b.sl || []).slice(0, 30), err: String(b.err || '').slice(0, 200),
     books: (b.bl || []).slice(0, 40).map(x => [String(x[0]).slice(0, 60), x[1], x[2], String(x[3] || '').slice(0, 120), x[4], x[5], String(x[6] || '').slice(0, 160), String(x[7] || '').slice(0, 120)]), db: pc.db ? pc.db.n : null, shErr: pc.shErr ? String(pc.shErr).slice(0, 120) : '', real: REAL.length, ua: navigator.userAgent.slice(0, 120) }; }
 async function diagSend(force) { if (!diagOn() || IN_FRAME) return; const d = diagData(), sig = JSON.stringify(Object.assign({}, d, { stallSec: Math.floor(d.stallSec / 60) }));
   if (!force && sig === DIAG_LAST && Date.now() - DIAG_AT < 5 * 60e3) return;
@@ -1251,11 +1260,30 @@ function c3lines(cells) { const b = S.bank || {}, it = b.items || 0, f = (x, y) 
   return h('div', { class: 'c3lines' },
     ln('자르기', b.pb ? f(b.pbd || 0, b.pb) : 0, (b.pb ? (b.pbd || 0) + '/' + b.pb + '권 · ' : '') + n(it) + '문제', ct.st === 'warn' ? 'warn' : 'cut', ct.why || ''),
     ln('정답', f(b.keys, it), b.keys ? n(b.keys) + '문제에 정답' : (at.lbl || '정답 없음'), at.st === 'warn' ? 'warn' : 'ans', at.why || ''),
-    ln('유형', f(b.eng, it), n(b.eng) + '문제 정함' + (b.fail ? ' · ' + n(b.fail) + '개 못 정함' : ''), 'typ', '')); }
+    ln('유형', f(b.eng, it), n(b.eng) + '문제 정함' + (b.fail ? ' · ' + n(b.fail) + '개 못 정함' : ''), 'typ', ''),
+    it > (b.keys || 0) && !PCON ? h('button', { type: 'button', class: 'link', style: 'font-size:13px;align-self:center', onclick: () => issueOpen('nokey') }, '정답 없는 문제 ' + n(it - (b.keys || 0)) + '개 · 왜 없는지 보기') : null); }
+/* v12-10.59 원태 '왜 계속 오류가 남아 있지?' '에러를 확인할 수 있어야지, 사용자가': 유형 못 정한 문제·정답 없는 문제를 그림·책·쪽·번호·까닭과 함께 목록으로. 못 정한 문제는 유형을 직접 고르거나 하나씩 다시 해 봄 */
+function issueOpen(kind, o) { S.issue = Object.assign({ kind, why: '', book: '', off: 0 }, o || {}); S.issueData = null; bankPost({ type: 'qlbank-list', kind, why: S.issue.why, book: S.issue.book, off: S.issue.off, lim: 20 }); render(); setTimeout(() => { const c = document.getElementById('issueCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
+const issueAgain = (ms) => setTimeout(() => { if (S.issue) bankPost({ type: 'qlbank-list', kind: S.issue.kind, why: S.issue.why, book: S.issue.book, off: S.issue.off, lim: 20 }); }, ms || 900);
+function issueCard() { const I = S.issue; if (!I || PCON) return null; const D = S.issueData, fail = I.kind === 'fail', go = o => issueOpen(I.kind, Object.assign({ why: I.why, book: I.book, off: 0 }, o));
+  const head = h('div', { class: 'collhd' }, h('b', {}, fail ? '유형 못 정한 문제' : '정답 없는 문제'));
+  const close = h('div', { style: 'text-align:center' }, h('button', { type: 'button', class: 'mini', onclick: () => { S.issue = null; S.issueData = null; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }, '닫기'));
+  if (!D) return h('div', { id: 'issueCard', class: 'card', style: 'scroll-margin-top:16px' }, head, h('span', { class: 'note' }, '불러오는 중…'), close);
+  const tot = Object.values(D.counts || {}).reduce((a, x) => a + x, 0), chip = (k, t, n) => h('button', { type: 'button', class: 'ischip' + ((I.why || '') === k ? ' on' : ''), onclick: () => go({ why: k }) }, t + ' ' + n.toLocaleString());
+  const chips = h('div', { class: 'ischips' }, chip('', '전체', tot), ...Object.entries(D.counts || {}).sort((a, c) => c[1] - a[1]).map(([k, n]) => chip(k, (D.names || {})[k] || (k === 'old' ? '까닭 없음 (예전 기록)' : k), n)));
+  const row = it => h('div', { class: 'isrow' }, it.th ? h('img', { class: 'isimg', src: it.th, alt: it.bn + ' ' + it.no + '번' }) : h('div', { class: 'isimg none' }, '그림 없음'),
+    h('div', { class: 'istx' }, h('b', {}, it.bn), h('span', {}, /쪽/.test(it.no) ? it.no + ' (PDF ' + it.page + '쪽)' : it.page + '쪽 · ' + it.no + '번'), h('span', { class: 'iswhy' }, it.wt), it.msg ? h('span', { class: 'note', style: 'font-size:12px' }, it.msg) : null,
+      fail ? h('div', { class: 'isact' }, h('select', { class: 'issel', 'aria-label': it.bn + ' ' + it.no + ' 유형 고르기', onchange: e => { if (!e.target.value) return; bankPost({ type: 'qlbank-settype', id: it.id, code: e.target.value }); S.toast = '유형을 정했어요'; issueAgain(); setTimeout(() => { S.toast = null; render(); }, 2500); } },
+          h('option', { value: '' }, '유형 직접 고르기'), ...((D.opts || {})[it.sj] || Object.values(D.opts || {}).flat()).map(([c, nm]) => h('option', { value: c }, nm))),
+        h('button', { type: 'button', class: 'mini', onclick: () => { bankPost({ type: 'qlbank-retry', ids: [it.id] }); S.toast = '이 문제를 다시 읽어요'; issueAgain(4000); setTimeout(() => { S.toast = null; render(); }, 2500); } }, '다시 해 보기')) : null));
+  const nav = D.total > 20 ? h('div', { style: 'display:flex;gap:10px;justify-content:center;align-items:center' }, h('button', { type: 'button', class: 'mini', disabled: D.off <= 0 ? 'disabled' : null, onclick: () => go({ off: Math.max(0, D.off - 20) }) }, '이전'), h('span', { class: 'note' }, (D.off + 1) + '–' + Math.min(D.total, D.off + 20) + ' / ' + D.total.toLocaleString()), h('button', { type: 'button', class: 'mini', disabled: D.off + 20 >= D.total ? 'disabled' : null, onclick: () => go({ off: D.off + 20 }) }, '다음')) : null;
+  return h('div', { id: 'issueCard', class: 'card', style: 'scroll-margin-top:16px;gap:12px' }, head,
+    h('span', { class: 'note' }, fail ? '까닭을 눌러 골라 볼 수 있어요. 같은 까닭이 반복되면 [다시 해 보기]로는 안 바뀌니 유형을 직접 골라 주세요.' : '까닭을 눌러 골라 볼 수 있어요. 해설 짝은 폴더를 다시 고를 때 파일 목록의 짝 칸에서 바꿀 수 있어요.'),
+    chips, D.items.length ? h('div', { class: 'islist' }, ...D.items.map(row)) : h('span', { class: 'note' }, fail ? '유형 못 정한 문제가 없어요' : '정답 없는 문제가 없어요'), nav, close); }
 /* v12-10.57: 멈춤 안내는 큰 노란 상자 대신 왼쪽 카드 안 한 줄 (같은 [이어 하기] = bankResume) */
 function stallLine() { const b = S.bank || {}; if (!b.loaded || b.busy || PCON) return null;
   if (b.need > 0 && b.wait) return h('button', { type: 'button', class: 'stline', title: S.dirHandle && !IN_FRAME ? '[이어 하기]를 누르고 「허용」하면 남은 문제부터 이어서 붙여요' : '같은 폴더를 한 번 더 고르면 이어서 붙여요', onclick: bankResume }, h('span', {}, '유형 기다리는 문제 ' + b.need.toLocaleString() + '개'), h('b', {}, S.dirHandle && !IN_FRAME ? '이어 하기 ›' : '같은 폴더 고르기 ›'));
-  if (!b.need && b.fail > 0) return h('button', { type: 'button', class: 'stline soft', title: '글을 읽지 못했거나 시간이 너무 걸린 문제예요', onclick: () => bankPost({ type: 'qlbank-retry' }) }, h('span', {}, '유형 못 정한 문제 ' + b.fail.toLocaleString() + '개'), h('b', {}, '다시 해 보기 ›'));
+  if (!b.need && b.fail > 0) return h('div', { class: 'stline soft' }, h('span', {}, '유형 못 정한 문제 ' + b.fail.toLocaleString() + '개'), h('button', { type: 'button', class: 'link', onclick: () => issueOpen('fail') }, '어떤 문제인지 보기'), h('button', { type: 'button', class: 'link', onclick: () => bankPost({ type: 'qlbank-retry' }) }, '모두 다시 해 보기'));
   return null; }
 function stepBar() { const [k, amt] = stepNow();
   if (k >= 2 && S.bank && S.bank.loaded && S.bank.pb != null) { const { cells, cur } = stageCells(), c = cells[cur] || cells[5], desc = (STEPS.find(x => x[0] === c.n) || ['', ''])[1];
@@ -1310,7 +1338,7 @@ function renderCollect() {
   if (S.subjAsk && SCHEMES[S.subjAsk]) box.append(h('div', { class: 'warn', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', { style: 'flex:1' }, '모은 문제가 대부분 ' + SCHEMES[S.subjAsk].subject + '예요. 지금 유형 체계는 ' + SCHEMES[P.subject].subject + '예요.'), h('button', { type: 'button', class: 'mini on', onclick: () => { const k = S.subjAsk; S.subjAsk = null; P = autoTree(k); setColl(k, [bookWord(P.book)]); save(); S.sel = null; render(); } }, SCHEMES[S.subjAsk].subject + '로 바꾸기'), h('button', { type: 'button', class: 'mini', onclick: () => { S.subjAsk = null; render(); } }, '그대로')));
   const EMPTY = isEmptyBank(); let SBX = null;
   if (EMPTY) box.append(emptyCard()); else { { const dc = pcDownCard(); if (dc) box.append(dc); } if (!S.bankOn) { const pw = pwaLine(); if (pw) box.append(pw); } SBX = stepBar(); box.append(SBX); { const sc = S.bankOn && SBX.querySelector('.c2btns') ? null : stallCard(); if (sc) box.append(sc); } if (PCON) box.append(pcCard()); }
-  if (S.bankOn && !S.files && !EMPTY) { const bb = bankBar(); if (SBX && SBX.parentNode === box && !S.collAdv) { const duo = h('div', { class: 'duo' }); SBX.replaceWith(duo); duo.append(SBX, bb); } else box.append(bb); if (bankLst.card) box.append(bankLst.card); }
+  if (S.bankOn && !S.files && !EMPTY) { const bb = bankBar(); if (SBX && SBX.parentNode === box && !S.collAdv) { const duo = h('div', { class: 'duo' }); SBX.replaceWith(duo); duo.append(SBX, bb); } else box.append(bb); if (bankLst.card) box.append(bankLst.card); { const ic = issueCard(); if (ic) box.append(ic); } }
   if (S.handoff && !S.files && !BANK_OK) { const url = (/github\.io$/.test(location.hostname) || location.protocol === 'http:' ? 'bank.html' : 'https://wontaekim731.github.io/rainsafter/bank.html') + '#start=' + encodeURIComponent(JSON.stringify(S.handoff)), n = S.handoff.files.filter(f => f[1] && f[1] !== 'x' && f[1] !== '해설').length;
     box.append(h('div', { class: 'card handoff', style: 'padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:2px solid var(--blue,#2F5BFF)' }, h('div', { style: 'flex:1;min-width:240px' }, h('b', { style: 'font-size:17px' }, '다음: 문제 자르기 · 정답 붙이기'), h('p', { class: 'note', style: 'margin:4px 0 0' }, '정리한 문제집 ' + n + '권을 문제마다 잘라 단원·유형을 붙이고, 짝 해설에서 정답을 읽어 붙여요. 새 창에서 같은 폴더 「' + S.handoff.dir + '」를 한 번 더 고르면 바로 시작해요.')), h('a', { class: 'primary', href: url, target: '_blank', rel: 'noopener', style: 'text-decoration:none;display:inline-flex;align-items:center;padding:12px 20px' }, '문제 자르기 시작 →'))); }
   if (S.walk) box.append(h('div', { class: 'card', style: 'gap:8px' }, h('b', {}, '「' + S.walk.name + '」 폴더에서 PDF 찾는 중…'), h('span', { class: 'note' }, 'PDF ' + S.walk.n + '개 찾음 · 파일·폴더 ' + S.walk.seen + '개 봄' + (S.walk.at ? ' · 지금 ' + S.walk.at.slice(-40) : '')), h('div', {}, h('button', { type: 'button', class: 'mini', onclick: () => { S.walk.stop = true; } }, '그만 찾고 여기까지 가져오기'))));
@@ -1332,7 +1360,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.58';
+const START_VER = '12-10.59';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
