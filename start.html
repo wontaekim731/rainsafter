@@ -374,6 +374,32 @@ body .collbig{zoom:1.15}
 .rvrow.err .rvcnt{color:#B45309}
 .collbig .rvrow .rvbtn{font-size:13px;padding:6px 10px;width:100%;text-align:center!important}
 .rvok{font-size:15px;color:#0F766E;font-weight:700;padding:12px 0}
+/* v12-10.67 검토 목록(잘린 문제 등): 머리 왼쪽·회색, 자른 그림 크게, 쪽 전체 작은 그림 */
+#issueCard{padding:20px 22px!important;overflow:visible}
+#issueCard>.collhd{position:static!important;height:auto!important;background:none!important;color:#0F172A!important;justify-content:flex-start!important;gap:10px;align-items:baseline!important;font-size:17px!important;border-bottom:1px solid #E2E8F0;padding-bottom:8px}
+#issueCard>.collhd b{color:#0F172A!important}#issueCard .ishn{font-size:14px;font-weight:700;color:#475569}
+.ccen #issueCard{align-items:stretch}.ccen #issueCard>.note,.ccen #issueCard .istx,.ccen #issueCard .istx *{text-align:left}
+.ccen #issueCard .ischips{justify-content:flex-start}
+.ccen #issueCard .isbulk{display:flex;justify-content:flex-start;gap:8px}
+.ccen .card .isrow.isrow2{grid-template-columns:minmax(0,1fr) 150px minmax(220px,300px);gap:18px;padding:14px}
+.iscrop{min-width:0;overflow:auto;max-height:520px;background:#fff;border:1px solid #F1F5F9;border-radius:8px;padding:6px}
+.isimg2{display:block;max-width:100%;height:auto}
+.pgthumb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;align-items:center;width:150px}
+.pgthumb.wait{cursor:default;min-height:120px;justify-content:center;background:#F8FAFC;border-radius:8px;font-size:12px;color:#94A3B8;text-align:center!important;padding:8px}
+.pgfr{position:relative;display:block;width:100%;line-height:0;border:1px solid #CBD5E1;border-radius:4px;overflow:hidden;background:#fff}
+.pgfr img{display:block;width:100%;height:auto}
+.pgbx{position:absolute;box-sizing:border-box;border-radius:2px}
+.pgbx.me{border:2px solid #DC2626;background:rgba(220,38,38,.12)}
+.pgbx.up{border:2px dashed #2F5BFF;background:rgba(47,91,255,.08)}
+.pgcap{font-size:12px;color:#475569;font-weight:600}
+.pgthumb:hover .pgfr{border-color:#2F5BFF}
+.pgmodal{position:fixed;inset:0;z-index:999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+.pgmbox{background:#fff;border-radius:14px;max-width:min(900px,96vw);max-height:94vh;display:flex;flex-direction:column;overflow:hidden}
+.pgmhd{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid #E2E8F0;font-size:14px}.pgmhd .mini{margin-left:auto}
+.pgkey{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#334155}.pgkey:before{content:'';width:14px;height:10px;border-radius:2px}
+.pgkey.me:before{border:2px solid #DC2626;background:rgba(220,38,38,.12)}.pgkey.up:before{border:2px dashed #2F5BFF}
+.pgmscroll{overflow:auto;padding:10px}.pgfr.big{width:min(860px,90vw)}
+@media (max-width:1100px){.ccen .card .isrow.isrow2{grid-template-columns:minmax(0,1fr) 130px}.ccen .card .isrow.isrow2>.istx{grid-column:1/-1}}
 </style>
 
 </head>
@@ -1069,7 +1095,7 @@ function stallCard() { const b = S.bank || {}; if (!b.loaded || b.busy || PCON) 
     h('div', { style: 'display:flex;gap:8px' }, h('button', { type: 'button', class: 'primary', style: 'padding:0 18px', onclick: () => issueOpen('fail') }, '어떤 문제인지 보기'), h('button', { type: 'button', class: 'ghost', style: 'padding:0 18px', onclick: () => bankPost({ type: 'qlbank-retry' }) }, '모두 다시 해 보기')));
   return null; }
 let AUTO_RES = 0;
-addEventListener('message', e => { if (PCON || e.origin !== location.origin || !DOCK || e.source !== DOCK.firstChild.contentWindow) return; const d = e.data || {}; if (d.type === 'qlbank-list') { if (S.issue && S.issue.kind === d.kind) { S.issueData = d; render(); } return; } if (d.type === 'qlbank-done') { S.issueMsg = { ok: !!d.ok, t: String(d.msg || '') }; S.issueBusy = null; render(); issueAgain(300); clearTimeout(S._imT); S._imT = setTimeout(() => { S.issueMsg = null; render(); }, 6000); return; } if (d.type !== 'qlbank-status') return; onBankStatus(d); });
+addEventListener('message', e => { if (PCON || e.origin !== location.origin || !DOCK || e.source !== DOCK.firstChild.contentWindow) return; const d = e.data || {}; if (d.type === 'qlbank-list') { if (S.issue && S.issue.kind === d.kind) { S.issueData = d; render(); } return; } if (d.type === 'qlbank-pageimg') { S.pgImg = S.pgImg || {}; S.pgImg[d.id] = d; document.querySelectorAll('.pgthumb').forEach(el => { if (el.dataset.id === d.id) el.replaceWith(pgThumb(d.id)); }); if (S.pgBig === d.id) render(); return; } if (d.type === 'qlbank-done') { S.pgImg = {}; S.pgAsk = {}; S.issueMsg = { ok: !!d.ok, t: String(d.msg || '') }; S.issueBusy = null; render(); issueAgain(300); clearTimeout(S._imT); S._imT = setTimeout(() => { S.issueMsg = null; render(); }, 6000); return; } if (d.type !== 'qlbank-status') return; onBankStatus(d); });
 /* v12-10.23 원태 '잘 되고 있는 건가, 알 수가 없어': 진행(쪽·문항·유형·정답·다시 자르기)이 마지막으로 움직인 시각을 기억 → 'n초 전', 1분 넘게 그대로면 노란 '멈춘 것 같아요 · [다시 시작]', 5분이면 엔진을 저절로 새로 켬(10분에 한 번까지) */
 let MOVE_SIG = '', MOVE_AT = Date.now();
 const moveSig = d => [d.cur, String(d.txt || '').replace(/ · \d+초.*$/, '').replace(/ · \d+곳에서 동시에.*$/, ''), d.pct, d.items, d.eng, d.keys, d.hqd, d.busy, d.cls].join('|');
@@ -1170,7 +1196,7 @@ async function diagAuth() { let a = null; try { a = JSON.parse(LS.getItem('qlear
 function diagData() { const b = S.bank || {}, pc = S.pc || {};
   return { v: START_VER, app: LS.getItem('qlear.app') || '', pcv: pc.version || '', engv: b.ver || '', pcon: !!PCON, pcmode: PC_MODE(), engSec: pc.eng == null ? null : pc.eng, view: S.tab || '',
     loaded: !!b.loaded, busy: !!b.busy, cls: !!b.cls, cur: b.cur || '', txt: String(b.txt || '').slice(0, 160), pct: b.pct == null ? null : b.pct, items: b.items || 0, eng: b.eng || 0, keys: b.keys || 0, need: b.need || 0, fail: b.fail || 0, wait: !!b.wait,
-    hqd: b.hqd || 0, hqt: b.hqt || 0, pb: b.pb || 0, pbd: b.pbd || 0, sb: b.sb || 0, sbd: b.sbd || 0, stallSec: stallSec(), kwhy: String(b.kwhy || '').slice(0, 260), fw: b.fw || null, fr: b.fr || null, kw: b.kw || null, sl: (b.sl || []).slice(0, 30), err: String(b.err || '').slice(0, 200),
+    hqd: b.hqd || 0, hqt: b.hqt || 0, pb: b.pb || 0, pbd: b.pbd || 0, sb: b.sb || 0, sbd: b.sbd || 0, stallSec: stallSec(), kwhy: String(b.kwhy || '').slice(0, 260), fw: b.fw || null, fr: b.fr || null, frl: (b.frl || []).slice(0, 60), kw: b.kw || null, sl: (b.sl || []).slice(0, 30), err: String(b.err || '').slice(0, 200),
     books: (b.bl || []).slice(0, 40).map(x => [String(x[0]).slice(0, 60), x[1], x[2], String(x[3] || '').slice(0, 120), x[4], x[5], String(x[6] || '').slice(0, 160), String(x[7] || '').slice(0, 120)]), db: pc.db ? pc.db.n : null, shErr: pc.shErr ? String(pc.shErr).slice(0, 120) : '', real: REAL.length, ua: navigator.userAgent.slice(0, 120) }; }
 async function diagSend(force) { if (!diagOn() || IN_FRAME) return; const d = diagData(), sig = JSON.stringify(Object.assign({}, d, { stallSec: Math.floor(d.stallSec / 60) }));
   if (!force && sig === DIAG_LAST && Date.now() - DIAG_AT < 5 * 60e3) return;
@@ -1448,8 +1474,17 @@ function c3lines(cells) { const b = S.bank || {}, it = b.items || 0, f = (x, y) 
 /* v12-10.59 원태 '왜 계속 오류가 남아 있지?' '에러를 확인할 수 있어야지, 사용자가': 유형 못 정한 문제·정답 없는 문제를 그림·책·쪽·번호·까닭과 함께 목록으로. 못 정한 문제는 유형을 직접 고르거나 하나씩 다시 해 봄 */
 function issueOpen(kind, o) { S.issue = Object.assign({ kind, why: '', book: '', off: 0 }, o || {}); S.issueData = null; bankPost({ type: 'qlbank-list', kind, why: S.issue.why, book: S.issue.book, off: S.issue.off, lim: 20 }); render(); setTimeout(() => { const c = document.getElementById('issueCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
 const issueAgain = (ms) => setTimeout(() => { if (S.issue) bankPost({ type: 'qlbank-list', kind: S.issue.kind, why: S.issue.why, book: S.issue.book, off: S.issue.off, lim: 20 }); }, ms || 900);
-function issueCard() { const I = S.issue; if (!I || PCON) return null; const D = S.issueData, fail = I.kind === 'fail', frag = I.kind === 'frag', go = o => issueOpen(I.kind, Object.assign({ why: I.why, book: I.book, off: 0 }, o));
-  const head = h('div', { class: 'collhd' }, h('b', {}, fail ? '유형 미지정 문제' : frag ? '잘린 문제' : '정답 미연결 문제'));
+/* v12-10.67 원태 '캡처 그림이 잘 안 보여': 목록 그림은 가로 220px 칸에 맞춰 줄여 한 줄 조각이 실처럼 보였다 → 자른 그림을 종이 크기쯤(가로 최대 칸 너비)으로, 옆에 쪽 전체 작은 그림(빨간 칸 = 이 조각, 파란 칸 = 바로 위 문제), 누르면 크게 */
+function pgBoxes(d) { const bx = (r, c) => r ? h('i', { class: 'pgbx ' + c, style: 'left:' + (r.x * 100).toFixed(2) + '%;top:' + (r.y * 100).toFixed(2) + '%;width:' + (r.w * 100).toFixed(2) + '%;height:' + (r.h * 100).toFixed(2) + '%' }) : null; return [bx(d.up, 'up'), bx(d.me, 'me')]; }
+function pgThumb(id, page) { S.pgImg = S.pgImg || {}; S.pgAsk = S.pgAsk || {}; const d = S.pgImg[id];
+  if (!d) { if (!S.pgAsk[id]) { S.pgAsk[id] = 1; bankPost({ type: 'qlbank-pageimg', id }); } return h('div', { class: 'pgthumb wait', 'data-id': id }, h('span', {}, (page ? page + '쪽 ' : '') + '그림 불러오는 중…')); }
+  if (!d.ok) return h('div', { class: 'pgthumb wait', 'data-id': id }, h('span', {}, d.msg || '쪽을 열지 못했어요'));
+  return h('button', { type: 'button', class: 'pgthumb', 'data-id': id, title: d.page + '쪽 크게 보기', onclick: () => { S.pgBig = id; render(); } }, h('span', { class: 'pgfr' }, h('img', { src: d.src, alt: d.page + '쪽' }), ...pgBoxes(d)), h('span', { class: 'pgcap' }, d.page + '쪽 크게 보기')); }
+function pgModal() { const id = S.pgBig, d = id && S.pgImg && S.pgImg[id]; if (!d || !d.ok) return null; const close = () => { S.pgBig = null; render(); };
+  return h('div', { class: 'pgmodal', onclick: close }, h('div', { class: 'pgmbox', onclick: e => e.stopPropagation() }, h('div', { class: 'pgmhd' }, h('b', {}, d.page + '쪽'), h('span', { class: 'pgkey me' }, '이 조각'), d.up ? h('span', { class: 'pgkey up' }, '바로 위 문제' + (d.upNo ? ' ' + d.upNo + '번' : '')) : null, h('button', { type: 'button', class: 'mini', onclick: close }, '닫기')),
+    h('div', { class: 'pgmscroll' }, h('span', { class: 'pgfr big' }, h('img', { src: d.src, alt: d.page + '쪽' }), ...pgBoxes(d))))); }
+function issueCard() { const I = S.issue; if (!I || PCON) return null; const D = S.issueData, D0 = D, fail = I.kind === 'fail', frag = I.kind === 'frag', go = o => issueOpen(I.kind, Object.assign({ why: I.why, book: I.book, off: 0 }, o));
+  const head = h('div', { class: 'collhd' }, h('b', {}, fail ? '유형 미지정 문제' : frag ? '잘린 문제' : '정답 미연결 문제'), D0 && D0.total ? h('span', { class: 'ishn' }, D0.total.toLocaleString() + '개') : null);
   /* v12-10.61 원태 '거의 캡쳐가 잘못된것들인데': 줄마다 [앞 문제에 붙이기]·[잘못 잘림 · 빼기]·[이 쪽 다시 자르기] */
   const act = (it, m, t) => { S.issueBusy = it.id; S.issueMsg = { ok: true, t }; bankPost(Object.assign({ id: it.id }, m)); render(); };
   const fix = it => h('div', { class: 'isact' }, it.up ? h('button', { type: 'button', class: 'mini', disabled: S.issueBusy ? 'disabled' : null, onclick: () => act(it, { type: 'qlbank-merge' }, '위 문제에 붙이는 중…') }, '위 ' + it.up + '번에 붙이기') : null,
@@ -1459,16 +1494,16 @@ function issueCard() { const I = S.issue; if (!I || PCON) return null; const D =
   if (!D) return h('div', { id: 'issueCard', class: 'card', style: 'scroll-margin-top:16px' }, head, h('span', { class: 'note' }, '불러오는 중…'), close);
   const tot = Object.values(D.counts || {}).reduce((a, x) => a + x, 0), chip = (k, t, n) => h('button', { type: 'button', class: 'ischip' + ((I.why || '') === k ? ' on' : ''), onclick: () => go({ why: k }) }, t + ' ' + n.toLocaleString());
   const chips = h('div', { class: 'ischips' }, chip('', '전체', tot), ...Object.entries(D.counts || {}).sort((a, c) => c[1] - a[1]).map(([k, n]) => chip(k, (D.names || {})[k] || (k === 'old' ? '까닭 없음 (예전 기록)' : k), n)));
-  const row = it => h('div', { class: 'isrow' }, it.th ? h('img', { class: 'isimg', src: it.th, alt: it.bn + ' ' + it.no + '번' }) : h('div', { class: 'isimg none' }, '그림 없음'),
+  const row = it => h('div', { class: 'isrow isrow2' }, h('div', { class: 'iscrop' }, it.th ? h('img', { class: 'isimg2', src: it.th, alt: it.bn + ' ' + it.no + '번', onload: e => { const m = e.target, nw = m.naturalWidth; m.style.width = Math.round(nw >= 1000 ? nw * 0.45 : Math.min(nw * 1.2, 640)) + 'px'; } }) : h('div', { class: 'isimg none' }, '그림 없음')), pgThumb(it.id, it.page),
     h('div', { class: 'istx' }, h('b', {}, it.bn), h('span', {}, /쪽/.test(it.no) ? it.no + ' (PDF ' + it.page + '쪽)' : it.page + '쪽 · ' + it.no + '번'), h('span', { class: 'iswhy' }, it.wt), it.msg ? h('span', { class: 'note', style: 'font-size:12px' }, it.msg) : null,
       fail ? h('div', { class: 'isact' }, h('select', { class: 'issel', 'aria-label': it.bn + ' ' + it.no + ' 유형 고르기', onchange: e => { if (!e.target.value) return; bankPost({ type: 'qlbank-settype', id: it.id, code: e.target.value }); S.toast = '유형을 정했어요'; issueAgain(); setTimeout(() => { S.toast = null; render(); }, 2500); } },
           h('option', { value: '' }, '유형 직접 고르기'), ...((D.opts || {})[it.sj] || Object.values(D.opts || {}).flat()).map(([c, nm]) => h('option', { value: c }, nm))),
         h('button', { type: 'button', class: 'mini', onclick: () => { bankPost({ type: 'qlbank-retry', ids: [it.id] }); S.toast = '이 문제를 다시 읽어요'; issueAgain(4000); setTimeout(() => { S.toast = null; render(); }, 2500); } }, '다시 해 보기')) : null, fail || frag ? fix(it) : null));
   const nav = D.total > 20 ? h('div', { style: 'display:flex;gap:10px;justify-content:center;align-items:center' }, h('button', { type: 'button', class: 'mini', disabled: D.off <= 0 ? 'disabled' : null, onclick: () => go({ off: Math.max(0, D.off - 20) }) }, '이전'), h('span', { class: 'note' }, (D.off + 1) + '–' + Math.min(D.total, D.off + 20) + ' / ' + D.total.toLocaleString()), h('button', { type: 'button', class: 'mini', disabled: D.off + 20 >= D.total ? 'disabled' : null, onclick: () => go({ off: D.off + 20 }) }, '다음')) : null;
   const msg = S.issueMsg ? h('div', { class: 'ismsg' + (S.issueMsg.ok ? '' : ' bad') }, S.issueMsg.t) : null;
-  const bulk = fail && D.total ? h('div', { style: 'display:flex;justify-content:center' }, h('button', { type: 'button', class: 'mini', onclick: () => { bankPost({ type: 'qlbank-retry' }); S.issueMsg = { ok: true, t: '모두 다시 해 보는 중…' }; render(); } }, '모두 다시 해 보기')) : frag && D.total ? h('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:6px' }, h('button', { type: 'button', class: 'primary', disabled: S.issueBusy ? 'disabled' : null, onclick: () => { S.issueBusy = 'all'; S.issueMsg = { ok: true, t: '정리하는 중…' }; bankPost({ type: 'qlbank-fragfix' }); render(); } }, '한 번에 정리'), h('span', { class: 'note', style: 'font-size:13px' }, '보기만 잘린 조각은 바로 위 문제에 붙이고, 빈 조각은 빼요. 한 줄 조각은 진짜 짧은 문제일 수도 있어서 직접 골라 주세요.')) : null;
-  return h('div', { id: 'issueCard', class: 'card', style: 'scroll-margin-top:16px;gap:12px' }, head,
-    h('span', { class: 'note' }, frag ? '문제 번호를 잘못 잡아 한 문제가 두 조각으로 잘린 것들이에요. 그림을 보고 위 문제에 붙이거나 빼 주세요.' : fail ? '까닭을 눌러 골라 볼 수 있어요. 같은 까닭이 반복되면 [다시 해 보기]로는 안 바뀌니 유형을 직접 골라 주세요.' : '까닭별로 골라 볼 수 있어요. 답지가 없는 책은 답지 PDF를 더하고, 짝이 틀린 해설은 해설 짝을 바꿔 주세요.'),
+  const bulk = fail && D.total ? h('div', { class: 'isbulk' }, h('button', { type: 'button', class: 'mini', onclick: () => { bankPost({ type: 'qlbank-retry' }); S.issueMsg = { ok: true, t: '모두 다시 해 보는 중…' }; render(); } }, '모두 다시 해 보기')) : frag && D.total ? h('div', { class: 'isbulk' }, h('button', { type: 'button', class: 'mini', title: '보기(①~⑤)만 잘린 조각은 바로 위 문제에 붙이고, 빈 조각은 빼요. 나머지는 그림을 보고 직접 골라 주세요.', disabled: S.issueBusy ? 'disabled' : null, onclick: () => { S.issueBusy = 'all'; S.issueMsg = { ok: true, t: '정리하는 중…' }; bankPost({ type: 'qlbank-fragfix' }); render(); } }, '보기·빈 조각 한 번에 정리')) : null;
+  return h('div', { id: 'issueCard', class: 'card', style: 'scroll-margin-top:16px;gap:12px' }, pgModal(), head,
+    h('span', { class: 'note' }, frag ? '번호를 잘못 잡아 문제가 둘로 잘렸거나, 문제가 아닌 곳을 자른 것들이에요. 쪽 그림의 빨간 칸이 이 조각, 파란 칸이 바로 위 문제예요.' : fail ? '까닭을 눌러 골라 볼 수 있어요. 같은 까닭이 반복되면 [다시 해 보기]로는 안 바뀌니 유형을 직접 골라 주세요.' : '까닭별로 골라 볼 수 있어요. 답지가 없는 책은 답지 PDF를 더하고, 짝이 틀린 해설은 해설 짝을 바꿔 주세요.'),
     !fail && !frag && !PCON ? h('div', { class: 'isact', style: 'justify-content:center!important' }, !IN_FRAME ? h('button', { type: 'button', class: 'mini', onclick: () => pickFolder(false) }, '답지 PDF 추가하기') : null, h('button', { type: 'button', class: 'mini', onclick: openBooks }, '해설 짝 바꾸기')) : null,
     msg, bulk, chips, D.items.length ? h('div', { class: 'islist' }, ...D.items.map(row)) : h('span', { class: 'note' }, fail ? '유형 못 정한 문제가 없어요' : frag ? '잘못 잘린 조각이 없어요' : '정답 없는 문제가 없어요'), nav, close); }
 /* v12-10.57: 멈춤 안내는 큰 노란 상자 대신 왼쪽 카드 안 한 줄 (같은 [이어 하기] = bankResume) */
@@ -1558,7 +1593,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.66';
+const START_VER = '12-10.67';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
