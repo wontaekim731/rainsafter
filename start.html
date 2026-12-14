@@ -216,7 +216,7 @@ body .coll2{padding:18px 20px;gap:10px;align-items:center;text-align:center}
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch;width:100%}.duo>.card{justify-content:center;align-items:center;min-height:440px;margin:0}@media(max-width:1100px){.duo{grid-template-columns:1fr}.duo>.card{min-height:0}}
 .c2ring{position:relative;width:190px;height:190px;margin:0 auto}.c2ring svg{display:block}.c2ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 40px 'Space Grotesk',sans-serif;color:#0F172A}
 .banknums{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%}.bigrow{display:flex;gap:30px;justify-content:center;flex-wrap:wrap}.bign{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:80px}.bign b{font:900 38px 'Space Grotesk',sans-serif;color:#0F172A;line-height:1.1}.bign span{font-size:14px;color:#64748B;font-weight:700}
-.sjbars{display:flex;flex-direction:column;gap:8px;width:min(100%,440px);align-items:stretch}.sjbar{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:100px 1fr 64px;gap:10px;align-items:center;padding:4px 8px;border-radius:8px}.sjbar:hover{background:#F1F5F9}.sjbar .sjn{font-size:14px;font-weight:700;color:#334155;text-align:center}.sjbar .sbar{height:12px}.sjbar .sjc{font-size:14px;color:#475569;text-align:center}
+.sjbars{display:flex;flex-direction:column;gap:8px;width:min(100%,440px);align-items:stretch}.sjbar{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:100px 1fr 64px;gap:10px;align-items:center;padding:4px 8px;border-radius:8px}.sjbar:hover{background:#F1F5F9}.sjbar .sjn{font-size:14px;font-weight:700;color:#334155;text-align:center}.sjbar .sbar{height:12px}.sjbar .sjcn{font-size:14px;color:#475569;text-align:center}.ccen .card .sjbars{align-self:stretch;margin:0 auto}.ccen .card .sjbar{align-self:stretch;width:100%}.sjbar .sbar{display:block;width:100%}
 .coll2 .c2now{margin-top:0;justify-content:center;max-width:100%;font-size:13px;font-weight:600;color:#64748B}.coll2 .c2now.warn{color:#9A3412}
 .coll2 .c2btns{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .coll2 .c3row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,640px);margin:4px auto 0}
@@ -1110,7 +1110,7 @@ function bankSum(nb) { const b = S.bank || {}, st = clsStats(REAL), all = st.all
   const ty = b.eng != null ? b.eng : REAL.filter(it => it.code).length, bigN = (n, l) => h('div', { class: 'bign' }, h('b', {}, Number(n || 0).toLocaleString()), h('span', {}, l));
   const cnt = {}; REAL.forEach(it => { const sj = itemSj(it); if (sj) cnt[sj] = (cnt[sj] || 0) + 1; }); const sjs = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x]).slice(0, 5), mx = Math.max(1, ...sjs.map(k => cnt[k]));
   return h('div', { class: 'banknums' }, h('div', { class: 'bigrow' }, bigN(nb || 0, '책'), bigN(all, '문제'), bigN(ty, '유형')),
-    sjs.length ? h('div', { class: 'sjbars' }, h('div', { class: 'collhd' }, '과목별 문제'), ...sjs.map(k => h('button', { type: 'button', class: 'sjbar', title: (SJN[k] || k) + ' 문제 보기', onclick: () => { S.tab = 'find'; S.dbSj = k; S.sel = null; render(); window.scrollTo(0, 0); } }, h('span', { class: 'sjn' }, SJN[k] || k), h('span', { class: 'sbar' }, h('b', { style: 'width:' + Math.max(2, Math.round(cnt[k] / mx * 100)) + '%' })), h('span', { class: 'sjc' }, cnt[k].toLocaleString() + '개')))) : null); }
+    sjs.length ? h('div', { class: 'sjbars' }, h('div', { class: 'collhd' }, '과목별 문제'), ...sjs.map(k => h('button', { type: 'button', class: 'sjbar', title: (SJN[k] || k) + ' 문제 보기', onclick: () => { S.tab = 'find'; S.dbSj = k; S.sel = null; render(); window.scrollTo(0, 0); } }, h('span', { class: 'sjn' }, SJN[k] || k), h('span', { class: 'sbar' }, h('b', { style: 'width:' + Math.max(2, Math.round(cnt[k] / mx * 100)) + '%' })), h('span', { class: 'sjcn' }, cnt[k].toLocaleString() + '개')))) : null); }
 function bankAttn(badN, inDb) { const b = S.bank || {}, st = clsStats(REAL), noSol = (b.bl || []).filter(x => (x[1] === 'nosol' || x[4] === 'none') && x[1] !== 'off').length, zero = (b.bl || []).filter(x => x[1] === 'err' || (x[1] === 'done' && !x[2])).length;
   const L = [noSol ? '해설 없는 책 ' + noSol + '권' : '', zero ? '문항 0개인 책 ' + zero + '권' : '', st.chk ? '유형 확인 필요 ' + st.chk.toLocaleString() + '문제' : ''].filter(Boolean);
   if (!L.length) return null;
@@ -1291,7 +1291,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.54';
+const START_VER = '12-10.55';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
