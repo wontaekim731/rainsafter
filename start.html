@@ -387,6 +387,12 @@ body .collbig{zoom:1.15}
 .bmenu{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px 12px;background:#F8FAFC;border-radius:0 0 8px 8px}
 .bmenu .btact{justify-content:flex-start;margin:0}.bmenu .btask{flex:1 1 100%}.bmenu .btask .btact{justify-content:flex-start}
 .pairsel.sm{font-size:13px;padding:4px 6px;max-width:100%}
+/* v12-10.74 해설 쪽 지정 */
+.soled{flex:1 1 100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;border:1px solid #E2E8F0;border-radius:12px;background:#fff;text-align:center}
+.solhd{font-size:15px;font-weight:700;color:#0F172A}.solrow{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:center}
+.solrow label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#475569;align-items:center}.solnum{width:150px;padding:8px 10px;font-size:16px;border:1px solid #CBD5E1;border-radius:8px;text-align:center}
+.soled .primary.solsave{height:44px;padding:0 18px;font-size:15px}.soled .btact{justify-content:center;gap:8px;flex-wrap:wrap}
+.solimg{max-width:260px;width:100%;border:1px solid #CBD5E1;border-radius:6px}.solerr{color:#C2410C;font-size:14px}.solnote{font-size:14px;color:#475569;max-width:560px}
 /* v12-10.73 원태 '가운데 정렬!!': 검토할 것 줄·문제집 목록 머리·칸 모두 가운데, 칸 너비 고르게 */
 .card.rvstrip{justify-content:center!important}.rvstrip .rvsh{margin-right:0}
 .brhd{justify-content:center;text-align:center}
@@ -1138,7 +1144,7 @@ function stallCard() { const b = S.bank || {}; if (!b.loaded || b.busy || PCON) 
     h('div', { style: 'display:flex;gap:8px' }, h('button', { type: 'button', class: 'primary', style: 'padding:0 18px', onclick: () => issueOpen('fail') }, '어떤 문제인지 보기'), h('button', { type: 'button', class: 'ghost', style: 'padding:0 18px', onclick: () => bankPost({ type: 'qlbank-retry' }) }, '모두 다시 해 보기')));
   return null; }
 let AUTO_RES = 0;
-addEventListener('message', e => { if (PCON || e.origin !== location.origin || !DOCK || e.source !== DOCK.firstChild.contentWindow) return; const d = e.data || {}; if (d.type === 'qlbank-list') { if (S.issue && S.issue.kind === d.kind) { S.issueData = d; render(); } return; } if (d.type === 'qlbank-pageimg') { S.pgImg = S.pgImg || {}; S.pgImg[d.id] = d; document.querySelectorAll('.pgthumb').forEach(el => { if (el.dataset.id === d.id) el.replaceWith(pgThumb(d.id)); }); if (S.pgBig === d.id) render(); return; } if (d.type === 'qlbank-done') { S.pgImg = {}; S.pgAsk = {}; S.issueMsg = { ok: !!d.ok, t: String(d.msg || '') }; S.issueBusy = null; render(); issueAgain(300); clearTimeout(S._imT); S._imT = setTimeout(() => { S.issueMsg = null; render(); }, 6000); return; } if (d.type !== 'qlbank-status') return; onBankStatus(d); });
+addEventListener('message', e => { if (PCON || e.origin !== location.origin || !DOCK || e.source !== DOCK.firstChild.contentWindow) return; const d = e.data || {}; if (d.type === 'qlbank-thumb') { const E = S.solEd; if (E && E.w === String(d.name || '').normalize('NFC') && +E.a === +d.page) { E.busy = 0; E.img = d.url || null; E.err = d.err || ''; if (d.n) E.np = d.n; render(); } return; } if (d.type === 'qlbank-list') { if (S.issue && S.issue.kind === d.kind) { S.issueData = d; render(); } return; } if (d.type === 'qlbank-pageimg') { S.pgImg = S.pgImg || {}; S.pgImg[d.id] = d; document.querySelectorAll('.pgthumb').forEach(el => { if (el.dataset.id === d.id) el.replaceWith(pgThumb(d.id)); }); if (S.pgBig === d.id) render(); return; } if (d.type === 'qlbank-done') { S.pgImg = {}; S.pgAsk = {}; S.issueMsg = { ok: !!d.ok, t: String(d.msg || '') }; S.issueBusy = null; render(); issueAgain(300); clearTimeout(S._imT); S._imT = setTimeout(() => { S.issueMsg = null; render(); }, 6000); return; } if (d.type !== 'qlbank-status') return; onBankStatus(d); });
 /* v12-10.23 원태 '잘 되고 있는 건가, 알 수가 없어': 진행(쪽·문항·유형·정답·다시 자르기)이 마지막으로 움직인 시각을 기억 → 'n초 전', 1분 넘게 그대로면 노란 '멈춘 것 같아요 · [다시 시작]', 5분이면 엔진을 저절로 새로 켬(10분에 한 번까지) */
 let MOVE_SIG = '', MOVE_AT = Date.now();
 const moveSig = d => [d.cur, String(d.txt || '').replace(/ · \d+초.*$/, '').replace(/ · \d+곳에서 동시에.*$/, ''), d.pct, d.items, d.eng, d.keys, d.hqd, d.busy, d.cls].join('|');
@@ -1413,13 +1419,13 @@ function bookRows() { const b = S.bank || {}, nm = x => String(x).normalize('NFC
       : e[1] === 'err' || (done && !n) ? sc('문항 0개', 'bad', e[3] || '책에서 문제 번호를 찾지 못했어요')
       : done ? sc('완료 · ' + n.toLocaleString() + '문제' + (left > 0 ? ' · 분류 ' + left.toLocaleString() + '개 남음' : ''), 'ok')
       : b.paused ? sc('멈춤' + (n ? ' · ' + n.toLocaleString() + '문제' : ''), 'dim') : sc(n ? '읽는 중 · ' + n.toLocaleString() + '문제' : '대기', 'dim');
-    const ans = !done || !n ? (a[0] === 'run' ? sc('정답 읽는 중', 'run') : sc('–', 'dim'))
-      : keys ? sc('정답 ' + keys.toLocaleString() + ' / ' + n.toLocaleString(), keys >= n ? 'ok' : '', sol ? '짝 해설: ' + sol[0] : null)
-      : e[4] === 'self' ? sc('정답 기다림', 'dim', '책 뒤쪽 정답을 읽어 붙여요') : e[4] === 'none' ? sc('짝 해설 없음', 'bad', '해설(정답) PDF를 같은 폴더에 넣거나 [⋯]에서 짝을 골라 주세요') : sc(a[1], a[0] === 'warn' || a[0] === 'bad' ? 'bad' : 'dim', a[2] || (sol ? '짝 해설: ' + sol[0] : null));
+    const self = e[4] === 'self', ans = !done || !n ? (a[0] === 'run' ? sc('정답 읽는 중', 'run') : self ? sc('정답: 같은 파일 ' + (e[8] ? '해설 ' + solRng(e) : '뒤쪽'), 'dim', '이 책 뒤쪽 해설에서 정답을 읽어 번호대로 붙여요') : sc('–', 'dim'))
+      : keys ? sc('정답 ' + keys.toLocaleString() + ' / ' + n.toLocaleString() + (self ? ' · 같은 파일' + (e[8] ? ' ' + solRng(e) : '') : ''), keys >= n ? 'ok' : '', self ? '이 책 뒤쪽 해설에서 읽은 정답이에요' : sol ? '짝 해설: ' + sol[0] : null)
+      : e[4] === 'self' ? (e[8] ? sc('정답 못 읽음 · 해설 ' + solRng(e), 'bad', '정한 해설 쪽에서 정답 번호를 찾지 못했어요. [⋯] → 해설 쪽 지정에서 쪽을 다시 확인해 주세요') : sc('해설 쪽 못 찾음 · ⋯에서 지정', 'bad', '이 책 뒤쪽에서 정답이 시작하는 곳을 찾지 못했어요. [⋯] → 해설 쪽 지정에서 시작 쪽을 알려 주세요')) : e[4] === 'none' ? sc('짝 해설 없음', 'bad', '해설(정답) PDF를 같은 폴더에 넣거나 [⋯]에서 짝을 골라 주세요') : sc(a[1], a[0] === 'warn' || a[0] === 'bad' ? 'bad' : 'dim', a[2] || (sol ? '짝 해설: ' + sol[0] : null));
     const open = S.bookMenu === w, sols = SL.filter(x => !x[1] || nm(x[1]) === w);
     return [h('div', { class: 'brw' + (on ? ' on' : '') + (open ? ' open' : ''), title: w }, h('span', { class: 'bnm' }, shortBook(w)), h('span', { class: 'bsj' }, sj ? SJN[sj] || sj : '–'), state, ans,
         b.loaded && !PCON ? h('button', { type: 'button', class: 'bmore', 'aria-label': shortBook(w) + ' 더 보기', 'aria-expanded': open ? 'true' : 'false', onclick: () => { S.bookMenu = open ? null : w; S.bookAsk = null; render(); } }, '⋯') : h('span')),
-      open ? h('div', { class: 'bmenu' }, bookAct(w, n, on),
+      open ? h('div', { class: 'bmenu' }, bookAct(w, n, on), solEdit(w, e),
         SL.length ? h('select', { class: 'pairsel', 'aria-label': shortBook(w) + ' 짝 해설 고르기', onchange: e2 => solPick(nm(e2.target.value), w) }, h('option', { value: '' }, sol ? '짝 해설 바꾸기 (지금: ' + shortBook(sol[0]) + ')' : '짝 해설 고르기'), ...SL.filter(x => !sol || nm(x[0]) !== nm(sol[0])).map(x => h('option', { value: nm(x[0]) }, shortBook(x[0]) + (x[1] ? ' (지금 ' + shortBook(x[1]) + '의 짝)' : '')))) : null) : null]; };
   const unp = SL.filter(x => !x[1]), books = BL.map(x => nm(x[0]));
   return h('div', { id: 'bookRows', class: 'card brows wk' }, h('div', { class: 'brhd' }, h('b', {}, '문제집 ' + BL.length + '권'), unp.length ? h('span', {}, '짝 없는 해설 ' + unp.length + '개') : null),
@@ -1673,7 +1679,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.73';
+const START_VER = '12-10.74';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -1769,6 +1775,23 @@ function bookTiles(books, per, b) { const cur = b.busy && b.cur ? String(b.cur).
       err ? h('span', { class: 'btsol bad', title: e[3] || '' }, err) : null,
       b.loaded ? bookAct(w, n, on) : null); })); }
 /* v12-10.69 원태 '문제집 정리에서 문제집 별로 다시 읽기를 하게 해줘. 혹은 지운다거나': 타일마다 [다시 읽기]·[지우기] 보조 버튼. 누르면 타일 안에서 책 이름·문제 수를 보이고 한 번 더 묻는다. 지우기는 문제 은행에서만 지우고 PDF 파일은 그대로 */
+/* v12-10.74 원태 '문제와 정답지가 하나로 있는 경우'·'내가 해설을 지정해줄수도 있나? 페이지를?': 한 파일 안 해설 쪽 */
+function solRng(e) { const r = e[8] || []; return r[0] + '–' + (r[1] || e[9] || '끝') + '쪽'; }
+function solEdit(w, e) { const E = S.solEd && S.solEd.w === w ? S.solEd : null, r = e[8], np = (E && E.np) || e[9] || 0;
+  if (!E) return h('button', { type: 'button', class: 'btb', onclick: () => { S.solEd = { w, a: r ? String(r[0]) : '', e: r && r[1] ? String(r[1]) : '', img: null, err: '', np: e[9] || 0 }; render(); } }, r && r[2] ? '해설 쪽 바꾸기 (지금 ' + solRng(e) + ')' : '해설 쪽 지정');
+  const num = (k, ph) => h('input', { type: 'number', min: '1', max: np ? String(np) : null, class: 'solnum', value: E[k], placeholder: ph, 'aria-label': ph, oninput: ev => { E[k] = ev.target.value; if (k === 'a') { E.img = null; E.err = ''; } } });
+  const a = Math.round(+E.a || 0), en = Math.round(+E.e || 0), bad = !a || (np && a > np) || (en && en < a);
+  return h('div', { class: 'soled' },
+    h('div', { class: 'solhd' }, '정답·해설이 이 PDF 안에 있으면 시작 쪽을 알려 주세요' + (np ? ' (PDF 1~' + np + '쪽)' : '')),
+    h('div', { class: 'solrow' }, h('label', {}, '해설 시작 쪽', num('a', '예: 152')), h('label', {}, '끝 쪽', num('e', '비우면 마지막 쪽까지')),
+      h('button', { type: 'button', class: 'mini', disabled: !a || E.busy ? 'disabled' : null, onclick: () => { E.busy = 1; E.img = null; E.err = ''; bankPost({ type: 'qlbank-thumb', name: w, page: a }); render(); } }, E.busy ? '그리는 중…' : a + '쪽 미리 보기')),
+    E.err ? h('div', { class: 'solerr' }, E.err) : null,
+    E.img ? h('img', { class: 'solimg', src: E.img, alt: a + '쪽 미리 보기' }) : null,
+    h('div', { class: 'solnote' }, '저장하면 이 책을 처음부터 다시 읽어요. ' + (a ? a + '쪽' : '시작 쪽') + ' 앞에서만 문제를 자르고, ' + (a ? a + '~' + (en || '끝') + '쪽' : '해설 쪽') + '에서 읽은 정답을 번호대로 붙여요. 직접 정한 유형은 그대로 남아요.'),
+    h('div', { class: 'btact' },
+      h('button', { type: 'button', class: 'primary solsave', disabled: bad ? 'disabled' : null, onclick: () => { S.solEd = null; S.bookMenu = null; bankPost({ type: 'qlbank-setsol', name: w, at: a, end: en }); S.toast = shortBook(w) + ' · ' + a + '쪽부터 해설로 다시 읽어요'; render(); setTimeout(() => { S.toast = null; render(); }, 3500); } }, '이대로 저장하고 다시 읽기'),
+      r && r[2] ? h('button', { type: 'button', class: 'btb', onclick: () => { S.solEd = null; S.bookMenu = null; bankPost({ type: 'qlbank-setsol', name: w, at: 0 }); S.toast = shortBook(w) + ' · 해설 쪽을 자동으로 찾아 다시 읽어요'; render(); setTimeout(() => { S.toast = null; render(); }, 3500); } }, '자동 찾기로 되돌리기') : null,
+      h('button', { type: 'button', class: 'btb', onclick: () => { S.solEd = null; render(); } }, '닫기'))); }
 function bookAct(w, n, on) { const ask = S.bookAsk && S.bookAsk.w === w ? S.bookAsk.k : '', go = k => { S.bookAsk = null; bankPost({ type: k === 'del' ? 'qlbank-delbook' : 'qlbank-reread', name: w }); S.toast = k === 'del' ? shortBook(w) + ' · 문제 은행에서 지웠어요' : shortBook(w) + ' · 처음부터 다시 읽어요'; render(); setTimeout(() => { S.toast = null; render(); }, 3500); };
   if (ask) return h('div', { class: 'btask' }, h('span', { class: 'btq' }, ask === 'del' ? shortBook(w) + ' ' + Number(n || 0).toLocaleString() + '문제를 문제 은행에서 지울까요? PDF 파일은 그대로 있어요.' : shortBook(w) + ' ' + Number(n || 0).toLocaleString() + '문제를 지우고 처음부터 다시 읽을까요? 직접 정한 유형은 같은 번호에 다시 붙여요.'),
     h('div', { class: 'btact' }, h('button', { type: 'button', class: 'btb' + (ask === 'del' ? ' bad' : ''), onclick: () => go(ask) }, ask === 'del' ? '지우기' : '다시 읽기'), h('button', { type: 'button', class: 'btb', onclick: () => { S.bookAsk = null; render(); } }, '취소')));
