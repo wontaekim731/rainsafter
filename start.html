@@ -362,6 +362,32 @@ body .collbig{zoom:1.15}
 .job .c3lines{width:100%;max-width:440px;margin:0;padding-top:10px;border-top:1px solid #E2E8F0}
 .job #bankBar{padding-top:0!important;overflow:visible;align-items:stretch}
 .job #bankBar:empty{display:none}
+/* v12-10.72 문제집 정리: 위 한 줄 + 검토할 것(있을 때만) + 책 표. 작업 화면이라 왼쪽 정렬 */
+.jobone{display:block}.jobone>.card{width:100%}
+.ccen .card.wk{align-items:stretch;text-align:left}.ccen .card.wk *{text-align:left}.ccen .card.wk button,.ccen .card.wk .primary{align-self:auto}
+.card.steps.job.jobslim{padding:16px 20px!important;gap:10px}
+.jobslim .jtop{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.jobslim .jtx{flex:1;min-width:220px;display:flex;flex-direction:column;gap:2px}
+.jobslim .jlab{font-size:13px}.jobslim .jst{font-size:19px;font-weight:800;color:#0F172A}.jobslim .jst.warn{color:#9A3412}
+.jobslim .jact{margin-top:0;flex:none}.jobslim .jact .primary{height:44px}
+.jobslim .jlinks{border-top:1px solid #EEF2F6;padding-top:8px}
+.card.rvstrip{flex-direction:row!important;flex-wrap:wrap;align-items:center!important;gap:8px 12px;padding:12px 18px!important}
+.rvstrip .rvsh{font-size:15px;font-weight:800;color:#0F172A;margin-right:4px}
+.rvchip{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:999px;background:#F1F5F9;font-size:15px;color:#334155}
+.rvchip.err{background:#FFF7ED;color:#9A3412}.rvchip.on{outline:2px solid #2F5BFF}.rvchip .mini{padding:5px 12px;font-size:13px;border-radius:999px}
+.card.brows{padding:14px 18px!important;gap:0!important}
+.brhd{display:flex;align-items:baseline;gap:14px;padding:2px 10px 10px}.brhd b{font-size:17px;font-weight:900}.brhd span{font-size:14px;color:#9A3412}
+.brw{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(70px,.8fr) minmax(0,1.6fr) minmax(0,1.1fr) 40px;gap:12px;align-items:center;padding:11px 10px;border-top:1px solid #EEF2F6;font-size:16px;color:#0F172A}
+.brw.brh{font-size:13px;color:#64748B;font-weight:700;padding:6px 10px;border-top:0}
+.brw.on{background:#EEF4FF;border-radius:8px}.brw.open{background:#F8FAFC}
+.brw .bnm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brw .bsj{font-size:14px;color:#475569}
+.bst{font-size:15px;color:#334155;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bst.run{color:#1D4ED8;font-weight:700}.bst.ok{color:#0F766E}.bst.dim{color:#94A3B8}.bst.bad{color:#C2410C;font-weight:700}
+.bst .bmini{width:80px;height:5px}
+.bmore{width:36px;height:32px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;font-size:18px;line-height:1;color:#475569;cursor:pointer;padding:0;text-align:center!important}
+.bmore:hover,.brw.open .bmore{background:#EEF2FF;border-color:#C7D2FE}
+.bmenu{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px 12px;background:#F8FAFC;border-radius:0 0 8px 8px}
+.bmenu .btact{justify-content:flex-start;margin:0}.bmenu .btask{flex:1 1 100%}.bmenu .btask .btact{justify-content:flex-start}
+.pairsel.sm{font-size:13px;padding:4px 6px;max-width:100%}
+@media (max-width:760px){.brw{grid-template-columns:minmax(0,1.5fr) minmax(0,1.4fr) minmax(0,1fr) 36px;font-size:14px}.brw .bsj,.brw.brh span:nth-child(2){display:none}}
 #chkCard.rvcard{padding:20px 22px!important;gap:10px;overflow:visible}
 .rvhd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:6px;border-bottom:1px solid #E2E8F0}
 .rvhd b{font-size:16px;color:#0F172A}.rvhd span{font-size:14px;font-weight:700;color:#475569}
@@ -1122,7 +1148,7 @@ function onBankStatus(d) {
   const was = S.bank; S.bank = d; if (d.paused || (!d.busy && !d.cls)) S.pausing = false; if (d.loaded && !d.busy && !d.paused && d.wait && d.need > 0 && S.dirHandle && !IN_FRAME && !AUTO_RES) { AUTO_RES = 1; S.dirHandle.queryPermission({ mode: 'read' }).then(st => { if (st === 'granted') bankPost({ type: 'qlbank-start', hint: S.handoff || null, handle: S.dirHandle, files: null }); }).catch(() => {}); }   /* 허용이 남아 있으면 새로고침 뒤에도 묻지 않고 이어서 */ if (d.loaded) { CLS_HIST.push([Date.now(), d.eng || 0]); while (CLS_HIST.length > 2 && CLS_HIST[CLS_HIST.length - 1][0] - CLS_HIST[0][0] > 10 * 60000) CLS_HIST.shift(); if (CLS_HIST.length > 400) CLS_HIST.splice(1, 200); } if (d.loaded && !BANK_READY) { BANK_READY = true; bankSend(); }
   if (!was || was.items !== d.items || was.eng !== d.eng || was.keys !== d.keys || was.hq !== d.hq) { clearTimeout(REAL_T); REAL_T = setTimeout(async () => { await loadReal(); if (S.view === 'bank') render(); }, 1200); }
   if (S.view === 'bank' && (!was || !!was.wait !== !!d.wait || !!was.busy !== !!d.busy || (was.need > 0) !== (d.need > 0) || (was.fail > 0) !== (d.fail > 0) || was.ver !== d.ver || Math.floor((was.hqd || 0) / Math.max(1, was.hqt || 1) * 20) !== Math.floor((d.hqd || 0) / Math.max(1, d.hqt || 1) * 20) || !!was.hqOn !== !!d.hqOn)) { const ae = document.activeElement; if (!ae || !/INPUT|SELECT|TEXTAREA/.test(ae.tagName)) { render(); bgKeep(d); return; } }
-  const bb = document.getElementById('bankBar'), sb = document.querySelector('.card.steps'); if (bb) { const inS = sb && sb.contains(bb), nb = bankBar(); if (inS) { sb.replaceWith(sb.classList.contains('job') && jobOn() ? jobCard() : leftJoin(stepBar(), nb)); } else { bb.replaceWith(nb); if (sb) sb.replaceWith(stepBar()); } const oc = document.getElementById('bookCard'); if (oc && bankLst.card) oc.replaceWith(bankLst.card); else if (oc) oc.remove(); } else if (sb) sb.replaceWith(stepBar()); { const cc = document.getElementById('chkCard'); if (cc) cc.replaceWith(chkCard()); } if (!PCON) bgKeep(d); }
+  const bb = document.getElementById('bankBar'), sb = document.querySelector('.card.steps'); if (bb) { const inS = sb && sb.contains(bb), nb = bankBar(); if (inS) { sb.replaceWith(sb.classList.contains('job') && jobOn() ? jobCard() : leftJoin(stepBar(), nb)); } else { bb.replaceWith(nb); if (sb) sb.replaceWith(stepBar()); } const oc = document.getElementById('bookCard'); if (oc && bankLst.card) oc.replaceWith(bankLst.card); else if (oc) oc.remove(); } else if (sb) sb.replaceWith(stepBar()); { const cc = document.getElementById('chkCard'); if (cc) cc.replaceWith(chkCard()); } if (!S.bookMenu) { const rs = document.getElementById('rvStrip'); if (rs) rs.replaceWith(rvStrip()); const br = document.getElementById('bookRows'); if (br) br.replaceWith(bookRows()); } if (!PCON) bgKeep(d); }
 /* ── v12-09.19 원태 'PC용 작은 프로그램': QLEAR PC(설치 프로그램)가 이 PC에서 창 없이 폴더를 읽으면, 시험판은 127.0.0.1:47821 에서 진행·문제를 받아 보여 줌. 화면을 꺼도 PC 프로그램이 계속 읽음 ── */
 var PC_URL = 'http://127.0.0.1:47821', PC_DL = 'https://drive.google.com/file/d/1B89Dgc3bksvTnZS6_v8W-d45FdOp1pqN/view?usp=drivesdk', PC_CMD = "[Net.ServicePointManager]::SecurityProtocol=3072; iex ([Text.Encoding]::UTF8.GetString((New-Object Net.WebClient).DownloadData('https://wontaekim731.github.io/rainsafter/pc/app/install.ps1')))";
 var RUN_CMD = 'powershell -w h -ep bypass -c "[Net.ServicePointManager]::SecurityProtocol=3072;iex([Text.Encoding]::UTF8.GetString((New-Object Net.WebClient).DownloadData(\'https://wontaekim731.github.io/rainsafter/pc/app/install.ps1\')))"'; var PCON = false, PC_T = null, PC_FAIL = 0;
@@ -1314,7 +1340,7 @@ function bankStats(nb) { const b = S.bank || {}, st = clsStats(REAL), all = st.a
     rows.length ? h('div', { class: 'sjbars' }, rows.map(([k, n]) => h('div', { class: 'sjrow' }, h('span', { class: 'sjn' }, k), h('span', { class: 'sbar' }, h('b', { style: 'width:' + Math.max(2, Math.round(n / mx * 100)) + '%' })), h('span', { class: 'sjcnt' }, n.toLocaleString() + '문제')))) : null); }
 /* v12-10.63 원태 '퍼센테이지를 왼쪽 카드에 넣고, 오른쪽에 에러들을 표시해주면 될 것 같아': 모으기 = 왼쪽 진행 카드 + 오른쪽 '확인할 것' 카드(숫자·까닭·버튼). 오른쪽에 모으면 왼쪽 카드의 같은 줄(못 정한 문제·정답 없는 문제·조각·확인할 것)은 뺌 */
 const chkOn = () => S.view === 'bank' && S.tab === 'collect' && !!S.bankOn && !S.files && !isEmptyBank();
-function openBooks() { S.bookList = true; render(); requestAnimationFrame(() => { const c = document.getElementById('bookCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }
+function openBooks() { S.bookList = true; render(); requestAnimationFrame(() => { const c = document.getElementById('bookRows') || document.getElementById('bookCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }
 /* v12-10.66 원태 화면 개편안 '첫 행동을 하나로 · 상태 문구 일관 · 버튼 이름을 할 일로 · 작업 화면처럼': 왼쪽 = 지난 작업 + [이어서 정리하기](화면에 하나뿐인 파란 버튼) + 작게 [문제집·답지 추가하기], 오른쪽 = '검토가 필요한 문제' 촘촘한 목록. 주황은 진짜 오류(유형 미지정·잘린 문제·문항 0개)에만, 정답 미연결은 처리 상태라 회색 */
 const jobOn = () => chkOn() && !S.walk && !!(S.bank && S.bank.loaded && S.bank.pb != null);
 function rvRows() { const b = S.bank || {}, st = clsStats(REAL), it = b.items || 0, canAdd = !PCON && !IN_FRAME;
@@ -1346,23 +1372,54 @@ function jobCard() { const b = S.bank || {}, n = x => (x || 0).toLocaleString(),
   else if (stall) { st = pbd + '권 불러오기 완료 · 유형 붙이기 멈춤 · ' + n(b.need) + '문제 남음'; if (!PCON) pri = P('이어서 정리하기', bankResume); }
   else { st = pbd + '권 불러오기 완료 · ' + (N ? '검토할 문제 ' + n(N) + '개' : L.length ? '확인할 책 ' + L.length + '가지' : '검토할 문제 없음'); const go = L.find(r => r.act);
     pri = go ? P('이어서 정리하기', go.act) : canAdd ? P('문제집·답지 추가하기', () => pickFolder(false)) : null; }
+  /* v12-10.72 원태 '이 배치가 최선인가?' → '그렇게 바꿔줘': 위는 한 줄(지금 상태 + 막대 + 버튼 하나), 책은 아래 표 한 곳에서만. 책 이름 큰 글씨·'책 목록 접기'·두 번 나오던 진행은 뺌 */
   const addMain = pri && pri.textContent === '문제집·답지 추가하기';
-  const bb = bankBar(); bb.querySelectorAll(':scope > .bbbtns, :scope > .blist, :scope > .card.resume').forEach(e => e.remove());
+  if (b.busy && !b.paused) { const pg = (t.match(/\d+\s*\/\s*\d+\s*쪽/) || [''])[0].replace(/\s+/g, ''), sol = /해설|정답/.test(t); st = [sol ? '정답 읽는 중' : (pb - pbd) + '권 읽는 중', pg, pbd ? pbd + '권 끝' : ''].filter(Boolean).join(' · '); }
+  const bb = bankBar(); bankLst.card = null; bb.querySelectorAll(':scope > .bbbtns, :scope > .blist, :scope > .card.resume').forEach(e => e.remove());
   const lk = (txt, f) => h('button', { type: 'button', class: 'link jlink', onclick: f }, txt);
-  return h('div', { class: 'card steps job' },
-    h('div', { class: 'jlab' }, run ? '지금 정리 중' : '지난 작업'),
-    h('div', { class: 'jname' }, name),
-    h('div', { class: 'jst' + (stall ? ' warn' : '') }, st),
+  return h('div', { class: 'card steps job jobslim wk' },
+    h('div', { class: 'jtop' }, h('div', { class: 'jtx' }, h('span', { class: 'jlab' }, run ? '지금 정리 중' : b.paused ? '멈춤' : '지난 작업'), h('b', { class: 'jst' + (stall ? ' warn' : '') }, st)),
+      pri || run || b.pausing ? h('div', { class: 'jact' }, pri, pauseBtn() && !b.paused ? pauseBtn() : null) : null),
     bar != null ? h('div', { class: 'sbar jbar' }, h('b', { style: 'width:' + Math.max(2, bar) + '%' })) : null,
-    pri || run || b.pausing ? h('div', { class: 'jact' }, pri, pauseBtn() && !b.paused ? pauseBtn() : null) : null,
     stallRow(),
-    !addMain ? h('div', { class: 'jadd' }, PCON ? h('span', {}, '새 PDF를 폴더에 넣으면 PC 프로그램이 알아서 읽어요.') : canAdd ? [h('span', {}, '새 문제집을 추가하시겠어요?'), h('button', { type: 'button', class: 'mini', onclick: () => pickFolder(false) }, '문제집·답지 추가하기')] : null) : null,
-    h('div', { class: 'jlinks' }, books.length ? lk(S.bookList ? '책 목록 접기' : '책별로 보기 · 다시 읽기·지우기', () => { if (S.bookList) { S.bookList = false; render(); } else openBooks(); }) : null,
+    h('div', { class: 'jlinks' }, !addMain && canAdd ? lk('+ 새 문제집·답지 추가', () => pickFolder(false)) : PCON ? h('span', { class: 'jlink' }, '새 PDF를 폴더에 넣으면 PC 프로그램이 알아서 읽어요') : null,
       lk(more ? '진행 간단히' : '진행 자세히', () => { S.stepMore = !more; render(); }),
-      items ? lk('문제 은행 보기', () => { S.tab = 'find'; S.sel = null; render(); window.scrollTo(0, 0); }) : null,
+      items ? lk('내 문제 은행 보기', () => { S.tab = 'find'; S.sel = null; render(); window.scrollTo(0, 0); }) : null,
       lk(S.collAdv ? '고급 닫기' : '고급 (처음부터 다시·지우기)', () => { S.collAdv = !S.collAdv; render(); })),
     more ? c3lines(stageCells().cells) : null,
     bb); }
+/* 검토할 것: 있을 때만 책 목록 위에 한 줄. 읽는 동안엔 정답·짝·답지 관련은 아직 셈하지 않음(다 읽은 뒤에 보임) */
+function rvStrip() { const b = S.bank || {}, ik = S.issue && S.issue.kind, L = rvRows().filter(r => !(b.busy && /^(nokey|pair|nosol)$/.test(r.k))), n = x => (x || 0).toLocaleString();
+  if (!L.length) return h('div', { id: 'rvStrip', hidden: true });
+  return h('div', { id: 'rvStrip', class: 'card rvstrip wk' }, h('b', { class: 'rvsh' }, '검토할 것'),
+    ...L.map(r => h('div', { class: 'rvchip' + (r.err ? ' err' : '') + (ik === r.k ? ' on' : ''), title: r.why }, h('span', {}, r.name + ' ' + n(r.cnt) + r.unit), r.act ? h('button', { type: 'button', class: 'mini', onclick: r.act }, r.bt) : null))); }
+/* 책 목록: 한 줄에 한 권 (이름 · 과목 · 상태 · 정답 · ⋯). 정답 없음·짝 해설 없음·문항 0개는 다 읽은 책에만. 짝 없는 해설도 같은 표 아래에 */
+function solPick(sn, v) { if (!v) return; const A = pairsGet(); for (const d in A) for (const k in A[d]) if (k.split('/').pop().replace(/\.pdf$/i, '').normalize('NFC') === sn) delete A[d][k]; try { LS.setItem(PAIRK, JSON.stringify(A)); } catch (e) {} bankPost({ type: 'qlbank-pair', sol: sn, to: v }); S.bookMenu = null; S.toast = '짝을 정했어요. 정답을 읽어 붙여요'; render(); setTimeout(() => { S.toast = null; render(); }, 2500); }
+function bookRows() { const b = S.bank || {}, nm = x => String(x).normalize('NFC'), cur = b.busy && b.cur ? nm(b.cur) : '', BL = (b.bl || []).filter(x => x[1] !== 'skip'), SL = b.sl || [];
+  if (!BL.length && !SL.length) return h('div', { id: 'bookRows', hidden: true });
+  const per = {}; REAL.forEach(it => { const c = per[it.bn] = per[it.bn] || [0, 0, 0, 0]; c[0]++; if (it.key) c[1]++; if (it.code) c[2]++; if (needChk(it)) c[3]++; });
+  const sc = (t, k, ti) => h('span', { class: 'bst ' + (k || ''), title: ti || null }, t);
+  const row = e => { const w = nm(e[0]), c = per[w], n = Math.max(c ? c[0] : 0, e[2] || 0), keys = Math.max(c ? c[1] : 0, e[5] || 0), on = cur === w, done = e[1] === 'done' && !on, sj = bookSjOf(w), left = c ? c[0] - c[2] : 0, a = bookAns(w, c, b), sol = SL.find(x => x[1] && nm(x[1]) === w);
+    const state = on ? h('span', { class: 'bst run' }, '읽는 중' + (b.pct != null ? ' ' + b.pct + '%' : ''), b.pct != null ? h('span', { class: 'sbar bmini' }, h('b', { style: 'width:' + Math.max(2, b.pct) + '%' })) : null)
+      : e[1] === 'off' ? sc('이전 폴더' + (n ? ' · ' + n.toLocaleString() + '문제' : ''), 'dim', '지금 고른 폴더에 없는 책이에요. 잘라 둔 문제는 그대로 있어요')
+      : e[1] === 'nosol' ? sc('답지가 없어 읽지 않음', 'bad', '같은 폴더에 이 책의 해설(정답) PDF를 넣으면 읽어요')
+      : e[1] === 'err' || (done && !n) ? sc('문항 0개', 'bad', e[3] || '책에서 문제 번호를 찾지 못했어요')
+      : done ? sc('완료 · ' + n.toLocaleString() + '문제' + (left > 0 ? ' · 분류 ' + left.toLocaleString() + '개 남음' : ''), 'ok')
+      : b.paused ? sc('멈춤' + (n ? ' · ' + n.toLocaleString() + '문제' : ''), 'dim') : sc(n ? '읽는 중 · ' + n.toLocaleString() + '문제' : '대기', 'dim');
+    const ans = !done || !n ? (a[0] === 'run' ? sc('정답 읽는 중', 'run') : sc('–', 'dim'))
+      : keys ? sc('정답 ' + keys.toLocaleString() + ' / ' + n.toLocaleString(), keys >= n ? 'ok' : '', sol ? '짝 해설: ' + sol[0] : null)
+      : e[4] === 'self' ? sc('정답 기다림', 'dim', '책 뒤쪽 정답을 읽어 붙여요') : e[4] === 'none' ? sc('짝 해설 없음', 'bad', '해설(정답) PDF를 같은 폴더에 넣거나 [⋯]에서 짝을 골라 주세요') : sc(a[1], a[0] === 'warn' || a[0] === 'bad' ? 'bad' : 'dim', a[2] || (sol ? '짝 해설: ' + sol[0] : null));
+    const open = S.bookMenu === w, sols = SL.filter(x => !x[1] || nm(x[1]) === w);
+    return [h('div', { class: 'brw' + (on ? ' on' : '') + (open ? ' open' : ''), title: w }, h('span', { class: 'bnm' }, shortBook(w)), h('span', { class: 'bsj' }, sj ? SJN[sj] || sj : '–'), state, ans,
+        b.loaded && !PCON ? h('button', { type: 'button', class: 'bmore', 'aria-label': shortBook(w) + ' 더 보기', 'aria-expanded': open ? 'true' : 'false', onclick: () => { S.bookMenu = open ? null : w; S.bookAsk = null; render(); } }, '⋯') : h('span')),
+      open ? h('div', { class: 'bmenu' }, bookAct(w, n, on),
+        SL.length ? h('select', { class: 'pairsel', 'aria-label': shortBook(w) + ' 짝 해설 고르기', onchange: e2 => solPick(nm(e2.target.value), w) }, h('option', { value: '' }, sol ? '짝 해설 바꾸기 (지금: ' + shortBook(sol[0]) + ')' : '짝 해설 고르기'), ...SL.filter(x => !sol || nm(x[0]) !== nm(sol[0])).map(x => h('option', { value: nm(x[0]) }, shortBook(x[0]) + (x[1] ? ' (지금 ' + shortBook(x[1]) + '의 짝)' : '')))) : null) : null]; };
+  const unp = SL.filter(x => !x[1]), books = BL.map(x => nm(x[0]));
+  return h('div', { id: 'bookRows', class: 'card brows wk' }, h('div', { class: 'brhd' }, h('b', {}, '문제집 ' + BL.length + '권'), unp.length ? h('span', {}, '짝 없는 해설 ' + unp.length + '개') : null),
+    h('div', { class: 'brw brh' }, h('span', {}, '책'), h('span', {}, '과목'), h('span', {}, '상태'), h('span', {}, '정답'), h('span')),
+    ...BL.flatMap(row),
+    ...unp.map(([sn]) => h('div', { class: 'brw sol', title: sn }, h('span', { class: 'bnm' }, shortBook(sn)), h('span', { class: 'bsj' }, '해설'), sc('짝 문제집 없음', 'bad', '어느 문제집의 해설인지 골라 주세요'), h('span'),
+      PCON ? h('span') : h('select', { class: 'pairsel sm', 'aria-label': sn + ' 짝 문제집', onchange: e => solPick(nm(sn), e.target.value) }, h('option', { value: '' }, '짝 고르기'), ...books.map(w => h('option', { value: w }, '↔ ' + shortBook(w))))))); }
 function bankSum(nb) { const b = S.bank || {}, st = clsStats(REAL), all = st.all || b.items || 0;   /* v12-10.37: 모으기엔 한 줄 요약만, 자세한 현황은 [문제 은행] */
   if (!all && !nb) return h('div', { class: 'note', style: 'text-align:center' }, '아직 모은 문제가 없어요. 위에서 문제집 폴더를 고르면 여기에 쌓여요.');
   /* v12-10.53 원태 '오른쪽 화면이 너무 밋밋한데' → 초안 1: 책·문제·유형 큰 숫자 + 과목별 막대(누르면 그 과목 문제 은행) */
@@ -1586,7 +1643,7 @@ function renderCollect() {
   if (S.subjAsk && SCHEMES[S.subjAsk]) box.append(h('div', { class: 'warn', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', { style: 'flex:1' }, '모은 문제가 대부분 ' + SCHEMES[S.subjAsk].subject + '예요. 지금 유형 체계는 ' + SCHEMES[P.subject].subject + '예요.'), h('button', { type: 'button', class: 'mini on', onclick: () => { const k = S.subjAsk; S.subjAsk = null; P = autoTree(k); setColl(k, [bookWord(P.book)]); save(); S.sel = null; render(); } }, SCHEMES[S.subjAsk].subject + '로 바꾸기'), h('button', { type: 'button', class: 'mini', onclick: () => { S.subjAsk = null; render(); } }, '그대로')));
   const EMPTY = isEmptyBank(); let SBX = null;
   if (EMPTY) box.append(emptyCard()); else { { const dc = pcDownCard(); if (dc) box.append(dc); } if (!S.bankOn) { const pw = pwaLine(); if (pw) box.append(pw); } SBX = jobOn() ? jobCard() : stepBar(); box.append(SBX); { const sc = SBX.classList.contains('job') || (S.bankOn && SBX.querySelector('.c2btns')) ? null : stallCard(); if (sc) box.append(sc); } if (PCON) box.append(pcCard()); }
-  if (S.bankOn && !S.files && !EMPTY && SBX && SBX.classList.contains('job') && SBX.parentNode === box) { const duo = h('div', { class: 'duo jobduo' }); SBX.replaceWith(duo); duo.append(SBX, chkCard()); if (bankLst.card) box.append(bankLst.card); { const ic = issueCard(); if (ic) box.append(ic); } }
+  if (S.bankOn && !S.files && !EMPTY && SBX && SBX.classList.contains('job') && SBX.parentNode === box) { const duo = h('div', { class: 'jobone' }); SBX.replaceWith(duo); duo.append(SBX); box.append(rvStrip(), bookRows()); { const ic = issueCard(); if (ic) box.append(ic); } }
   else if (S.bankOn && !S.files && !EMPTY) { const bb = bankBar(); if (SBX && SBX.parentNode === box) { leftJoin(SBX, bb); const duo = h('div', { class: 'duo' }); SBX.replaceWith(duo); duo.append(SBX, chkCard()); } else box.append(bb); if (bankLst.card) box.append(bankLst.card); { const ic = issueCard(); if (ic) box.append(ic); } }
   if (S.handoff && !S.files && !BANK_OK) { const url = (/github\.io$/.test(location.hostname) || location.protocol === 'http:' ? 'bank.html' : 'https://wontaekim731.github.io/rainsafter/bank.html') + '#start=' + encodeURIComponent(JSON.stringify(S.handoff)), n = S.handoff.files.filter(f => f[1] && f[1] !== 'x' && f[1] !== '해설').length;
     box.append(h('div', { class: 'card handoff', style: 'padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:2px solid var(--blue,#2F5BFF)' }, h('div', { style: 'flex:1;min-width:240px' }, h('b', { style: 'font-size:17px' }, '다음: 문제 자르기 · 정답 붙이기'), h('p', { class: 'note', style: 'margin:4px 0 0' }, '정리한 문제집 ' + n + '권을 문제마다 잘라 단원·유형을 붙이고, 짝 해설에서 정답을 읽어 붙여요. 새 창에서 같은 폴더 「' + S.handoff.dir + '」를 한 번 더 고르면 바로 시작해요.')), h('a', { class: 'primary', href: url, target: '_blank', rel: 'noopener', style: 'text-decoration:none;display:inline-flex;align-items:center;padding:12px 20px' }, '문제 자르기 시작 →'))); }
@@ -1609,7 +1666,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.71';
+const START_VER = '12-10.72';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
