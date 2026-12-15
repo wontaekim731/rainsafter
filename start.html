@@ -640,7 +640,7 @@ function candidates(T, it, except, k) { const items = itemsOf(T.subject), unitOf
   return T.tree.flatMap(u => u.types).filter(t => t !== except).map(t => { let best = 0; items.forEach(x => { if (x.id !== it.id && (labelOf(T, x) || {}).id === t.id) best = Math.max(best, E.simText(plain(it.text), plain(x.text))); });
     return { t, s: best + (unitOf(t.id) === myU ? 0.08 : 0) }; }).sort((a, b) => b.s - a.s).slice(0, k || 2).map(x => x.t); }
 /* v12-10.16 원태 '다시 분류할 때 미적분인데 다른 과목 유형은 빼줘': 책 이름의 과목(문제 은행 bkBookSj와 같은 규칙) 유형만 보이고, 책 유형 제목과 글자가 가까운 유형을 맨 위에 추천 */
-const BOOK_SJ = [['C2', /공통\s*수학\s*(2|Ⅱ)|공수\s*2/], ['C1', /공통\s*수학\s*(1|Ⅰ)|공수\s*1/], ['PS', /확률과\s*통계|확통/], ['M2', /미적분|(?<!공통\s*)수학\s*(2|Ⅱ)(?!\d)|(?<![가-힣])수\s*2(?!\d)/], ['M1', /대수|(?<!공통\s*)수학\s*(1|Ⅰ)(?!\d)|(?<![가-힣])수\s*1(?!\d)/]];
+const BOOK_SJ = [['C2', /공통\s*수학\s*(2|Ⅱ)|공수\s*2/], ['C1', /공통\s*수학\s*(1|Ⅰ)|공수\s*1/], ['PS', /확률과\s*통계|확통/], ['M2', /미적분|(?<!공통\s*)수학\s*(2|Ⅱ|II)(?![\dI])|(?<!공\s*)수\s*(2|Ⅱ|II)(?![\dI])/], ['M1', /대수|(?<!공통\s*)수학\s*(1|Ⅰ|I)(?![\dI])|(?<!공\s*)수\s*(1|Ⅰ|I)(?![\dI])/]];
 const bookSjOf = n => { const m = BOOK_SJ.find(([, re]) => re.test(String(n || '').replace(/_/g, ' ').normalize('NFC'))); return m ? m[0] : null; };
 const itemSj = it => bookSjOf(it.bn) || (it.code && E.subjectOf(it.code)) || null;
 const typeSj = t => { const c = (t.from || []).find(x => E.subjectOf(x)); return c ? E.subjectOf(c) : null; };
@@ -717,7 +717,10 @@ function moveSelect(T, t, c) { const sel = h('select', { class: 'mv', 'aria-labe
 const hash = s => { let x = 0; for (const c of String(s)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
 const diffOf = it => it.diff || ['하', '중', '상'][hash(it.id + 'd') % 3];
 const kindOf = it => it.kind || (hash(it.id + 'k') % 4 === 0 ? '주관식' : '객관식');
-const curOf = it => it.curriculum || (/수Ⅰ|수학Ⅰ/.test(it.src) ? '2015' : '2022');
+/* v12-10.97 원태 '수2는 미적분1, 수1은 대수야 교육과정 바뀌면서': 수학 I·II / 수1·수2 이름 책과 2027학년도까지의 수능 책(수능특강 등)은 2015 교육과정 (전엔 'II'·'수1' 이름을 못 알아봐 다 2022로 봄) */
+const CUR15 = /(?<!공통\s*)수학\s*(1|2|Ⅰ|Ⅱ|I{1,2})(?![\dI])|(?<!공\s*)수\s*(1|2|Ⅰ|Ⅱ|I{1,2})(?![\dI])/;
+const curOfName = n => { n = String(n || '').replace(/_/g, ' ').normalize('NFC'); const g = n.match(/(2015|2022)\s*개정/); if (g) return g[1]; if (CUR15.test(n)) return '2015'; const y = +((n.match(/(20\d\d)\s*학년도/) || n.match(/(20\d\d)(?=.*(수능|수특))/) || [])[1] || 0); return y ? (y <= 2027 ? '2015' : '2022') : null; };
+const curOf = it => it.curriculum || curOfName(it.bn) || curOfName(it.src) || '2022';
 const solvedOf = it => hash(it.id + 's') % 5 === 0, lastExamOf = it => hash(it.id + 'e') % 7 === 0;
 /* ── 문제 만들기: 꼭 정할 것 3개(범위·문항 수·난이도)만 보이고 나머지는 '세부 설정' 안에 기본값으로 ── */
 const LEVELS = { 쉽게: [0.1, 0.5], 보통: [0.2, 0.3], 어렵게: [0.4, 0.2] };
@@ -1711,7 +1714,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.96';
+const START_VER = '12-10.97';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
