@@ -415,6 +415,12 @@ body .collbig{zoom:1.15}
 .sotile b{font-size:14px;font-weight:600;text-align:center}
 .sotile.in{background:#eef5ff;border-color:#9cc2ff}.sotile.qa{background:#eefaf1;border-color:#2f9e5b}
 .sotag{font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;color:#fff}.sotag.qa{background:#2f9e5b}.sotag.sol{background:#1f6feb}.sotag.dim{background:#eef1f4;color:#556}
+.so2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start;text-align:center}.soL,.soR{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}.soL{position:sticky;top:8px}
+.sohint{font-size:16px;color:#445}.sopg{display:flex;align-items:center;justify-content:center;gap:12px}.sopg b{font-size:19px;min-width:150px}.sonx{height:44px;padding:0 16px;font-size:16px}
+.sopk2{height:48px;padding:0 22px;font-size:17px;border:0;border-radius:10px;color:#fff}.sopk2.qa{background:#2f9e5b}.sopk2.sol{background:#1f6feb}
+.sobig2{width:100%;display:flex;justify-content:center}.sobig2 img{max-width:100%;max-height:62vh;object-fit:contain;border:1px solid #ddd;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.so2g.sogrid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:56vh;overflow-y:auto;gap:8px}.so2g .sotile{min-height:120px}.so2 .sosteps .sostep{flex:1 1 140px}
+@media (max-width:900px){.so2{grid-template-columns:1fr}.soL{position:static}}
 .sosteps{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;width:100%}.sostep{flex:1 1 260px;max-width:380px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px;border-radius:14px;border:2px solid #d5dbe3;background:#fff;cursor:pointer;font-size:16px;color:#445}.sostep b{font-size:19px}.sonum{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;background:#eef1f4;color:#556}.sostep.qa.on{border-color:#2f9e5b;background:#eefaf1;color:#1e7a43;box-shadow:0 0 0 2px #2f9e5b inset}.sostep.qa.on .sonum{background:#2f9e5b;color:#fff}.sostep.sol.on{border-color:#1f6feb;background:#eef5ff;color:#1f5bd0;box-shadow:0 0 0 2px #1f6feb inset}.sostep.sol.on .sonum{background:#1f6feb;color:#fff}
 .sonow{width:100%;box-sizing:border-box;text-align:center;font-size:22px;font-weight:700;padding:12px;border-radius:12px;color:#fff}.sonow.qa{background:#2f9e5b}.sonow.sol{background:#1f6feb}
 .sopick{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;width:100%}.sopk{flex:1 1 240px;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 12px;border-radius:12px;border:2px solid;font-size:17px}.sopk b{font-size:15px}.sopk.qa{border-color:#2f9e5b;background:#eefaf1}.sopk.qa b{color:#1e7a43}.sopk.sol{border-color:#1f6feb;background:#eef5ff}.sopk.sol b{color:#1f5bd0}
@@ -1703,7 +1709,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.87';
+const START_VER = '12-10.88';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -1803,33 +1809,36 @@ function bookTiles(books, per, b) { const cur = b.busy && b.cur ? String(b.cur).
 /* v12-10.86 원태 '빠른 정답이랑 해설 시작쪽 구분좀 해줘': 정답 칸에 '빠른 정답 n쪽 · 해설 n–n쪽'을 따로 */
 function solRng(e) { const r = e[8] || []; const q = r[3] ? '빠른 정답 ' + r[3] + (r[4] > r[3] ? '–' + r[4] : '') + '쪽' : '', h = r[0] ? '해설 ' + r[0] + '–' + (r[1] || e[9] || '끝') + '쪽' : ''; return [q, h].filter(Boolean).join(' · ') || '뒤쪽'; }
 function solEdit(w, e) { const E = S.solEd && S.solEd.w === w ? S.solEd : null, r = e[8];
-  if (!E) return h('button', { type: 'button', class: 'btb', onclick: () => { const np = e[9] || 0, a0 = r ? r[0] : 0; S.solEd = { w, a: r && r[2] ? a0 : 0, e: r && r[2] && r[1] ? r[1] : 0, qa: r && r[5] ? r[3] : 0, qe: r && r[5] ? r[4] : 0, qaAuto: r && !r[5] ? r[3] || 0 : 0, np, th: {}, big: 0, bigUrl: null, err: '', auto: r && !r[2] ? r[0] : 0, mode: 'qa' }; solLoad(S.solEd, r && (r[3] || r[0]) ? (r[3] || r[0]) - 6 : np ? Math.round(np * 0.6) : 1); render(); } }, r && (r[2] || r[5]) ? '정답·해설 쪽 바꾸기 (지금 ' + solRng(e) + ')' : '정답·해설 쪽 고르기');
+  if (!E) return h('button', { type: 'button', class: 'btb', onclick: () => { const np = e[9] || 0, a0 = r ? r[0] : 0; S.solEd = { w, a: r && r[2] ? a0 : 0, e: r && r[2] && r[1] ? r[1] : 0, qa: r && r[5] ? r[3] : 0, qe: r && r[5] ? r[4] : 0, qaAuto: r && !r[5] ? r[3] || 0 : 0, np, th: {}, big: 0, bigUrl: null, err: '', auto: r && !r[2] ? r[0] : 0, mode: 'qa' }; const p0 = r && (r[3] || r[0]) ? (r[3] || r[0]) : np ? Math.round(np * 0.6) : 1; solLoad(S.solEd, p0 - 6); S.solEd.big = p0; bankPost({ type: 'qlbank-thumb', name: w, page: p0 }); render(); setTimeout(() => { const el = document.querySelector('.soled'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); } }, r && (r[2] || r[5]) ? '정답·해설 쪽 바꾸기 (지금 ' + solRng(e) + ')' : '정답·해설 쪽 고르기');
   const np = E.np || 0, P = SOLB, a = +E.a || 0, en = +E.e || 0, qa = +E.qa || 0, qe = +E.qe || qa, inq = p => qa && p >= qa && p <= qe, f = E.from || 1, z = np ? Math.min(np, f + P - 1) : f + P - 1, pages = []; for (let p = f; p <= z; p++) pages.push(p);
-  const big = p => { E.big = p; E.bigUrl = null; bankPost({ type: 'qlbank-thumb', name: w, page: p }); render(); setTimeout(() => { const el = document.querySelector('.sobig'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); };
+  const big = p => { if (p < 1 || (np && p > np)) return; E.big = p; E.bigUrl = null; if (p < (E.from || 1) || p > (E.from || 1) + SOLB - 1) solLoad(E, p - 6); bankPost({ type: 'qlbank-thumb', name: w, page: p }); render(); };
   const nav = (lab, to, dis) => h('button', { type: 'button', class: 'mini', disabled: dis ? 'disabled' : null, onclick: () => { solLoad(E, to); render(); } }, lab);
   const tile = p => { const inr = a && p >= a && (!en || p <= en), u = E.th[p]; return h('button', { type: 'button', class: 'sotile' + (p === a ? ' st' : '') + (en && p === en ? ' en' : '') + (inr ? ' in' : '') + (inq(p) ? ' qa' : '') + (E.big === p ? ' on' : ''), title: p + '쪽 크게 보기', onclick: () => big(p) }, u ? h('img', { src: u, alt: p + '쪽' }) : h('span', { class: 'sowait' }, '…'), h('b', {}, p + '쪽'), inq(p) ? h('span', { class: 'sotag qa' }, '빠른 정답') : p === a ? h('span', { class: 'sotag sol' }, '해설 시작') : en && p === en ? h('span', { class: 'sotag sol' }, '해설 끝') : !qa && E.qaAuto && p === E.qaAuto ? h('span', { class: 'sotag dim' }, '찾은 빠른 정답') : !a && E.auto && p === E.auto ? h('span', { class: 'sotag dim' }, '찾은 해설 시작') : null); };
   /* v12-10.87 원태 '빠른 정답을 누르고, 고르고, 그다음 해설을 누르고 골라야 하는데': 두 단계로. 위에서 [1 빠른 정답 고르기]·[2 해설 고르기] 중 하나를 누르고, 그 단계의 쪽만 고른다. 지금 고르는 것을 크게 보인다. 빠른 정답을 고르면 2단계로 넘어간다 */
-  const md = E.mode === 'sol' ? 'sol' : 'qa', setMd = m => { E.mode = m; E.big = 0; const t = m === 'qa' ? (qa || E.qaAuto) : (a || E.auto); if (t) solLoad(E, t - 6); render(); };
+  const md = E.mode === 'sol' ? 'sol' : 'qa', setMd = m => { E.mode = m; const t = m === 'qa' ? (qa || E.qaAuto) : (a || E.auto); if (t) { solLoad(E, t - 6); big(t); } else render(); };
   const stp = (m, n, lab, val) => h('button', { type: 'button', class: 'sostep ' + m + (md === m ? ' on' : ''), onclick: () => setMd(m) }, h('span', { class: 'sonum' }, n), h('b', {}, lab), h('span', {}, val));
   const qv = qa ? qa + (qe > qa ? '~' + qe : '') + '쪽 (직접 고름)' : E.qaAuto ? E.qaAuto + '쪽 (자동으로 찾음)' : '아직 안 고름', sv = a ? a + '쪽부터 ' + (en ? en + '쪽까지' : '끝까지') + ' (직접 고름)' : E.auto ? E.auto + '쪽부터 (자동으로 찾음)' : '자동으로 찾기';
-  return h('div', { class: 'soled' },
-    h('div', { class: 'sosteps' }, stp('qa', '1', '빠른 정답 고르기', qv), stp('sol', '2', '해설 고르기', sv)),
-    h('div', { class: 'sonow ' + md }, md === 'qa' ? '지금 고르는 것: 빠른 정답 쪽 (한눈에 보는 정답 표)' : '지금 고르는 것: 해설 시작 쪽 (풀이가 시작하는 쪽)'),
-    h('div', { class: 'solhd' }, md === 'qa' ? '정답 표가 있는 쪽을 눌러 크게 본 뒤 [이 쪽이 빠른 정답]을 눌러 주세요' : '풀이가 시작하는 쪽을 눌러 크게 본 뒤 [여기부터 해설]을 눌러 주세요'),
-    h('div', { class: 'sonav' }, nav('처음', 1, f <= 1), nav('◀ 앞 ' + P + '쪽', f - P, f <= 1), h('span', { class: 'sorng' }, f + '~' + z + '쪽' + (np ? ' / ' + np + '쪽' : '')), nav('뒤 ' + P + '쪽 ▶', f + P, np && z >= np), nav('끝', np ? np - P + 1 : f, !np || z >= np)),
-    E.err ? h('div', { class: 'solerr' }, E.err) : null,
-    h('div', { class: 'sogrid' }, ...pages.map(tile)),
-    E.big ? h('div', { class: 'sobig' }, E.bigUrl ? h('img', { src: E.bigUrl, alt: E.big + '쪽 크게' }) : h('div', { class: 'sowait big' }, E.big + '쪽 그리는 중…'),
-      md === 'qa' ? h('div', { class: 'sobtg qa' }, h('b', {}, E.big + '쪽을 빠른 정답으로'), h('div', { class: 'btact' }, h('button', { type: 'button', class: 'btb qa', onclick: () => { E.qa = E.big; E.qe = E.big; E.big = 0; E.mode = 'sol'; render(); } }, '이 쪽이 빠른 정답'),
-        h('button', { type: 'button', class: 'btb qa', disabled: !qa || E.big <= qa ? 'disabled' : null, onclick: () => { E.qe = E.big; E.big = 0; render(); } }, '빠른 정답 끝 쪽 (두 쪽일 때)')))
-      : h('div', { class: 'sobtg sol' }, h('b', {}, E.big + '쪽을 해설로'), h('div', { class: 'btact' }, h('button', { type: 'button', class: 'btb sol', onclick: () => { E.a = E.big; if (E.e && E.e < E.a) E.e = 0; E.big = 0; render(); } }, '여기부터 해설'),
-        h('button', { type: 'button', class: 'btb sol', disabled: !a || E.big < a ? 'disabled' : null, onclick: () => { E.e = E.big; E.big = 0; render(); } }, '여기까지 해설'))),
-      h('div', { class: 'btact' }, h('button', { type: 'button', class: 'btb', onclick: () => { E.big = 0; render(); } }, '작게'))) : null,
-    h('div', { class: 'solnote' }, a || qa ? '저장하면 이 책을 처음부터 다시 읽어요. ' + (qa ? '정답은 빠른 정답 쪽 표에서 먼저 읽고, ' : '') + (a ? a + '쪽 앞에서만 문제를 자르고, ' + a + '~' + (en || '끝') + '쪽 해설에서 정답을 채워요. ' : '') + (qa && !a ? '해설 시작은 자동으로 찾아요. ' : '') + '직접 정한 유형은 그대로 남아요.' : '쪽을 누르면 크게 보여요.'),
-    h('div', { class: 'btact' },
-      h('button', { type: 'button', class: E.big ? 'btb' : 'primary solsave', disabled: !a && !qa ? 'disabled' : null, onclick: () => { S.solEd = null; S.bookMenu = null; S.rr = Object.assign(S.rr || {}, { [w]: Date.now() }); dropBookReal(w); bankPost({ type: 'qlbank-setsol', name: w, at: a, end: en, qa, qe }); S.toast = shortBook(w) + ' · ' + (qa ? '빠른 정답 ' + qa + '쪽' : '') + (qa && a ? ', ' : '') + (a ? a + '쪽부터 해설' : '') + '로 다시 읽어요'; render(); setTimeout(() => { S.toast = null; render(); }, 3500); } }, '이대로 저장하고 다시 읽기'),
-      r && (r[2] || r[3]) ? h('button', { type: 'button', class: 'btb', onclick: () => { S.solEd = null; S.bookMenu = null; S.rr = Object.assign(S.rr || {}, { [w]: Date.now() }); dropBookReal(w); bankPost({ type: 'qlbank-setsol', name: w, at: 0 }); S.toast = shortBook(w) + ' · 해설 쪽을 자동으로 찾아 다시 읽어요'; render(); setTimeout(() => { S.toast = null; render(); }, 3500); } }, '자동 찾기로 되돌리기') : null,
-      h('button', { type: 'button', class: 'btb', onclick: () => { S.solEd = null; render(); } }, '닫기'))); }
+  /* v12-10.88 원태 '고를때 인터페이스가 좀 불편해. 위로갔다가 아래로 갔다가': 한 화면에 — 왼쪽: 지금 단계·큰 쪽 보기·[◀ 앞 쪽][뒤 쪽 ▶]·그 단계 고르기 버튼, 오른쪽: 단계 버튼 둘·작은 쪽 목록(따로 스크롤)·저장. 쪽을 눌러도 화면이 움직이지 않는다 */
+  const bp = +E.big || f, pick = md === 'qa'
+    ? h('div', { class: 'btact' }, h('button', { type: 'button', class: 'primary sopk2 qa', onclick: () => { E.qa = bp; E.qe = bp; E.mode = 'sol'; const t = a || (E.auto && E.auto > bp ? E.auto : bp + 1); solLoad(E, t - 6); big(t); } }, bp + '쪽이 빠른 정답'), h('button', { type: 'button', class: 'btb qa', disabled: !qa || bp <= qa ? 'disabled' : null, onclick: () => { E.qe = bp; render(); } }, '빠른 정답 끝 쪽 (두 쪽일 때)'))
+    : h('div', { class: 'btact' }, h('button', { type: 'button', class: 'primary sopk2 sol', onclick: () => { E.a = bp; if (E.e && E.e < E.a) E.e = 0; render(); } }, bp + '쪽부터 해설'), h('button', { type: 'button', class: 'btb sol', disabled: !a || bp < a ? 'disabled' : null, onclick: () => { E.e = bp; render(); } }, '여기까지 해설'));
+  const tag = inq(bp) ? '빠른 정답' : bp === a ? '해설 시작' : en && bp === en ? '해설 끝' : '';
+  return h('div', { class: 'soled so2' },
+    h('div', { class: 'soL' },
+      h('div', { class: 'sonow ' + md }, md === 'qa' ? '1단계 · 빠른 정답 쪽 고르기' : '2단계 · 해설 시작 쪽 고르기'),
+      h('div', { class: 'sohint' }, md === 'qa' ? '한눈에 보는 정답 표가 있는 쪽을 찾아 아래 초록 버튼을 눌러 주세요' : '풀이가 시작하는 쪽을 찾아 아래 파란 버튼을 눌러 주세요 · 모르겠으면 건너뛰고 저장해도 돼요'),
+      h('div', { class: 'sopg' }, h('button', { type: 'button', class: 'btb sonx', disabled: bp <= 1 ? 'disabled' : null, onclick: () => big(bp - 1) }, '◀ 앞 쪽'), h('b', {}, bp + '쪽' + (np ? ' / ' + np : '') + (tag ? ' · ' + tag : '')), h('button', { type: 'button', class: 'btb sonx', disabled: np && bp >= np ? 'disabled' : null, onclick: () => big(bp + 1) }, '뒤 쪽 ▶')),
+      pick,
+      h('div', { class: 'sobig2' }, E.bigUrl ? h('img', { src: E.bigUrl, alt: bp + '쪽 크게' }) : h('div', { class: 'sowait big' }, E.err || bp + '쪽 그리는 중…'))),
+    h('div', { class: 'soR' },
+      h('div', { class: 'sosteps' }, stp('qa', '1', '빠른 정답', qv), stp('sol', '2', '해설', sv)),
+      h('div', { class: 'sonav' }, nav('◀ 앞 ' + P + '쪽', f - P, f <= 1), h('span', { class: 'sorng' }, f + '~' + z + '쪽'), nav('뒤 ' + P + '쪽 ▶', f + P, np && z >= np)),
+      h('div', { class: 'sogrid so2g' }, ...pages.map(tile)),
+      h('div', { class: 'solnote' }, a || qa ? '저장하면 이 책을 처음부터 다시 읽어요. 직접 정한 유형은 그대로 남아요.' : '쪽을 누르면 왼쪽에 크게 보여요.'),
+      h('div', { class: 'btact' },
+        h('button', { type: 'button', class: 'btb solsave', disabled: !a && !qa ? 'disabled' : null, onclick: () => { S.solEd = null; S.bookMenu = null; S.rr = Object.assign(S.rr || {}, { [w]: Date.now() }); dropBookReal(w); bankPost({ type: 'qlbank-setsol', name: w, at: a, end: en, qa, qe }); S.toast = shortBook(w) + ' · ' + (qa ? '빠른 정답 ' + qa + '쪽' : '') + (qa && a ? ', ' : '') + (a ? a + '쪽부터 해설' : '') + '로 다시 읽어요'; render(); setTimeout(() => { S.toast = null; render(); }, 3500); } }, '저장하고 다시 읽기'),
+        r && (r[2] || r[5]) ? h('button', { type: 'button', class: 'btb', onclick: () => { S.solEd = null; S.bookMenu = null; S.rr = Object.assign(S.rr || {}, { [w]: Date.now() }); dropBookReal(w); bankPost({ type: 'qlbank-setsol', name: w, at: 0 }); S.toast = shortBook(w) + ' · 정답·해설 쪽을 자동으로 찾아 다시 읽어요'; render(); setTimeout(() => { S.toast = null; render(); }, 3500); } }, '자동 찾기로 되돌리기') : null,
+        h('button', { type: 'button', class: 'btb', onclick: () => { S.solEd = null; render(); } }, '닫기')))); }
 const SOLB = 24;
 function solLoad(E, from) { const np = E.np || 0; let f = Math.max(1, Math.round(from || 1)); if (np) f = Math.min(f, Math.max(1, np - SOLB + 1)); E.from = f; E.err = ''; E.seq = Date.now() + Math.random(); const miss = []; for (let p = f; p <= (np ? Math.min(np, f + SOLB - 1) : f + SOLB - 1); p++) if (!E.th[p]) miss.push(p); if (miss.length) bankPost({ type: 'qlbank-thumbs', name: E.w, from: miss[0], to: miss[miss.length - 1], seq: E.seq }); }
 /* v12-10.78 원태 '다시 읽으면, 기존에 미연결 문제는 사라져야지': 누르는 즉시 이 화면에서도 그 책의 예전 문제를 뺀다 (엔진도 바로 지움) */
