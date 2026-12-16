@@ -1720,7 +1720,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.105';
+const START_VER = '12-10.106';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -1795,7 +1795,18 @@ function notQBtns(it) { if (!it.real || PCON) return []; const pg = REAL.filter(
     pg.length > 1 ? h('button', { type: 'button', class: all ? 'warnbtn' : '', onclick: () => { if (all) dropReal(pg.map(x => x.id), it.pg + '쪽 조각 ' + pg.length + '개를 뺐어요'); else { S.nqAsk = { id: it.id, k: 2 }; render(); } } }, all ? '정말 빼기 (' + pg.length + '개)' : '이 쪽(' + it.pg + '쪽) ' + pg.length + '개 모두 빼기') : null].filter(Boolean); }
 /* v12-10.51 원태 '공통수학 1,2가 달라서 붙일 수가 없을 거 같은데. 이걸 왜 읽었지?': 해설(정답) PDF마다 어느 문제집과 짝지었는지, 정답을 몇 개 읽었고 붙였는지 책 목록 아래에 보임. 짝이 없는 해설은 읽지 않는다고 적음 */
 /* v12-10.54 원태 '3번은 좋은 점이 뭐지?' → '그래 그렇게 하자': [책별로 보기]에 문제집 타일 (과목 · 책 이름 · 문제 수 · 정답 상태 색). 어느 책에 정답이 안 붙었는지 한눈에 */
-const shortBook = w => String(w || '').normalize('NFC').replace(/_/g, ' ').replace(/\[2022 개정\]|\[EBS\]/g, '').replace(/\s*\(\d+\)\s*$/, '').replace(/학생용|배포용|본교재/g, '').replace(/\[([^\]]+)\]/g, '$1 ').replace(/\s+/g, ' ').trim();
+/* v12-10.106 원태 '문제집 이름도 딱 문제집 이름하고 챕터 그리고 연도만 깔끔하게': 파일 이름에서 책 이름(수능특강 등)·과목(수학 II 등)·연도만 뽑아 '수능특강 수학 II · 2027'. 책 이름을 못 알아보면 예전처럼 파일 이름을 다듬어 보임 */
+const BK_SER = [['수능특강', /수능\s*특강|수특/], ['수능완성', /수능\s*완성|수완/], ['올림포스', /올림포스/], ['자이스토리', /자이\s*스토리/], ['고쟁이', /고쟁이/], ['블랙라벨', /블랙\s*라벨/], ['개념원리', /개념\s*원리/], ['RPM', /RPM/i], ['일품', /일품/], ['수학의 바이블', /바이블/], ['뉴런', /뉴런/], ['쎈', /쎈/], ['마플', /마플/], ['한완수', /한완수/]];
+const BK_SUB = [['미적분 II', /미적분\s*(Ⅱ|II|2)/], ['미적분 I', /미적분\s*(Ⅰ|I|1)/], ['미적분', /미적분/], ['확률과 통계', /확률과\s*통계|확통/], ['기하', /기하/], ['대수', /대수/], ['공통수학 2', /공통\s*수학\s*(2|Ⅱ|II)/], ['공통수학 1', /공통\s*수학\s*(1|Ⅰ|I)/], ['수학 II', /수학\s*(Ⅱ|II|2)(?!\d)|수\s*(Ⅱ|2)(?!\d)/], ['수학 I', /수학\s*(Ⅰ|I|1)(?!\d)|수\s*(Ⅰ|1)(?!\d)/], ['수학 상', /수학\s*\(?상\)?/], ['수학 하', /수학\s*\(?하\)?/]];
+const BK_NICE = new Map(), BK_NOISE = /원본|학년도|학생용|배포용|본교재|교사용|수능\s*대비|대비|개정|EBS|고[123]|(?:^|\s)[A-Za-z](?=\s|$)|문제집|문제편|\(\d+\)/g;
+/* v12-10.106 원태 '모든 문제집을 동일하게 해줘': 모든 책을 '책 이름 · 과목 · 연도' 한 꼴로. 아는 책 이름(수능특강·수특 등)은 바른 이름으로, 모르는 책은 연도·과목·군더더기(원본·학년도·학생용·EBS·고3 등)를 뺀 나머지를 책 이름으로 */
+const shortBook = w => { const k = String(w || '').normalize('NFC'); if (BK_NICE.has(k)) return BK_NICE.get(k); let t = k.replace(/\.pdf$/i, '').replace(/[_\[\]]/g, ' ').replace(/20\d\d\s*개정/g, ' ').replace(/\s+/g, ' ');
+  const y = (t.match(/(?:^|\D)(20[2-3]\d)(?!\d)/) || [])[1]; if (y) t = t.replace(new RegExp(y + '\\s*(학년도|년)?'), ' ');
+  const su = BK_SUB.find(x => x[1].test(t)); if (su) t = t.replace(su[1], ' ');
+  const se = BK_SER.find(x => x[1].test(t)), ed = /유형편|기본편|실전편/.exec(t);
+  const nm = se ? se[0] + (ed ? ' ' + ed[0] : '') + (/해설|정답과\s*풀이|풀이편/.test(t) ? ' 해설' : '') : t.replace(BK_NOISE, ' ').replace(/\s+/g, ' ').trim();
+  const v = nm ? [nm, su && su[0], y].filter(Boolean).join(' · ') : shortBook0(k); BK_NICE.set(k, v); return v; };
+const shortBook0 = w => String(w || '').normalize('NFC').replace(/_/g, ' ').replace(/\[2022 개정\]|\[EBS\]/g, '').replace(/\s*\(\d+\)\s*$/, '').replace(/학생용|배포용|본교재/g, '').replace(/\[([^\]]+)\]/g, '$1 ').replace(/\s+/g, ' ').trim();
 function bookAns(w, c, b) { const sl = (b.sl || []).find(x => x[1] && String(x[1]).normalize('NFC') === w), e = (b.bl || []).find(x => String(x[0]).normalize('NFC') === w) || [];
   if (c && c[1]) return ['ok', '정답 ' + c[1].toLocaleString() + '개'];
   if (sl && b.busy && b.cur && String(b.cur).normalize('NFC') === String(sl[0]).normalize('NFC')) return ['run', '정답 읽는 중'];
