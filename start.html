@@ -473,6 +473,36 @@ body .collbig{zoom:1.15}
 .pgkey.me:before{border:2px solid #DC2626;background:rgba(220,38,38,.12)}.pgkey.up:before{border:2px dashed #2F5BFF}
 .pgmscroll{overflow:auto;padding:10px}.pgfr.big{width:min(860px,90vw)}
 @media (max-width:1100px){.ccen .card .isrow.isrow2{grid-template-columns:minmax(0,1fr) 130px}.ccen .card .isrow.isrow2>.istx{grid-column:1/-1}}
+/* v12-10.107 문제 만들기 새 화면 (시안 B): 옆 메뉴 없음, 위 막대 [← 나가기] | 제목 | [더 정하기], 문제집 칩 줄, 왼쪽 범위 · 오른쪽 문항 수 */
+.wrap.wide.exfull{padding-left:32px;padding-right:32px;padding-top:18px;max-width:1440px;margin:0 auto}
+@media(max-width:800px){.wrap.wide.exfull{padding-left:14px;padding-right:14px;padding-top:12px}}
+.exfull .exam{gap:16px}
+.extop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:6px 0 14px;border-bottom:1px solid #E2E8F0}
+.exL{justify-self:start}.exR{justify-self:end}.exT{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}.exT b{font-size:24px}.exT span{font-size:15px;color:#64748B}
+.exback,.exmore{font:inherit;font-size:17px;font-weight:700;border:1px solid #CBD5E1;border-radius:12px;background:#fff;padding:10px 18px;cursor:pointer;color:#0F172A}
+.exmore.on{background:#F1F5F9;border-color:#94A3B8}
+.exbooks{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center}
+.exbl{font-size:16px;font-weight:800;color:#475569;margin-right:4px}
+.bkc{font:inherit;font-size:17px;border:1px solid #CBD5E1;border-radius:999px;background:#fff;padding:9px 16px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;color:#0F172A}
+.bkc span{font-size:14px;color:#64748B}.bkc.on{border-color:#2F5BFF;background:#EEF2FF;color:#1E3A8A;font-weight:700}.bkc.on span{color:#2F5BFF}.bkc.more{color:#475569}
+.exgrid{display:grid;grid-template-columns:minmax(380px,1.15fr) minmax(340px,1fr);gap:18px;align-items:start}
+@media(max-width:980px){.exgrid{grid-template-columns:1fr}}
+.exh2{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:16px 16px 12px}.exh2 b{font-size:20px}.exh2 .note{font-size:15px}
+.exA .exleft{border-right:0;max-height:66vh;overflow:auto;padding:10px}.exA .exleft .tree.card{border:0;box-shadow:none;padding:0}
+.exB2{gap:16px;align-items:center;text-align:center;padding:0 22px 24px;position:sticky;top:12px}
+.bigstep{display:flex;align-items:center;justify-content:center;gap:22px}
+.bigstep button{width:56px;height:56px;border-radius:50%;border:1px solid #CBD5E1;background:#fff;font-size:28px;line-height:1;cursor:pointer;color:#0F172A}
+.bigstep b{font-family:'Space Grotesk',sans-serif;font-size:52px;min-width:120px;display:flex;align-items:baseline;justify-content:center;gap:6px}.bigstep b span{font-family:inherit;font-size:19px;color:#475569}
+.exlv{justify-content:center}.exlv button{font-size:17px;padding:9px 22px}
+.exmix{font-size:18px;font-weight:700;color:#334155}
+.exdir{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:center}.exdir .note{font-size:17px}
+.exsum{font-size:18px;line-height:1.6;color:#334155;display:flex;flex-direction:column;align-items:center;gap:2px}.exsum>b{color:#0F172A}.exsum .note{font-size:15px}
+.exshort{font-size:15px;color:#92400E}
+.exgo{width:100%;height:60px;font-size:20px}
+.exguide{width:100%;box-sizing:border-box;border:1px dashed #94A3B8;border-radius:14px;padding:18px;font-size:18px;color:#475569;background:#F8FAFC}
+.exfull .excond{margin-bottom:0}
+.tback{font:inherit;font-size:15px;font-weight:700;border:1px solid #C7D2FE;border-radius:12px;background:#EEF2FF;color:#1E3A8A;padding:10px 12px;cursor:pointer;width:100%;box-sizing:border-box;text-align:center}div>.tback{width:auto;padding:10px 18px}
+@media(max-width:800px){.lnav .tback{width:auto;white-space:nowrap}}
 </style>
 
 </head>
@@ -704,7 +734,7 @@ function treeCard(T, items, mode, onlySj) {
   const nWait = REAL.length ? items.filter(it => !labelOf(T, it)).length : 0, b = S.bank || {};
   const head = !REAL.length ? h('div', { class: 'warn', style: 'margin:0 0 8px;font-size:13px' }, b.busy ? '문제를 읽는 중이에요. 한 권이 끝나면 여기 진짜 문제로 바뀌어요. 지금 보이는 건 예시예요.' : '지금 보이는 건 예시 문제예요. [문제 모으기]에서 폴더를 읽으면 진짜 문제로 바뀌어요.')
     : !b.busy && b.need > 0 && b.wait ? h('div', { class: 'warn', style: 'margin:0 0 8px;font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('span', { style: 'flex:1' }, '유형 붙이기가 멈춰 있어요 (문제 ' + b.need + '개). 같은 폴더를 한 번 더 고르면 이어서 붙여요.'), h('button', { type: 'button', class: 'mini on', onclick: bankResume }, S.dirHandle && !IN_FRAME ? '이어 하기' : '폴더 다시 고르기'))
-    : b.busy ? h('div', { class: 'note', style: 'padding:2px 6px 8px' }, '아직 읽는 중 · 다 된 책부터 보여요 (' + (b.cur ? '지금 「' + b.cur + '」' : '') + ')') : null;
+    : b.busy ? h('div', { class: 'note', style: 'padding:2px 6px 8px' }, '아직 읽는 중 · 다 된 책부터 보여요' + (b.cur ? ' (지금 「' + shortBook(b.cur) + '」)' : '')) : null;
   const waitRow = nWait && !ex ? h('div', { class: 'trow big' + (S.sel && S.sel.big === WAIT_T.id ? ' on' : ''), style: 'margin-bottom:6px' }, h('span', { class: 'tw' }, '⏳'), h('button', { type: 'button', class: 'tname', onclick: () => { S.sel = { big: WAIT_T.id }; S.similar = null; S.menu = null; render(); } }, h('span', {}, '아직 분류 안 된 문제'), h('span', { class: 'note', style: 'width:100%' }, clsLine())), h('span', { class: 'cnt' }, nWait)) : null;
   const zN = REAL.length ? groups.reduce((a, g) => a + g.us.reduce((b, [u]) => b + u.types.filter(t => !cnt[t.id]).length, 0), 0) : 0;
   const zbar = zN ? h('label', { class: 'zbar' }, h('input', { type: 'checkbox', checked: hz ? 'checked' : null, onchange: e => { S.hideZero = e.target.checked; render(); } }), h('span', {}, '문제 있는 유형만 보기'), h('span', { class: 'note' }, hz ? '빈 유형 ' + zN + '개 숨김' : '')) : null;
@@ -770,7 +800,7 @@ function examView(items) {
   const books = {}; items.forEach(it => { const b = bookOf(it.src); books[b] = (books[b] || 0) + 1; });
   const seg = (k, vals, fmt, after) => h('div', { class: 'seg' }, vals.map(v => h('button', { type: 'button', class: c[k] === v ? 'on' : '', onclick: () => { c[k] = v; if (after) after(); render(); } }, fmt ? fmt(v) : v)));
   const chk = (label, k, hint) => h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: c[k] ? 'checked' : null, onchange: e => { c[k] = e.target.checked; render(); } }), h('span', {}, label), hint ? h('span', { class: 'note' }, hint) : null);
-  const step = (label, k) => h('div', { class: 'stp' }, h('span', { class: 'note', style: 'min-width:20px;font-weight:700;color:#334155' }, label),
+  const step = (label, k) => h('div', { class: 'stp' }, h('span', { class: 'note', style: 'min-width:20px;font-weight:700;color:#334155;font-size:17px' }, label),
     h('button', { type: 'button', class: 'mini', 'aria-label': label + ' 줄이기', onclick: () => { c[k] = Math.max(0, c[k] - 1); c.level = '직접'; render(); } }, '−'), h('b', { style: 'min-width:22px;text-align:center' }, c[k]),
     h('button', { type: 'button', class: 'mini', 'aria-label': label + ' 늘리기', onclick: () => { if (c.상 + c.하 < c.total) c[k]++; c.level = '직접'; render(); } }, '+'));
   /* 뽑기: 문제 찾기에서 담은 문제는 그대로 넣고, 남은 수를 난이도마다 범위 유형에 돌아가며 고르게. 모자라면 같은 단원 비슷한 유형에서 */
@@ -787,10 +817,14 @@ function examView(items) {
         shuf(items.filter(it => !used.has(it.id) && !inAny(it) && ok(it) && diffOf(it) === d && units.has(unitIdxOf((labelOf(P, it) || {}).id)))).slice(0, left[d]).forEach(it => { out.push(it.id); used.add(it.id); from[it.id] = 'near'; left[d]--; }); } }
     S.seed = (S.seed || 0) + 1; c.picked = out; c.from = from; S.exStep = 2; render(); };
   const st = S.exStep || 1, setStep = n => { S.exStep = n; render(); window.scrollTo(0, 0); };
-  const TITLES = ['', '조건·범위', '상세 편집', '이름·배점'];
+  const TITLES = ['', '범위·문항 수', '뽑은 문제', '이름·배점'];
   const reach = n => n === 1 || ((keys.length || cart.length) && (n === 2 ? true : c.picked.length > 0));
-  const head = h('div', { class: 'exhead' }, h('div', { class: 'exttl' }, h('span', { class: 'exstep' }, 'STEP ' + st), h('b', {}, TITLES[st])),
-    h('div', { class: 'stepper' }, [1, 2, 3].map(n => h('button', { type: 'button', class: 'sp' + (n === st ? ' on' : n < st ? ' done' : ''), disabled: reach(n) ? null : 'disabled', onclick: () => { if (n === 2 && !c.picked.length) draw(); else setStep(n); } }, h('i', {}, n < st ? '✓' : String(n)), h('span', {}, TITLES[n])))));
+  const exit = () => { S.tab = S.lastTab && S.lastTab !== 'exam' ? S.lastTab : 'home'; S.exMore = false; S.srcOpen = false; render(); window.scrollTo(0, 0); };
+  const nMore = [c.kind !== '섞기', c.cur !== '모두', !c.solved, !c.last, !c.fill].filter(Boolean).length;
+  const head = h('div', { class: 'extop' }, h('div', { class: 'exL' }, h('button', { type: 'button', class: 'exback', onclick: exit }, '← 나가기')),
+    h('div', { class: 'exT' }, h('b', {}, '문제 만들기'), st > 1 ? h('span', {}, TITLES[st]) : null),
+    h('div', { class: 'exR' }, st === 1 ? h('button', { type: 'button', class: 'exmore' + (S.exMore ? ' on' : ''), onclick: () => { S.exMore = !S.exMore; render(); } }, '더 정하기' + (nMore ? ' · ' + nMore + '개 바꿈' : '') + (S.exMore ? ' ▴' : ' ▾'))
+      : h('div', { class: 'stepper' }, [1, 2, 3].map(n => h('button', { type: 'button', class: 'sp' + (n === st ? ' on' : n < st ? ' done' : ''), disabled: reach(n) ? null : 'disabled', onclick: () => { if (n === 2 && !c.picked.length) draw(); else setStep(n); } }, h('i', {}, n < st ? '✓' : String(n)), h('span', {}, TITLES[n]))))));
   const box = h('div', { class: 'exam' }, head);
   if (S.toast) box.append(h('div', { class: 'warn' }, S.toast));
   /* v12-10.9 원태 '여기서 물어보는 게 의미가 없어, 저걸 먼저 물어봐야': 출처·형식·교육과정·빼기는 범위보다 먼저 묻고, 범위 트리 개수·쓸 수 있는 문제 수에 바로 반영 */
@@ -798,7 +832,7 @@ function examView(items) {
   const allB = Object.keys(books), exB = allB.filter(b => examMeta(b)), txB = allB.filter(b => !examMeta(b)).sort((a, b) => a.localeCompare(b, 'ko'));
   const togB = (L, on) => { const cur = new Set(c.books || []); L.forEach(b => on ? cur.add(b) : cur.delete(b)); c.books = cur.size ? [...cur] : null; render(); };
   const srcSum = () => { if (!c.books) return h('span', {}, h('b', {}, '전체'), h('span', { class: 'note' }, ' · 문제집 ' + txB.length + '권' + (exB.length ? ' · 내신 기출 ' + exB.length + '회' : ''))); const tb = c.books.filter(b => !examMeta(b)), eb = c.books.filter(b => examMeta(b)), sch = [...new Set(eb.map(b => examMeta(b).school))];
-    return h('span', {}, h('b', {}, [tb.length ? tb[0] + (tb.length > 1 ? ' 외 ' + (tb.length - 1) + '권' : '') : '', eb.length ? (sch.length === 1 ? sch[0] : sch[0] + ' 외 ' + (sch.length - 1) + '곳') + ' 기출 ' + eb.length + '회' : '', tb.length && eb.length && c.exRatio ? '기출 ' + c.exRatio + '%' : ''].filter(Boolean).join(' · '))); };
+    return h('span', {}, h('b', {}, [tb.length ? shortBook(tb[0]) + (tb.length > 1 ? ' 외 ' + (tb.length - 1) + '권' : '') : '', eb.length ? (sch.length === 1 ? sch[0] : sch[0] + ' 외 ' + (sch.length - 1) + '곳') + ' 기출 ' + eb.length + '회' : '', tb.length && eb.length && c.exRatio ? '기출 ' + c.exRatio + '%' : ''].filter(Boolean).join(' · '))); };
   const srcPicker = () => { const tab = S.srcTab === 'exam' && exB.length ? 'exam' : 'book', sel = new Set(c.books || []), q = (S.srcQ || '').trim();
     const row = (b, label, n, ind) => h('label', { class: 'srow2' + (sel.has(b) ? ' on' : ''), 'data-k': (b + ' ' + label).toLowerCase(), style: ind ? 'padding-left:34px' : '' }, h('input', { type: 'checkbox', class: 'scb', checked: sel.has(b) ? 'checked' : null, onchange: e => togB([b], e.target.checked) }), h('span', { class: 'tname' }, label), h('span', { class: 'cnt has' }, n));
     const filt = e => { S.srcQ = e.target.value; const k = S.srcQ.trim().toLowerCase(); e.target.closest('.srcpk').querySelectorAll('[data-k]').forEach(r => { r.style.display = !k || r.dataset.k.includes(k) ? '' : 'none'; }); };
@@ -819,7 +853,7 @@ function examView(items) {
       h('div', { class: 'bchips' }, L.map(chip)),
       tb.length && eb.length ? h('div', { class: 'row', style: 'gap:8px;margin-top:6px' }, h('span', { class: 'lbl', style: 'min-width:auto' }, '내신 기출 비율'), h('div', { class: 'seg' }, [0, 20, 30, 40, 50, 70].map(v => h('button', { type: 'button', class: (c.exRatio || 0) === v ? 'on' : '', onclick: () => { c.exRatio = v || null; render(); } }, v ? v + '%' : '자동')))) : null); };
   const nOk = items.filter(ok).length, cond = h('div', { class: 'card excond' },
-    h('div', { class: 'exch' }, h('b', {}, '먼저 정할 조건'), h('span', { class: 'note' }, '조건에 맞는 문제 ' + nOk + '개 / 모은 문제 ' + items.length + '개')),
+    h('div', { class: 'exch' }, h('b', {}, '더 정하기'), h('span', { class: 'note' }, '조건에 맞는 문제 ' + nOk + '개 / 모은 문제 ' + items.length + '개')),
     h('div', { class: 'row' }, h('span', { class: 'lbl' }, '출처'), h('button', { type: 'button', class: 'srcbtn' + (S.srcOpen ? ' on' : ''), onclick: () => { S.srcOpen = !S.srcOpen; render(); } }, srcSum(), h('span', { class: 'go' }, S.srcOpen ? '닫기 ▴' : '고르기 ▾'))),
     S.srcOpen ? srcPicker() : null,
     h('div', { class: 'exc2' },
@@ -829,12 +863,19 @@ function examView(items) {
       h('div', { class: 'row' }, h('span', { class: 'lbl' }, '빼기'), chk('이 반이 푼 문제', 'solved'), chk('지난 시험에 낸 문제', 'last')),
       h('div', { class: 'row' }, h('span', { class: 'lbl' }, '모자라면'), chk('같은 단원 비슷한 유형에서 채우기', 'fill'))));
   if (st === 1) {
-    box.append(cond);
+    if (S.exMore) box.append(cond);
+    /* 문제집 칩 줄: 누르면 그 책만 (여러 권 가능), 전체는 고르지 않은 상태 */
+    const onB = b => !!(c.books && c.books.includes(b)), MAXC = 10, shownB = txB.length > MAXC ? txB.filter(onB).concat(txB.filter(b => !onB(b))).slice(0, MAXC) : txB, exOn = !!(c.books && c.books.some(b => examMeta(b)));
+    box.append(h('div', { class: 'exbooks' }, h('span', { class: 'exbl' }, '문제집'),
+      h('button', { type: 'button', class: 'bkc' + (!c.books ? ' on' : ''), onclick: () => { c.books = null; render(); } }, (!c.books ? '✓ ' : '') + '전체', h('span', {}, items.length)),
+      shownB.map(b => h('button', { type: 'button', class: 'bkc' + (onB(b) ? ' on' : ''), title: b, onclick: () => togB([b], !onB(b)) }, (onB(b) ? '✓ ' : '') + shortBook(b), h('span', {}, books[b]))),
+      txB.length > MAXC ? h('button', { type: 'button', class: 'bkc more', onclick: () => { S.exMore = true; S.srcOpen = true; S.srcTab = 'book'; render(); } }, '+ ' + (txB.length - MAXC) + '권 더') : null,
+      exB.length ? h('button', { type: 'button', class: 'bkc' + (exOn ? ' on' : ''), onclick: () => { S.exMore = true; S.srcOpen = true; S.srcTab = 'exam'; render(); } }, (exOn ? '✓ ' : '') + '내신 기출', h('span', {}, exB.length + '회')) : null));
     const hasSchool = items.some(it => examMeta(bookOf(it.src))), tabsAll = [['unit', '단원·유형별'], ['past', '기출']].filter(([k]) => (k !== 'past' || items.some(isPast)) && (k !== 'school' || hasSchool)), tab = tabsAll.some(t => t[0] === S.exTab) ? S.exTab : 'unit';
     const setTab = k => { S.exTab = k; c.past = k === 'past'; [...S.scope].filter(x => (k === 'book' || k === 'school') !== x.startsWith('book:')).forEach(x => S.scope.delete(x)); render(); };
     const cntSj = {}; items.forEach(it => { if (!ok(it)) return; const lb = labelOf(P, it); const u = lb && P.tree[unitIdxOf(lb.id)]; const sj = u ? (u.auto || P.subject) : null; if (sj) cntSj[sj] = (cntSj[sj] || 0) + 1; });
     if (!S.exSj || !SJN[S.exSj]) S.exSj = SJ_ORDER.find(k => cntSj[k]) || P.subject;
-    const card = h('div', { class: 'card excard' },
+    const card = h('div', { class: 'card excard exA' }, h('div', { class: 'exh2' }, h('b', {}, '1. 범위 고르기'), h('span', { class: 'note' }, '단원을 고르면 그 안 유형이 모두 골라져요')),
       h('div', { class: 'extabs', role: 'tablist' }, tabsAll.map(([k, n]) => h('button', { type: 'button', role: 'tab', 'aria-selected': k === tab ? 'true' : 'false', class: k === tab ? 'on' : '', onclick: () => setTab(k) }, n))),
       tab !== 'book' && tab !== 'school' ? h('div', { class: 'sjchips' }, SJ_ORDER.map(k => h('button', { type: 'button', class: 'sjc' + (k === S.exSj ? ' on' : ''), onclick: () => { S.exSj = k; render(); } }, SJN[k], h('span', {}, cntSj[k] || 0)))) : null);
     let left;
@@ -846,18 +887,24 @@ function examView(items) {
         return h('div', {}, h('label', { class: 'trow big', style: 'cursor:pointer' }, h('input', { type: 'checkbox', class: 'scb', checked: allOn ? 'checked' : null, onchange: e => { L.forEach(b => e.target.checked ? S.scope.add('book:' + b) : S.scope.delete('book:' + b)); render(); } }), h('span', { class: 'tname' }, h('b', {}, sc)), h('span', { class: 'cnt' }, tot)),
           L.map(b => { const k = 'book:' + b, m = G[sc][b].m; return h('label', { class: 'trow', style: 'cursor:pointer;padding-left:28px' }, h('input', { type: 'checkbox', class: 'scb', checked: S.scope.has(k) ? 'checked' : null, onchange: e => { e.target.checked ? S.scope.add(k) : S.scope.delete(k); render(); } }), h('span', { class: 'tname', title: b }, [m.y && m.y + '년', m.g && m.g + '학년', m.sem && m.sem + '학기', m.term].filter(Boolean).join(' ') || b), h('span', { class: 'cnt' }, G[sc][b].n)); })); }))); }
     else left = h('div', { class: 'exleft' }, treeCard(P, items.filter(ok), 'exam', S.exSj));
-    const prev = scoped.filter(it => ok(it) && !(S.prevSkip && S.prevSkip.has(it.id))).slice(0, 3), byD = { 상: 0, 중: 0, 하: 0 }; avail.forEach(it => { byD[diffOf(it)]++; });
-    const right = h('div', { class: 'card exright' },
-      h('b', { style: 'font-size:16px' }, '고른 범위'),
-      keys.length ? h('div', { class: 'scope' }, scopeChips(keys).map(([name, ks]) => h('span', { class: 'sc' }, name, h('button', { type: 'button', class: 'x', 'aria-label': name + ' 빼기', onclick: () => { ks.forEach(k => S.scope.delete(k)); render(); } }, '×')))) : h('div', { class: 'exempty' }, tab === 'book' ? '왼쪽에서 문제집을 골라 주세요.' : '왼쪽에서 단원과 유형을 골라 주세요.'),
-      keys.length ? h('div', { class: 'note' }, '쓸 수 있는 문제 ' + avail.length + '개 · 상 ' + byD.상 + ' · 중 ' + byD.중 + ' · 하 ' + byD.하) : null,
-      cart.length ? h('div', { class: 'note' }, '내 문제 은행에서 담은 ' + cart.length + '문제는 그대로 넣어요.') : null,
-      h('div', { class: 'row' }, h('span', { class: 'lbl' }, '문항 수'), seg('total', [10, 15, 20, 25, 30], v => v + '문제', () => applyLevel(c))),
-      h('div', { class: 'row' }, h('span', { class: 'lbl' }, '난이도'), seg('level', ['쉽게', '보통', '어렵게'], null, () => applyLevel(c)), h('span', { class: 'note' }, '상 ' + c.상 + ' · 중 ' + mid + ' · 하 ' + c.하 + (c.level === '직접' ? ' (직접)' : ''))),
-      h('div', { class: 'row' }, h('span', { class: 'lbl' }, '직접 정하기'), h('div', { style: 'display:flex;gap:14px;flex-wrap:wrap;align-items:center' }, step('상', '상'), h('span', { class: 'note' }, '중 ' + mid), step('하', '하'))),
-      prev.length ? h('div', { class: 'expv' }, h('div', { class: 'note', style: 'font-weight:700' }, '미리보기'), prev.map(it => h('div', { class: 'twin badwrap' }, h('div', { class: 'twrow' }, h('span', { class: 'dl d' + diffOf(it) }, diffOf(it)), h('div', { style: 'flex:1;min-width:0' }, QV('', it)), badCutBtn(it)), badCutAsk(it, () => { (S.prevSkip = S.prevSkip || new Set()).add(it.id); return true; })))) : null,
-      h('button', { type: 'button', class: 'primary', disabled: keys.length || cart.length ? null : 'disabled', onclick: draw }, keys.length || cart.length ? '다음: ' + c.total + '문제 뽑기 →' : '범위를 먼저 고르세요'));
-    card.append(h('div', { class: 'exbody' }, left, right)); box.append(card); return box; }
+    card.append(left);
+    const byD = { 상: 0, 중: 0, 하: 0 }; avail.forEach(it => { byD[diffOf(it)]++; });
+    const setTot = n => { c.total = Math.max(1, Math.min(60, n)); if (c.level === '직접') { while (c.상 + c.하 > c.total) { if (c.상 >= c.하 && c.상 > 0) c.상--; else c.하--; } } else applyLevel(c); render(); };
+    const names = scopeChips(keys).map(x => x[0]), where = names.length ? (names.length > 2 ? names.slice(0, 2).join(' · ') + ' 외 ' + (names.length - 2) + '곳' : names.join(' · ')) : '', can = keys.length || cart.length;
+    const short = keys.length && avail.length + cart.length < c.total;
+    const right = h('div', { class: 'card exB2' }, h('div', { class: 'exh2' }, h('b', {}, '2. 몇 문제, 어떤 난이도로')),
+      h('div', { class: 'bigstep' }, h('button', { type: 'button', 'aria-label': '한 문제 줄이기', onclick: () => setTot(c.total - 1) }, '−'), h('b', {}, c.total, h('span', {}, '문제')), h('button', { type: 'button', 'aria-label': '한 문제 늘리기', onclick: () => setTot(c.total + 1) }, '+')),
+      h('div', { class: 'seg exlv' }, ['쉽게', '보통', '어렵게'].map(v => h('button', { type: 'button', class: c.level === v ? 'on' : '', onclick: () => { c.level = v; S.exDir = false; applyLevel(c); render(); } }, v)),
+        h('button', { type: 'button', class: c.level === '직접' || S.exDir ? 'on' : '', onclick: () => { S.exDir = !S.exDir; render(); } }, '직접')),
+      h('div', { class: 'exmix' }, '어려움 ' + c.상 + ' · 보통 ' + mid + ' · 쉬움 ' + c.하),
+      S.exDir || c.level === '직접' ? h('div', { class: 'exdir' }, step('어려움', '상'), h('span', { class: 'note' }, '보통 ' + mid), step('쉬움', '하')) : null,
+      h('div', { class: 'exsum' }, keys.length ? [h('b', {}, where), '에서 쓸 수 있는 문제 ', h('b', {}, avail.length + '개'), ' 중 ' + c.total + '개를 뽑아요', h('span', { class: 'note' }, '어려움 ' + byD.상 + ' · 보통 ' + byD.중 + ' · 쉬움 ' + byD.하)]
+        : cart.length ? '내 문제 은행에서 담은 ' + cart.length + '문제로 시작해요' : '아직 범위를 고르지 않았어요'),
+      keys.length && cart.length ? h('div', { class: 'note' }, '내 문제 은행에서 담은 ' + cart.length + '문제는 그대로 넣어요.') : null,
+      short ? h('div', { class: 'note exshort' }, c.fill ? '고른 범위에 문제가 모자라요. 모자란 만큼 같은 단원 비슷한 유형에서 채워요.' : '고른 범위에 문제가 모자라요. 범위를 넓혀 주세요.') : null,
+      can ? h('button', { type: 'button', class: 'primary exgo', onclick: draw }, c.total + '문제 뽑기 →') : h('div', { class: 'exguide' }, '왼쪽에서 단원을 하나 이상 고르면 바로 뽑을 수 있어요'),
+      can ? h('div', { class: 'note' }, '뽑은 뒤 한 문제씩 바꿀 수 있어요') : null);
+    box.append(h('div', { class: 'exgrid' }, card, right)); return box; }
   if (st === 2) {
     if (!c.picked.length) { box.append(h('div', { class: 'card' }, h('span', { class: 'note' }, '아직 뽑은 문제가 없어요.'), h('button', { type: 'button', class: 'mini', onclick: () => setStep(1) }, '범위 고르기'))); return box; }
     const pk = (() => {
@@ -984,6 +1031,9 @@ function markRead(F) { const bl = ((S.bank || {}).bl || []).filter(x => x[1] ===
   F.forEach(f => { if (f.kind !== '해설' && bl.includes(nm(f))) { f.had = 1; f.skip = true; } }); F.forEach(f => { if (f.kind === '해설') { const pr = fsPair(F, f); if (pr && pr.had) { f.had = 1; f.skip = true; } } }); }
 const fsPair = (F, f) => f.kind === '해설' ? F.find(g => g !== f && g.kind === '문제' && sameBook(g.book, f.book)) : f.kind === '문제' ? F.filter(g => g !== f && g.kind === '해설' && sameBook(g.book, f.book))[0] || null : null;
 const IN_FRAME = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+/* v12-10.107 원태 '문제 은행을 클리어 선생님 화면에 넣으려고 해' → 1번: 선생님 화면 옆 메뉴 [문제 은행] = start.html?from=t&back=lite.html (같은 창). 여기서 [← 선생님 화면]으로 돌아감 (선생님 모드는 lite가 다시 켬) */
+const TBACK = (() => { try { const q = new URLSearchParams(location.search), b = q.get('back') || ''; if (q.get('from') === 't' && /^(lite|cbeta|beta|index)\.html$/.test(b)) sessionStorage.setItem('qlear.tback', b); return IN_FRAME ? '' : (sessionStorage.getItem('qlear.tback') || ''); } catch (e) { return ''; } })();
+const tBackBtn = () => TBACK ? h('button', { type: 'button', class: 'tback', onclick: () => { location.href = TBACK; } }, '← 선생님 화면') : null;
 function pickFolder(again) { if (PCON) return pcPick();
   // 새로 고를 때는 늘 파일 입력(webkitdirectory): 다운로드·문서·바탕화면 안 폴더도 열림. showDirectoryPicker는 기억한 폴더 '다시 읽기'에만
   // v12-09.17 원태 '이 메시지 안 뜨게': 폴더 창(showDirectoryPicker)을 기본으로 → '업로드할까요?' 창 없음, 핸들을 기억해 다음엔 허용 한 번(브라우저가 '방문할 때마다 허용'을 주면 그다음부턴 묻지 않음). 업로드 창은 막힌 폴더일 때 고르는 대안
@@ -1720,7 +1770,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.106';
+const START_VER = '12-10.107';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -1743,15 +1793,17 @@ function renderBank() {
     h('button', { type: 'button', onclick: () => { LS.removeItem('qlear.demo.ac'); AC = null; S.view = 'connect'; render(); } }, '접속 끊기'),
     h('button', { type: 'button', onclick: () => { LS.removeItem(KEY); P = autoTree('M1'); save(); S.view = 'bank'; S.tab = 'home'; render(); } }, '처음부터 다시')));
   /* v12-10.39 원태 '내 문제 은행이라고 고치고 맨위에 넣어줘' */ /* 원태 '탭을 맨 위 말고 왼쪽에, 이름은 심플하게': 왼쪽 세로 메뉴 (모으기·찾기·문제 만들기) */
+  /* v12-10.107 원태 '문제 만들기를 누르면 아예 새 화면으로' (시안 B): 옆 메뉴 없이 전체 화면, 왼쪽 위 [← 나가기]로 원래 탭 */
+  if (tab === 'exam') { app.classList.add('exfull'); app.append(examView(items)); return; }
+  S.lastTab = tab;
   const nav = (k, name, extra) => h('button', { type: 'button', class: 'nitem' + (tab === k ? ' on' : ''), 'aria-current': tab === k ? 'page' : null, onclick: () => { S.tab = k; render(); window.scrollTo(0, 0); } }, h('span', {}, name), extra || null);   /* v12-10.35 원태 '옆에 메뉴 정렬, 이모티콘 빼줘': 글자만, 같은 왼쪽 줄 */
-  app.append(h('nav', { class: 'lnav', 'aria-label': '메뉴' }, homeBtn(), h('div', { class: 'nlist' },
+  app.append(h('nav', { class: 'lnav', 'aria-label': '메뉴' }, tBackBtn(), homeBtn(), h('div', { class: 'nlist' },
     nav('find', '내 문제 은행'), nav('collect', '문제집 정리'), nav('exam', '문제 만들기', S.cart.size ? h('span', { class: 'badge' }, S.cart.size) : null)),
     h('div', { class: 'nfoot' }, adv, updBtn())));
   if (tab === 'home') { if (S.toast) app.append(h('div', { class: 'warn', style: 'max-width:1080px;margin:0 auto 12px;background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast)); return renderHome(items); }
   if (tab === 'collect') return renderCollect();
   const right = h('div', { class: 'pane' });
   if (S.toast) right.append(h('div', { class: 'warn' }, S.toast));
-  if (tab === 'exam') { app.append(examView(items)); return; }
   {
     { const dt = dbTop(items, items0); if (dt) app.append(dt); }
     const list = !S.sel ? [] : S.sel.big === 'set' ? items.filter(needSet) : S.sel.big === 'exam' ? ((exams()[S.sel.i] || {}).ids || []).map(id => items.find(x => x.id === id)).filter(Boolean) : S.sel.big === 'chk' ? items.filter(needChk) : S.sel.big === 'book' ? bookOrder(items.filter(it => (it.bn || bookWord(it.src)) === S.sel.w)) : S.sel.big === 'unit' ? items.filter(it => { const lb = labelOf(P, it); const u = lb && P.tree.find(u => u.types.some(t => t.id === lb.id)); return u && u.unit === S.sel.u; }) : S.sel.big === WAIT_T.id ? items.filter(it => !labelOf(P, it)) : items.filter(it => { const lb = labelOf(P, it); return lb && lb.id === S.sel.big && (!S.sel.code || it.code === S.sel.code); });
@@ -1916,7 +1968,7 @@ function fitColl() { const w = document.querySelector('.home-wrap.ccen'), d = w 
   const r = d.getBoundingClientRect(), room = innerHeight - (r.top + scrollY) - 24, ext = room - r.height; if (ext > 0 && ext < 360) d.style.minHeight = Math.floor(room / z) + 'px'; }
 addEventListener('resize', () => { clearTimeout(fitSplit.t); fitSplit.t = setTimeout(() => { fitSplit(); fitColl(); }, 120); });
 function render() { const _sk = splitKey(), _ss = [...document.querySelectorAll('.split>.side,.split>.pane')].map(e => e.scrollTop), _sameK = render._k === _sk; render._k = _sk; const _gw = document.querySelector('.so2gw'), _gs = _gw ? _gw.scrollTop : 0, _gf = S.solEd ? S.solEd.w : ''; try { render0(); } finally { fitSplit(); fitColl(); /* v12-10.94 원태 '페이지 스크롤 내리면 다시 원위치가 돼': 작은 쪽 그림이 하나 올 때마다 화면을 다시 그려 목록 스크롤이 맨 위로 갔다 → 같은 쪽 범위면 스크롤 자리를 그대로 둔다 */ { const g2 = document.querySelector('.so2gw'); if (g2 && _gw && _gf === render._gf) g2.scrollTop = _gs; render._gf = _gf; } const el = [...document.querySelectorAll('.split>.side,.split>.pane')]; if (el.length === _ss.length) el.forEach((e, i) => { if (i % 2 === 0 || _sameK) e.scrollTop = _ss[i]; }); } }
-function render0() { if (S.bankOn && !PCON && !PC_MODE()) bankDock();  app.innerHTML = ''; KEYS = null; app.className = 'wrap' + (S.view === 'bank' ? ' wide' : ''); S.view === 'connect' || !AC ? renderConnect() : S.view === 'bank' && P ? renderBank() : renderStart(); }
+function render0() { if (S.bankOn && !PCON && !PC_MODE()) bankDock();  app.innerHTML = ''; KEYS = null; app.className = 'wrap' + (S.view === 'bank' ? ' wide' : ''); S.view === 'connect' || !AC ? renderConnect() : S.view === 'bank' && P ? renderBank() : renderStart(); if (TBACK && !(S.view === 'bank' && P && AC)) app.prepend(h('div', { style: 'text-align:center;margin-bottom:12px' }, tBackBtn())); }
 document.addEventListener('keydown', e => { if (/INPUT|SELECT/.test(e.target.tagName)) return; const n = +e.key; if (KEYS && n >= 1 && n <= KEYS.length) KEYS[n - 1](); });
 S.queue = []; render();
 </script>
