@@ -524,7 +524,7 @@ body .collbig{zoom:1.15}
 .qc .qredo{flex:none;font-size:13px;font-weight:700;color:#64748B;background:#F1F5F9;border-radius:8px;padding:5px 9px}
 .ttabs{position:fixed;top:0;left:0;right:0;height:64px;box-sizing:border-box;z-index:20;display:flex;align-items:center;justify-content:center;background:#fff;border-bottom:1px solid #E2E8F0}.tseg{display:flex;gap:6px;padding:5px;border-radius:16px;background:#EEF1F6}.tseg button{font:inherit;border:0;background:none;cursor:pointer;min-width:120px;text-align:center;padding:11px 26px;border-radius:12px;font-weight:800;font-size:18px;color:#64748B}.tseg button.on{background:#fff;color:#2F5BFF;box-shadow:0 1px 3px rgba(0,0,0,.14);cursor:default}body.tmode{padding-top:64px}body.tmode .lnav{top:64px}
 /* v12-10.114 원태 '학생 관리 문제은행을 왼쪽 끝에 놓고. 메인 화면을 키우자': 넓은 화면은 왼쪽 끝 세로 줄(88px) */
-@media(min-width:801px){.ttabs{top:0;bottom:0;right:auto;width:88px;height:auto;flex-direction:column;justify-content:flex-start;padding:18px 8px;border-bottom:0;border-right:1px solid #E2E8F0}.tseg{flex-direction:column;background:none;padding:0;gap:8px}.tseg button{min-width:0;padding:14px 4px;font-size:15px;line-height:1.3;word-break:keep-all}.tseg button.on{background:#EEF2FF;box-shadow:none}body.tmode{padding-top:0;padding-left:88px}body.tmode .lnav{top:0;left:88px}}
+/* v12-10.115 원태 '시안 B': 학생 관리 화면과 같은 왼쪽 340px 줄. 맨 위에 [학생 관리|문제 은행] 가로 두 칸, 그 아래 문제 은행 메뉴 */@media(min-width:801px){.ttabs{top:0;bottom:auto;right:auto;width:340px;height:84px;box-sizing:border-box;align-items:flex-end;justify-content:center;padding:0 20px 8px;border-bottom:0;border-right:1px solid #E2E8F0}.tseg{display:grid;grid-template-columns:1fr 1fr;width:100%;box-sizing:border-box}.tseg button{min-width:0;padding:13px 6px;font-size:18px;text-align:center}body.tmode{padding-top:0;padding-left:340px}body.tmode .lnav{top:84px;width:340px;border-right:1px solid #E2E8F0}body.tmode .wrap.wide{padding-left:32px}}
 </style>
 <style id="tmCss">
 html.tm{--tm-soft:color-mix(in srgb,var(--ink) 5%,var(--paper));--tm-asoft:color-mix(in srgb,var(--omr) 13%,var(--paper));--tm-aink:color-mix(in srgb,var(--omr) 72%,var(--ink))}
@@ -874,8 +874,8 @@ html.tm .ttabs{background:var(--paper);border-bottom:1px solid var(--line)}
 html.tm .tseg{background:var(--tm-soft)}
 html.tm .tseg button{color:var(--muted)}
 html.tm .tseg button.on{background:var(--paper);color:var(--tm-aink)}
-@media(min-width:801px){html.tm .ttabs{border-right:1px solid var(--line)}html.tm .tseg button.on{background:var(--tm-asoft)}}
-html.tm .ttabs{background:var(--bg);border-bottom-color:var(--line)}html.tm .tseg{background:var(--line)}html.tm .tseg button.on{background:var(--paper);color:var(--tm-aink)}html.tm .tseg button{color:var(--muted)}@media(min-width:801px){html.tm .tseg{background:none}html.tm .tseg button.on{background:var(--tm-asoft);box-shadow:none}html.tm .ttabs{border-right:1px solid var(--line);border-bottom:0}}
+@media(min-width:801px){html.tm .ttabs{border-right:1px solid var(--line)}html.tm body.tmode .lnav{border-right:1px solid var(--line)}}
+html.tm .ttabs{background:var(--bg);border-bottom-color:var(--line)}html.tm .tseg{background:var(--line)}html.tm .tseg button.on{background:var(--paper);color:var(--tm-aink)}html.tm .tseg button{color:var(--muted)}@media(min-width:801px){html.tm .ttabs{background:var(--paper);border-right:1px solid var(--line);border-bottom:0}html.tm body.tmode .lnav{border-right-color:var(--line)}}
 </style>
 
 </head>
@@ -2149,7 +2149,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.114';
+const START_VER = '12-10.115';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
