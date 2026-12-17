@@ -6,6 +6,12 @@
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest-start.webmanifest">
 <link rel="icon" href="icon-192.png">
+<script>/* v12-10.113 원태 '학생 관리에서 문제 은행으로 넘어갈 때 테마가 너무 달라져': 선생님 화면에서 왔으면(from=t) 선생님 화면이 쓰는 색('내 색 고르기', nj:theme)과 글꼴을 그대로 입힘 → html.tm (색 규칙은 tools/tmode-css.py가 만든 #tmCss) */
+(function(){try{if(window.self!==window.top)return;var q=new URLSearchParams(location.search),b=q.get('back')||'';if(!((q.get('from')==='t'&&/^(lite|cbeta|beta|index)\.html$/.test(b))||sessionStorage.getItem('qlear.tback')))return;
+var A={mint:'#7CF2B0',orange:'#FF9F43',lavender:'#B9A2FF',cherry:'#FF6B86',sky:'#5AB8FF',lemon:'#F5E04A',coral:'#FF8A6B',mono:'#E6E6E9'},B={dark:['#0E1014','#161920','#F2F4F7','#8A93A3','#262A33'],light:['#F4F5F7','#FFFFFF','#15171C','#5F6672','#E1E3E8'],cream:['#F1EEE8','#FFFDF9','#22211E','#6A665E','#E0DBD2']};
+var t=JSON.parse(localStorage.getItem('nj:theme')||'null')||{};if(!A[t.acc])t.acc='sky';if(!B[t.bg])t.bg='cream';var r=document.documentElement,c=B[t.bg],acc=A[t.acc],on='#111216';if(t.bg!=='dark'&&t.acc==='sky'){acc='#2F6FEB';on='#FFFFFF'}
+var v={'--omr':acc,'--on-acc':on,'--bg':c[0],'--paper':c[1],'--ink':c[2],'--muted':c[3],'--line':c[4]};for(var k in v)r.style.setProperty(k,v[k]);r.style.colorScheme=t.bg==='dark'?'dark':'light';r.classList.add('tm')}catch(e){}})();</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <title>처음 시작 · 우리 학원 유형 트리 · QLEAR</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -517,6 +523,356 @@ body .collbig{zoom:1.15}
 .split.two>.pane>*,.split.two>.side>*{flex-shrink:0}.item.qc{flex:none}
 .qc .qredo{flex:none;font-size:13px;font-weight:700;color:#64748B;background:#F1F5F9;border-radius:8px;padding:5px 9px}
 .ttabs{position:fixed;top:0;left:0;right:0;height:64px;box-sizing:border-box;z-index:20;display:flex;align-items:center;justify-content:center;background:#fff;border-bottom:1px solid #E2E8F0}.tseg{display:flex;gap:6px;padding:5px;border-radius:16px;background:#EEF1F6}.tseg button{font:inherit;border:0;background:none;cursor:pointer;min-width:120px;text-align:center;padding:11px 26px;border-radius:12px;font-weight:800;font-size:18px;color:#64748B}.tseg button.on{background:#fff;color:#2F5BFF;box-shadow:0 1px 3px rgba(0,0,0,.14);cursor:default}body.tmode{padding-top:64px}body.tmode .lnav{top:64px}
+</style>
+<style id="tmCss">
+html.tm{--tm-soft:color-mix(in srgb,var(--ink) 5%,var(--paper));--tm-asoft:color-mix(in srgb,var(--omr) 13%,var(--paper));--tm-aink:color-mix(in srgb,var(--omr) 72%,var(--ink))}
+html.tm body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif}
+html.tm .tseg{background:var(--line)}html.tm .tseg button.on{background:var(--paper);color:var(--tm-aink)}
+html.tm input,html.tm select,html.tm textarea{background:var(--paper);color:var(--ink);border-color:var(--line)}
+html.tm body{background:var(--bg);color:var(--ink)}
+html.tm .top{color:var(--muted)}
+html.tm .top b{color:var(--ink)}
+html.tm .bar{background:var(--line)}
+html.tm .bar i{background:var(--omr)}
+html.tm .crumbs span{background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm .sub{color:var(--muted)}
+html.tm .opt{background:var(--paper);border:2px solid var(--line)}
+html.tm .opt:hover,html.tm .opt:focus-visible{border-color:var(--omr);background:var(--tm-asoft)}
+html.tm .opt .n{background:var(--tm-soft);color:var(--muted)}
+html.tm .opt .t span{color:var(--muted)}
+html.tm .opt .go{color:var(--muted)}
+html.tm .card{background:var(--paper);border:1px solid var(--line)}
+html.tm .labels{border-top:1px solid var(--line)}
+html.tm .lab{background:var(--tm-soft)}
+html.tm .lab small{color:var(--muted)}
+html.tm .lab em{color:var(--muted)}
+html.tm .lab.mine{background:var(--tm-asoft);border:2px dashed color-mix(in srgb,var(--omr) 40%,var(--paper))}
+html.tm .lab.mine small,html.tm .lab.mine b{color:var(--tm-aink)}
+html.tm .arrow{color:var(--muted)}
+html.tm table{background:var(--paper);border:1px solid var(--line)}
+html.tm th{background:var(--tm-soft)}
+html.tm td{border-top:1px solid var(--line)}
+html.tm .chg{color:var(--tm-aink)}
+html.tm .same{color:var(--muted)}
+html.tm .ok{color:var(--muted)}
+html.tm .primary{background:var(--omr);color:var(--on-acc,#fff)}
+html.tm .ghost{border:1px solid var(--line);background:var(--paper)}
+html.tm .link{color:var(--muted)}
+html.tm .link.dim{color:var(--muted)}
+html.tm .rule{background:var(--tm-soft)}
+html.tm .word{background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm input.txt{border:2px solid var(--line)}
+html.tm .note{color:var(--muted)}
+html.tm .lnav{background:var(--paper);border-right:1px solid var(--line)}
+html.tm .nitem{color:var(--muted)}
+html.tm .nitem i{color:var(--muted)}
+html.tm .nitem:hover{background:var(--tm-soft)}
+html.tm .nitem.on{background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm .nitem.on i{color:var(--tm-aink)}
+@media(max-width:800px){html.tm .lnav{border-bottom:1px solid var(--line)}}
+html.tm .exstep{color:var(--tm-aink)}
+html.tm .sp{color:var(--muted)}
+html.tm .sp i{background:var(--line);color:var(--muted)}
+html.tm .sp.on{color:var(--ink)}
+html.tm .sp.on i{background:var(--omr);color:var(--on-acc,#fff)}
+html.tm .sp.done{color:var(--muted)}
+html.tm .extabs{border-bottom:1px solid var(--line)}
+html.tm .extabs button{color:var(--muted)}
+html.tm .extabs button.on{color:var(--ink)}
+html.tm .sjchips{border-bottom:1px solid var(--line)}
+html.tm .sjc{border:1px solid var(--line);background:var(--paper)}
+html.tm .sjc span{color:var(--muted)}
+html.tm .sjc.on{border-color:var(--omr);background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm .sjc.on span{color:var(--tm-aink)}
+html.tm .exleft{border-right:1px solid var(--line)}
+html.tm .exright{background:var(--paper)}
+html.tm .exempty{color:var(--muted)}
+@media(max-width:900px){html.tm .exleft{border-bottom:1px solid var(--line)}}
+html.tm .sbar{background:var(--line)}
+html.tm .sbar b{background:var(--omr)}
+html.tm .collhd{color:var(--muted)}
+html.tm .mtile{background:var(--tm-soft)}
+html.tm .mtile .mtl{color:var(--muted)}
+html.tm .mtile .mtv{color:var(--ink)}
+html.tm .sjrow .sjcnt{color:var(--muted)}
+html.tm .nowline{color:var(--ink)}
+html.tm .nowline .nowk{background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm .recrow{background:var(--tm-asoft)}
+html.tm .card.resume{background:var(--tm-asoft);border:1.5px solid var(--omr)}
+html.tm .bigsub{color:var(--muted)}
+html.tm .bigpct{color:var(--ink)}
+html.tm .ssub{color:var(--muted)}
+html.tm .stepline .st.skip{color:var(--muted)}
+html.tm .stepline .st.skip i{background:var(--tm-soft);color:var(--muted)}
+html.tm .card.stall.soft{border-color:var(--line);background:var(--paper)}
+html.tm .card.stall.soft p{color:var(--muted)}
+html.tm .trow.unit{color:var(--muted)}
+html.tm .trow.big.on,html.tm .trow.leaf.on{background:var(--tm-asoft);outline:2px solid var(--omr)}
+html.tm .tw{color:var(--muted)}
+html.tm .tw:hover{background:var(--tm-soft)}
+html.tm .trow.leaf .tname{color:var(--ink)}
+html.tm .code{color:var(--muted)}
+html.tm .cnt{color:var(--muted);background:var(--tm-soft)}
+html.tm .mv{border:1px solid var(--line);background:var(--paper);color:var(--muted)}
+html.tm .item{background:var(--paper);border:1px solid var(--line)}
+html.tm .mini{border:1px solid var(--line);background:var(--paper)}
+html.tm .mini.on{background:var(--omr);border-color:var(--omr);color:var(--on-acc,#fff)}
+html.tm .tsubj{border:1px solid var(--line);background:var(--paper)}
+html.tm .tsubj+.tsubj{border-top:1px solid var(--line)}
+html.tm .trow.subj .cnt.has{background:var(--omr);color:var(--on-acc,#fff)}
+html.tm .trow.unit{color:var(--ink)!important;border-bottom:1px solid var(--line)}
+html.tm .tkids{border-left:2px solid var(--line)}
+html.tm .trow.big:hover{background:var(--tm-soft)}
+html.tm .trow.big .tname{color:var(--ink)}
+html.tm .tleaves{border-left:2px dotted var(--line)}
+html.tm .trow.leaf:hover{background:var(--tm-soft)}
+html.tm .tw{color:var(--muted)}
+html.tm .cnt{color:var(--muted);border:1px solid var(--line)}
+html.tm .cnt.has{background:var(--tm-asoft);color:var(--tm-aink);border-color:color-mix(in srgb,var(--omr) 40%,var(--paper))}
+html.tm .trow.big.on,html.tm .trow.leaf.on{background:var(--tm-asoft)}
+html.tm .zbar{color:var(--ink)}
+html.tm .ibtn{border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+html.tm .ibtn:hover,html.tm .ibtn.on{background:var(--tm-soft)}
+html.tm .recut{background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm .recut i{background:var(--omr)}
+html.tm .srcbtn{border:1px solid var(--line);background:var(--paper)}
+html.tm .srcbtn:hover,html.tm .srcbtn.on{border-color:var(--omr)}
+html.tm .srcbtn .go{color:var(--tm-aink)}
+html.tm .srcpk{border:1px solid var(--line);background:var(--tm-soft)}
+html.tm .srclist{background:var(--paper)}
+html.tm .srow2:hover{background:var(--tm-soft)}
+html.tm .srow2.on{background:var(--tm-asoft)}
+html.tm .addbtn{border:2px solid var(--omr);background:var(--omr);color:var(--on-acc,#fff)}
+html.tm .addbtn:hover{background:var(--omr)}
+html.tm .addbtn.on{background:var(--paper);color:var(--tm-aink)}
+html.tm .twin{background:var(--paper);border:1px solid var(--line)}
+html.tm .book{color:var(--ink);background:var(--line)}
+html.tm .sim{background:var(--tm-soft)}
+html.tm .plist{border:1px solid var(--line)}
+html.tm .prow:hover{background:var(--tm-asoft)}
+html.tm .prow.cur{background:var(--tm-soft)}
+html.tm .newtype{background:var(--tm-soft)}
+html.tm .draw{border:2px solid var(--omr)}
+html.tm .lbl{color:var(--muted)}
+html.tm .seg button{border:1px solid var(--line);background:var(--paper)}
+html.tm .more{background:var(--tm-soft)}
+html.tm .more summary{color:var(--tm-aink)}
+html.tm .pts{border:1px solid var(--line)}
+html.tm .picked{border-top:1px solid var(--line)}
+html.tm .sc{background:var(--tm-asoft)}
+html.tm .sc .x{color:var(--muted)}
+html.tm .tabs{background:var(--tm-soft)}
+html.tm .tabs button{color:var(--muted)}
+html.tm .tabs button.on{background:var(--paper);color:var(--ink)}
+html.tm .badge{background:var(--omr);color:var(--on-acc,#fff)}
+html.tm .adv summary{color:var(--muted)}
+html.tm .advbox,html.tm .menu{background:var(--paper);border:1px solid var(--line)}
+html.tm .advbox button,html.tm .advbox a,html.tm .menu button{color:var(--ink)}
+html.tm .advbox button:hover,html.tm .advbox a:hover,html.tm .menu button:hover{background:var(--tm-soft)}
+html.tm .home{border:1px solid var(--line);background:var(--paper)}
+html.tm .home:hover{border-color:var(--omr)}
+html.tm .hbig{background:var(--paper);border:1px solid var(--line)}
+html.tm .hbig:hover{border-color:var(--omr)}
+html.tm .hbig b{color:var(--ink)}
+html.tm .hbig span{color:var(--muted)}
+html.tm .hbig .go{color:var(--tm-aink)}
+html.tm .sjtab{border:1px solid var(--line);background:var(--paper)}
+html.tm .sjtab span{color:var(--muted)}
+html.tm .sjtab.on{border-color:var(--omr);background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm .sjtab.on span{color:var(--tm-aink)}
+html.tm .card.dbtop.dbslim .dbsum span{color:var(--ink)}
+html.tm .card.dbtop.dbslim .dbsum .dbreset{color:var(--muted)}
+html.tm .srow2:hover{background:var(--tm-soft)}
+html.tm .srow2.on{background:var(--tm-asoft);border-color:color-mix(in srgb,var(--omr) 40%,var(--paper))}
+html.tm .srow2 .sc{color:var(--muted)}
+html.tm .ugrp{color:var(--tm-aink)}
+html.tm .segb{border:1px solid var(--line);background:var(--paper)}
+html.tm .segb.on{background:var(--omr);border-color:var(--omr);color:var(--on-acc,#fff)}
+html.tm .item.picked{outline:2px solid var(--omr)}
+html.tm .dbbox{background:var(--tm-soft);border:1px solid var(--line)}
+html.tm .dbrow:hover{background:var(--tm-asoft)}
+html.tm .dbrow.on{background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm .dbrow .dbc{color:var(--muted)}
+html.tm .dbbk .dbhd{color:var(--muted)}
+html.tm .estep i{background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm .estep span{color:var(--muted)}
+html.tm .drop{border:2px dashed color-mix(in srgb,var(--omr) 40%,var(--paper));background:var(--tm-asoft)}
+html.tm .drop:hover{background:var(--tm-asoft)}
+html.tm .drop b{color:var(--tm-aink)}
+html.tm .lrow{border-bottom:1px solid var(--line)}
+html.tm .lrow.head{color:var(--muted)}
+html.tm .badask{background:var(--tm-soft);border:1px solid var(--line)}
+html.tm .mini.badcut{color:var(--muted)}
+html.tm .ckbar{background:var(--tm-asoft);border:1px solid color-mix(in srgb,var(--omr) 40%,var(--paper))}
+html.tm .frow.head{color:var(--muted)}
+html.tm .statline .no b{color:var(--muted)}
+html.tm .btag{background:var(--tm-soft);color:var(--ink)}
+html.tm .brow .bdot{color:var(--muted)}
+html.tm .brow.on{background:var(--tm-asoft)}
+html.tm .brow.on .bdot,html.tm .brow.on b{color:var(--tm-aink)}
+html.tm .frow.run{background:var(--tm-asoft)}
+html.tm .tsubj+.tsubj{border-top:1px solid var(--line)}
+html.tm .stepline .st{color:var(--muted);background:var(--tm-soft)}
+html.tm .stepline .st i{background:var(--line);color:var(--muted)}
+html.tm .stepline .st.now{color:var(--tm-aink);background:var(--tm-asoft)}
+html.tm .stepline .st.now i{background:var(--omr);color:var(--on-acc,#fff)}
+html.tm .stepnow>span{color:var(--muted)}
+html.tm .rs-run{color:var(--tm-aink)}
+html.tm .rs-wait{color:var(--muted)}
+html.tm .peek img{border:1px solid var(--line)}
+html.tm .logo{background:var(--omr);color:var(--on-acc,#fff)}
+html.tm .cstep{background:var(--paper);border:1px solid var(--line)}
+html.tm .cstep .num{background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm .cstep.done .num{background:var(--omr);color:var(--on-acc,#fff)}
+html.tm .empty{background:var(--paper);border:1px dashed var(--line)}
+html.tm .qimg{background:var(--paper)}
+html.tm .basket{background:var(--tm-soft)}
+html.tm .bchip{color:var(--tm-aink);background:var(--tm-asoft)}
+html.tm .lnav .home{border-bottom:1px solid var(--line)!important}
+html.tm .chkrow{border:1px solid var(--line);background:var(--paper)}
+html.tm .chkrow.on{border-color:var(--omr);background:var(--tm-asoft)}
+html.tm .chkt b{color:var(--ink)}
+html.tm .chkt span{color:var(--muted)}
+html.tm .chkok span{color:var(--muted)}
+html.tm .dbhalf+.dbhalf{border-left:1px solid var(--line)}
+html.tm .sjbar.on{background:var(--tm-asoft);outline:1px solid color-mix(in srgb,var(--omr) 40%,var(--paper))}
+@media (max-width:900px){html.tm .dbhalf+.dbhalf{border-top:1px solid var(--line)}}
+html.tm .bbin{border-top:1px solid var(--line)}
+html.tm .coll2 .c2pct{color:var(--ink)}
+html.tm .coll2 .c2sum{color:var(--ink)}
+html.tm .btile{background:var(--paper);border:1px solid var(--line)}
+html.tm .btsj{color:var(--muted)}
+html.tm .btnm{color:var(--ink)}
+html.tm .btn{color:var(--ink)}
+html.tm .btn span{color:var(--muted)}
+html.tm .btag{border:1px solid var(--line);background:var(--tm-soft);color:var(--muted)}
+html.tm .btag.run{background:var(--tm-asoft);border-color:color-mix(in srgb,var(--omr) 40%,var(--paper));color:var(--tm-aink)}
+html.tm .btsol{color:var(--muted)}
+html.tm .btsol.run{color:var(--tm-aink)}
+html.tm .btb{border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+html.tm .btb:hover{background:var(--tm-soft)}
+html.tm .btask{background:var(--tm-soft);border:1px solid var(--line)}
+html.tm .btq{color:var(--ink)}
+html.tm .c2ring b{color:var(--ink)}
+html.tm .bign b{color:var(--ink)}
+html.tm .bign span{color:var(--muted)}
+html.tm .sjbar:hover{background:var(--tm-soft)}
+html.tm .sjbar .sjn{color:var(--ink)}
+html.tm .sjbar .sjcn{color:var(--muted)}
+html.tm .coll2 .c2now{color:var(--muted)}
+html.tm .coll2 .c3lines{border-top:1px solid var(--line)}
+html.tm .c3l>b{color:var(--ink)}
+html.tm .c3l .c3t{color:var(--muted)}
+html.tm .stline.soft{background:var(--tm-soft);color:var(--muted)}
+html.tm .coll2 .c3{background:var(--tm-soft)}
+html.tm .coll2 .c3n{color:var(--ink)}
+html.tm .coll2 .c3p{color:var(--tm-aink)}
+html.tm .coll2 .c3s{color:var(--muted)}
+html.tm .sollist .solhd{color:var(--ink)}
+html.tm .solrow .soln{color:var(--ink)}
+html.tm .solrow.nopair .soln{color:var(--muted)}
+html.tm .pairsel{border:1px solid var(--line);color:var(--ink);background:var(--paper)}
+html.tm .ischip{border:1px solid var(--line);color:var(--ink)}
+html.tm .ccen .card .isrow{border:1px solid var(--line)}
+html.tm .isimg{background:var(--paper)}
+html.tm .isimg.none{background:var(--tm-soft);color:var(--muted)}
+html.tm .issel{border:1px solid var(--line)}
+html.tm .stline .link{color:var(--tm-aink)}
+html.tm .card.steps>.collhd:first-child,html.tm #bankBar>.collhd,html.tm #bookCard>.collhd{background:var(--omr);color:var(--on-acc,#fff)}
+html.tm .job .jlab{color:var(--muted)}
+html.tm .job .jname{color:var(--ink)}
+html.tm .job .jst{color:var(--ink)}
+html.tm .job .jadd{color:var(--muted);border-top:1px solid var(--line)}
+html.tm .collbig .job .jlink{color:var(--muted)}
+html.tm .job .c3lines{border-top:1px solid var(--line)}
+html.tm .jobslim .jst{color:var(--ink)}
+html.tm .jobslim .jlinks{border-top:1px solid var(--line)}
+html.tm .rvstrip .rvsh{color:var(--ink)}
+html.tm .rvchip{background:var(--tm-soft);color:var(--ink)}
+html.tm .rvchip.on{outline:2px solid var(--omr)}
+html.tm .brw{border-top:1px solid var(--line);color:var(--ink)}
+html.tm .brw.brh{color:var(--muted)}
+html.tm .brw.open{background:var(--tm-soft)}
+html.tm .brw .bsj{color:var(--muted)}
+html.tm .bst{color:var(--ink)}
+html.tm .bst.run{color:var(--tm-aink)}
+html.tm .bst.dim{color:var(--muted)}
+html.tm .bmore{border:1px solid var(--line);background:var(--paper);color:var(--muted)}
+html.tm .bmore:hover,html.tm .brw.open .bmore{background:var(--tm-asoft);border-color:color-mix(in srgb,var(--omr) 40%,var(--paper))}
+html.tm .bmenu{background:var(--tm-soft)}
+html.tm .soled{border:1px solid var(--line);background:var(--paper)}
+html.tm .solhd{color:var(--ink)}
+html.tm .solrow label{color:var(--muted)}
+html.tm .solnum{border:1px solid var(--line)}
+html.tm .solimg{border:1px solid var(--line)}
+html.tm .solnote{color:var(--muted)}
+html.tm .btb.on{background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm .bst .bsub{color:var(--muted)}
+html.tm .sotile{background:var(--paper)}
+html.tm .sotile.in{background:var(--tm-asoft)}
+html.tm .sotag.sol{background:var(--omr)}
+html.tm .sotag.dim{background:var(--tm-soft)}
+html.tm .sopk2.sol{background:var(--omr)}
+html.tm .sobig2 img{border:1px solid var(--line)}
+html.tm .sostep{background:var(--paper)}
+html.tm .sonum{background:var(--tm-soft)}
+html.tm .sostep.sol.on{border-color:var(--omr);background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm .sostep.sol.on .sonum{background:var(--omr);color:var(--on-acc,#fff)}
+html.tm .sonow.sol,html.tm .sonow.end{background:var(--omr)}
+html.tm .sostep.end.on{border-color:var(--omr);background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm .sostep.end.on .sonum{background:var(--omr);color:var(--on-acc,#fff)}
+html.tm .sopk.sol{border-color:var(--omr);background:var(--tm-asoft)}
+html.tm .sopk.sol b{color:var(--tm-aink)}
+html.tm .sobtg.sol{background:var(--tm-asoft)}
+html.tm .sobtg.sol>b{color:var(--tm-aink)}
+html.tm .btb.sol{border-color:var(--omr);color:var(--tm-aink)}
+html.tm .sotile.st,html.tm .sotile.en{border-color:var(--omr)}
+html.tm .sobig img{border:1px solid var(--line)}
+html.tm .rvhd{border-bottom:1px solid var(--line)}
+html.tm .rvhd b{color:var(--ink)}
+html.tm .rvhd span{color:var(--muted)}
+html.tm .rvrow{border-bottom:1px solid var(--line)}
+html.tm .rvrow.on{background:var(--tm-asoft)}
+html.tm .rvname{color:var(--ink)}
+html.tm .ccen .card.rvcard .rvcnt{color:var(--muted)}
+html.tm #issueCard>.collhd{color:var(--ink)!important;border-bottom:1px solid var(--line)}
+html.tm #issueCard>.collhd b{color:var(--ink)!important}
+html.tm #issueCard .ishn{color:var(--muted)}
+html.tm .iscrop{background:var(--paper);border:1px solid var(--line)}
+html.tm .pgthumb.wait{background:var(--tm-soft);color:var(--muted)}
+html.tm .pgfr{border:1px solid var(--line);background:var(--paper)}
+html.tm .pgbx.up{border:2px dashed var(--omr)}
+html.tm .pgcap{color:var(--muted)}
+html.tm .pgthumb:hover .pgfr{border-color:var(--omr)}
+html.tm .pgmbox{background:var(--paper)}
+html.tm .pgmhd{border-bottom:1px solid var(--line)}
+html.tm .pgkey{color:var(--ink)}
+html.tm .pgkey.up:before{border:2px dashed var(--omr)}
+html.tm .extop{border-bottom:1px solid var(--line)}
+html.tm .exT span{color:var(--muted)}
+html.tm .exback,html.tm .exmore{border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+html.tm .exmore.on{background:var(--tm-soft)}
+html.tm .exbl{color:var(--muted)}
+html.tm .bkc{border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+html.tm .bkc span{color:var(--muted)}
+html.tm .bkc.on{border-color:var(--omr);background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm .bkc.on span{color:var(--tm-aink)}
+html.tm .bkc.more{color:var(--muted)}
+html.tm .bigstep button{border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+html.tm .bigstep b span{color:var(--muted)}
+html.tm .exmix{color:var(--ink)}
+html.tm .exsum{color:var(--ink)}
+html.tm .exsum>b{color:var(--ink)}
+html.tm .exguide{color:var(--muted);background:var(--tm-soft)}
+html.tm .tback{border:1px solid color-mix(in srgb,var(--omr) 40%,var(--paper));background:var(--tm-asoft);color:var(--tm-aink)}
+html.tm .qc .qno{background:var(--omr)}
+html.tm .qc .qsrc b{color:var(--ink)}
+html.tm .qc .qredo{color:var(--muted);background:var(--tm-soft)}
+html.tm .ttabs{background:var(--paper);border-bottom:1px solid var(--line)}
+html.tm .tseg{background:var(--tm-soft)}
+html.tm .tseg button{color:var(--muted)}
+html.tm .tseg button.on{background:var(--paper);color:var(--tm-aink)}
+html.tm .ttabs{background:var(--bg);border-bottom-color:var(--line)}html.tm .tseg{background:var(--line)}html.tm .tseg button.on{background:var(--paper);color:var(--tm-aink)}html.tm .tseg button{color:var(--muted)}
 </style>
 
 </head>
@@ -1790,7 +2146,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.112';
+const START_VER = '12-10.113';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
