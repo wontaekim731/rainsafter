@@ -1358,7 +1358,7 @@ function renderHome(items) {
   /* v12-10.124 원태가 고른 학원 로고 시안 B (lite와 같은 글자 로고) */
   const lg = h('div', { class: 'acLogoB', 'aria-label': '내정수학교습소' }, h('div', { class: 'acTag' }, h('b', {}, '['), '내신부터 정시까지', h('b', {}, ']')), h('div', { class: 'acNm' }, '내정수학교습소'), h('div', { class: 'acBar' }));
   let lw = null; try { lw = JSON.parse(LS.getItem('qlear.lastWork') || 'null'); } catch (e) {}
-  const lwName = lw && { find: '내 문제 은행', collect: '문제집 정리', exam: '문제 만들기' }[lw.tab];
+  const lwName = lw && { find: '내 문제 은행', collect: '문제집 정리', exam: '문제 만들기', review: '검토할 문제' }[lw.tab];
   app.append(h('div', { class: 'hB' }, PC_MODE() && !PCON ? pcDownCard() : null, lg,
     /* v12-10.123 원태 '문제 만들기 빼고' (왼쪽 메뉴에 있음) */
     null));
@@ -2219,7 +2219,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.127';
+const START_VER = '12-10.128';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2251,10 +2251,12 @@ function renderBank() {
   /* v12-10.120 원태 '학생 관리 인터페이스가 왼쪽에 메뉴가 있으니까, 문제 은행도 동일하게': 왼쪽 메뉴를 학생 관리와 같은 280px 한 줄로 되살림 (문제 만들기만 화면 전체 + [← 나가기]) */
   const nav = (k, name, extra) => h('button', { type: 'button', class: 'nitem' + (tab === k ? ' on' : ''), 'aria-current': tab === k ? 'page' : null, onclick: () => { S.tab = k; render(); window.scrollTo(0, 0); } }, h('span', {}, name), extra || null);   /* v12-10.35 원태 '옆에 메뉴 정렬, 이모티콘 빼줘': 글자만, 같은 왼쪽 줄 */
   app.append(h('nav', { class: 'lnav', 'aria-label': '메뉴' }, tBackBtn(), TBACK ? null : homeBtn(), h('div', { class: 'nlist' }, TBACK ? nav('home', '홈') : null,
-    nav('find', '내 문제 은행'), nav('collect', '문제집 정리'), nav('exam', '문제 만들기', S.cart.size ? h('span', { class: 'badge' }, S.cart.size) : null)),
+    nav('find', '내 문제 은행'), nav('collect', '문제집 정리'), (() => { let rn = 0; try { rn = rvN(rvRows()); } catch (e) {} return nav('review', '검토할 문제', rn ? h('span', { class: 'badge' }, rn) : null); })(), nav('exam', '문제 만들기', S.cart.size ? h('span', { class: 'badge' }, S.cart.size) : null)),
     h('div', { class: 'nfoot' }, adv, updBtn())));
   if (tab === 'home') { if (S.toast) app.append(h('div', { class: 'warn', style: 'max-width:1080px;margin:0 auto 12px;background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast)); return renderHome(items); }
   if (tab === 'collect') return renderCollect();
+  /* v12-10.128 원태 '문제은행 메뉴 … [검토할 문제]': 지금 메뉴에 [검토할 문제]만 더함 = 문제집 정리의 '검토가 필요한 문제' 목록 + 고르면 그 아래에 조각·문제 목록 */
+  if (tab === 'review') { if (S.toast) app.append(h('div', { class: 'warn', style: 'max-width:1200px;margin:0 auto 12px' }, S.toast)); const ic = issueCard(); app.append(h('div', { class: 'home-wrap ccen', style: 'max-width:1200px' }, h('h1', {}, '검토할 문제'), chkCard(), ic || null)); return; }
   if (tab === 'find' && !(S.sel && (S.sel.big === 'set' || S.sel.big === 'chk'))) return renderTree(items);
   const right = h('div', { class: 'pane' });
   if (S.toast) right.append(h('div', { class: 'warn' }, S.toast));
