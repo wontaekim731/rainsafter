@@ -2219,7 +2219,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.128';
+const START_VER = '12-10.129';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2233,6 +2233,7 @@ async function verCheck() { try { const t = await (await fetch(location.pathname
 setTimeout(verCheck, 5000); setInterval(verCheck, 180000);
 function renderBank() {
   addRealUnits();
+  if (!S.tab || S.tab === 'home') S.tab = 'find';   /* v12-10.129 원태 '두 홈 빼기': 문제 은행을 켜면 내 문제 은행(문제 수 · 유형 트리)이 바로 열림 */
   const tab = S.tab || 'find', items0 = itemsOf(P.subject), items = tab === 'find' && S.dbSj ? items0.filter(it => itemSj(it) === S.dbSj) : items0;   /* v12-10.39 원태 '대수, 미적분 과목 별로 나눠주고': 위 과목 칸으로 아래 전체를 거름 */
   const adv = h('details', { class: 'adv' }, h('summary', {}, '고급 ▾'), h('div', { class: 'advbox' },
     h('button', { type: 'button', onclick: () => { S.tab = 'collect'; S.collAdv = true; render(); window.scrollTo(0, 0); } }, '문제집 정리 고급 (폴더 바꾸기·지우기·상태 보고)'),
@@ -2250,7 +2251,7 @@ function renderBank() {
   S.lastTab = tab;
   /* v12-10.120 원태 '학생 관리 인터페이스가 왼쪽에 메뉴가 있으니까, 문제 은행도 동일하게': 왼쪽 메뉴를 학생 관리와 같은 280px 한 줄로 되살림 (문제 만들기만 화면 전체 + [← 나가기]) */
   const nav = (k, name, extra) => h('button', { type: 'button', class: 'nitem' + (tab === k ? ' on' : ''), 'aria-current': tab === k ? 'page' : null, onclick: () => { S.tab = k; render(); window.scrollTo(0, 0); } }, h('span', {}, name), extra || null);   /* v12-10.35 원태 '옆에 메뉴 정렬, 이모티콘 빼줘': 글자만, 같은 왼쪽 줄 */
-  app.append(h('nav', { class: 'lnav', 'aria-label': '메뉴' }, tBackBtn(), TBACK ? null : homeBtn(), h('div', { class: 'nlist' }, TBACK ? nav('home', '홈') : null,
+  app.append(h('nav', { class: 'lnav', 'aria-label': '메뉴' }, tBackBtn(), TBACK ? null : homeBtn(), h('div', { class: 'nlist' },
     nav('find', '내 문제 은행'), nav('collect', '문제집 정리'), (() => { let rn = 0; try { rn = rvN(rvRows()); } catch (e) {} return nav('review', '검토할 문제', rn ? h('span', { class: 'badge' }, rn) : null); })(), nav('exam', '문제 만들기', S.cart.size ? h('span', { class: 'badge' }, S.cart.size) : null)),
     h('div', { class: 'nfoot' }, adv, updBtn())));
   if (tab === 'home') { if (S.toast) app.append(h('div', { class: 'warn', style: 'max-width:1080px;margin:0 auto 12px;background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast)); return renderHome(items); }
