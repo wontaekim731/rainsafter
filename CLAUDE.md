@@ -149,3 +149,4 @@
 - lite v47.380 + v12-10.122: 원태가 보낸 학원 로고(내정_로고.jpg) → 원본 사본 img/naejeong-logo-original.jpg, 회색 지도·흰 바탕을 투명하게 지운 img/naejeong-logo.png, 화면에는 520px webp를 AC_LOGO(data URI)로 넣음(오프라인에도 보이게). 학생 관리 홈·문제 은행 홈의 QLEAR 로고 자리 = 학원 로고(.acLogo 최대 460px, 위아래·가로 가운데). 왼쪽 메뉴 위 QLEAR 로고는 그대로.
 - v12-10.123 (start만): 원태 '문제 만들기 빼고' → 문제 은행 홈에서 [+ 문제 만들기] 버튼 뺌(왼쪽 메뉴에 있음). 홈 = 학원 로고 + [최근 작업 이어하기].
 - lite v47.381 + v12-10.124: 원태가 고른 학원 로고 시안 B → 두 홈 가운데 = 글자 로고(.acLogoB: 위 [내신부터 정시까지] 24px 강조색, '내정수학교습소' 80px 굵게, 아래 강조색 막대). 앱 색(--omr·--ink)을 따라감. 그림 로고(AC_LOGO data URI) 뺌. 원본·투명본 그림은 img/에 보관. 시안 페이지 https://claude.ai/artifact/Ls9tcFPt3hTJKs2iUsq2R1
+- lite v47.382 + v12-10.125: 원태 '내정수학교 에서 잘리자나 한줄로 하던지' → 학원 로고 이름 한 줄 고정(nowrap, keep-all), 글자 크기 clamp(34px, 5.2vw, 80px)로 화면 폭에 맞춰 줄어듦.
