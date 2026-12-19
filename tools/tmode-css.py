@@ -67,7 +67,7 @@ extra=('html.tm{--tm-soft:color-mix(in srgb,var(--ink) 5%,var(--paper));--tm-aso
  'html.tm body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif}\n'
  'html.tm .tseg{background:var(--line)}html.tm .tseg button.on{background:var(--paper);color:var(--tm-aink)}\n'
  'html.tm input,html.tm select,html.tm textarea{background:var(--paper);color:var(--ink);border-color:var(--line)}\n')
-tail='html.tm .ttabs{background:var(--bg);border-bottom-color:var(--line)}html.tm .tseg{background:var(--line)}html.tm .tseg button.on{background:var(--paper);color:var(--tm-aink)}html.tm .tseg button{color:var(--muted)}html.tm .ttabs{background:var(--paper);border-bottom:1px solid var(--line)}'
+tail='html.tm .ttabs{background:var(--bg);border-bottom-color:var(--line)}html.tm .tseg{background:var(--line)}html.tm .tseg button.on{background:var(--paper);color:var(--tm-aink)}html.tm .tseg button{color:var(--muted)}@media(min-width:801px){html.tm .ttabs{background:var(--paper);border-right:1px solid var(--line);border-bottom:0}html.tm body.tmode .lnav{border-right-color:var(--line)}}'
 blk='<style id="tmCss">\n'+extra+gen+'\n'+tail+'\n</style>'
 if '<style id="tmCss">' in s:s=re.sub(r'<style id="tmCss">.*?</style>',lambda m:blk,s,count=1,flags=re.S)
 else:
