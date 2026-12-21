@@ -591,6 +591,10 @@ body.navoff .ttabs,body.navoff .lnav{display:none}body.tmode.navoff,html.desk bo
 @media(max-width:1200px){.shHd,.shRow{grid-template-columns:minmax(0,2fr) 90px 90px 150px}.shHd>:nth-child(2),.shRow>:nth-child(2),.shHd>:nth-child(4),.shRow>:nth-child(4){display:none}}
 @media(max-width:1000px){.shHd>:nth-child(3),.shRow>:nth-child(3){display:block}}
 .shNm{white-space:normal!important;word-break:keep-all;line-height:1.3;overflow:visible}   /* v12-10.141 학생 칸이 열려 표가 좁아지면 이름이 …로 잘리던 것 → 두 줄 */
+/* v12-10.143 유형 문제 보기: 한 줄에 한 문제, 크게, 출처는 위 왼쪽 */
+.tvQs{grid-template-columns:minmax(0,1fr)!important;max-width:1200px;margin:0 auto;width:100%}
+.tvQ{align-items:flex-start!important;gap:12px;padding:18px 22px}.tvQsrc{align-self:flex-start;text-align:left!important;font-size:16px;color:#64748B;font-weight:600}
+.tvQ .qimg.qbig{max-width:100%;height:auto;max-height:none;margin:0;filter:url(#qDark)}
 </style>
 <style id="tmCss">
 html.tm{--tm-soft:color-mix(in srgb,var(--ink) 5%,var(--paper));--tm-asoft:color-mix(in srgb,var(--omr) 13%,var(--paper));--tm-aink:color-mix(in srgb,var(--omr) 72%,var(--ink))}
@@ -1009,6 +1013,7 @@ html.tm .shRow{border-top:1px solid var(--line);background:var(--paper)}
 html.tm .shRow:hover{background:var(--tm-soft);border-color:var(--line)}
 html.tm .shRow.on{border-top:1px solid var(--line);background:var(--tm-asoft)}
 html.tm .shEdL{color:var(--muted)}
+html.tm .tvQsrc{color:var(--muted)}
 html.tm .ttabs{background:var(--bg);border-bottom-color:var(--line)}html.tm .tseg{background:var(--line)}html.tm .tseg button.on{background:var(--paper);color:var(--tm-aink)}html.tm .tseg button{color:var(--muted)}@media(min-width:801px){html.tm .ttabs{background:var(--paper);border-right:1px solid var(--line);border-bottom:0}html.tm body.tmode .lnav{border-right-color:var(--line)}}
 </style>
 
@@ -1476,6 +1481,11 @@ function renderHome(items) {
 const uSj = u => u.sj || u.auto || P.subject;
 function tvFreeze() { P.tree.forEach(u => { if (u.auto) { u.sj = u.auto; delete u.auto; } }); }
 function tvNextId() { const n = Math.max(0, ...P.tree.flatMap(u => u.types.map(t => +String(t.id).split('-').pop() || 0))); return PREFIX + '-' + String(n + 1).padStart(2, '0'); }
+/* v12-10.143 원태 '안보여 그리고 출처는 문제 위에 왼쪽 정렬로': 유형 문제 보기는 한 줄에 한 문제, 그림은 책 크기의 2.2배(저장된 그림은 4배 해상도라 흐려지지 않음), 연한 스캔은 진하게(감마) */
+function qBig(it) { const im = QV('ptext', it); if (!im || im.tagName !== 'IMG' && im.tag !== 'img') return im;
+  if (!document.getElementById('qDarkF')) { const d = document.createElement('div'); d.id = 'qDarkF'; d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; d.innerHTML = '<svg width="0" height="0"><filter id="qDark"><feComponentTransfer><feFuncR type="gamma" exponent="1.9"/><feFuncG type="gamma" exponent="1.9"/><feFuncB type="gamma" exponent="1.9"/></feComponentTransfer></filter></svg>'; document.body.appendChild(d); }
+  const fit = t => { const nw = t.naturalWidth; if (!nw) return; const k = it.thk > 0 ? it.thk : nw > 1400 ? 4 : 3; t.style.width = Math.round(nw / k * 2.2) + 'px'; };
+  im.classList.add('qbig'); im.addEventListener('load', e => fit(e.target)); if (im.complete && im.naturalWidth) setTimeout(() => fit(im), 0); return im; }
 function renderTree(items) {
   /* v12-10.135 원태 '왼쪽 메뉴 탭이 사라져서 화면을 좀더 넓게 쓰는걸 원했고. 문제 유형 트리는 한 화면에서 보고, 실제 문제 유형을 볼때는 상단 트리는 가리면서 스크롤': 트리는 세 칸 한 화면(왼쪽 메뉴는 숨김, [☰ 메뉴]로 엶), 유형을 누르면 트리를 가리고 그 유형 문제만 스크롤 */
   const cnt = {}; let none = 0; for (const it of items) { const lb = labelOf(P, it); if (lb) cnt[lb.id] = (cnt[lb.id] || 0) + 1; else none++; }
@@ -1520,7 +1530,7 @@ function renderTree(items) {
           h('option', { value: '' }, '다른 유형과 합치기'), ...others.flatMap(([u]) => u.types.filter(t => t !== ty).map(t => h('option', { value: t.id }, u.unit + ' · ' + t.name)))),
         h('button', { type: 'button', class: 'mini', disabled: cnt[ty.id] ? 'disabled' : null, title: cnt[ty.id] ? '문제가 있는 유형은 지우지 않아요. 다른 유형과 합쳐 주세요' : null, onclick: () => { if (cnt[ty.id] || !confirm('"' + ty.name + '" 유형을 지울까요?')) return; tvFreeze(); U.types.splice(U.types.indexOf(ty), 1); P.corrections = (P.corrections || []).filter(c => c.to !== ty.id); S.scope.delete(ty.id); T.tid = null; done('유형을 지웠어요'); } }, '지우기'))) : null : null;
     app.append(h('div', { class: 'tvWrap tvQv' }, bar, ed ? h('div', { class: 'card tvEdC' }, ed) : null,
-      L.length ? h('div', { class: 'tvQs' }, ...L.slice(0, lim).map(it => h('div', { class: 'card tvQ' }, QV('ptext', it), h('span', { class: 'tvQsrc' }, it.src)))) : h('div', { class: 'card tvNone' }, h('b', {}, '이 유형의 문제가 아직 없어요')),
+      L.length ? h('div', { class: 'tvQs' }, ...L.slice(0, lim).map(it => h('div', { class: 'card tvQ' }, h('span', { class: 'tvQsrc' }, it.src), qBig(it)))) : h('div', { class: 'card tvNone' }, h('b', {}, '이 유형의 문제가 아직 없어요')),
       L.length > lim ? h('button', { type: 'button', class: 'ghost tvMore', onclick: () => { T.more = (T.more || 0) + 1; render(); } }, '더 보기 (' + n(L.length - lim) + '문제 남음)') : null));
     return;
   }
@@ -2343,7 +2353,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.142';
+const START_VER = '12-10.143';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
