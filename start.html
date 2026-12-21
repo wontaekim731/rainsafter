@@ -2071,7 +2071,7 @@ function chkCard() { const ik = S.issue && S.issue.kind, L = rvRows(), N = rvN(L
   return h('div', { id: 'chkCard', class: 'card rvcard' }, h('div', { class: 'rvhd' }, h('b', {}, '검토가 필요한 문제'), N ? h('span', {}, n(N) + '개') : null),
     L.length ? h('div', { class: 'rvlist' }, ...L.map(row)) : h('div', { class: 'rvok' }, '검토할 문제가 없어요')); }
 /* v12-10.147 원태 '문제집에도 문제집 새로 추가 버튼을 넣자': 첫 화면처럼 오른쪽 끝에 [+ 문제집 추가](시험지 탭이면 [+ 시험지 추가]) 하나 — 상태 칸의 추가 버튼들은 이때 뺌 */
-const collAddOn = () => !PCON && !IN_FRAME && !!S.bankOn && !S.files && !isEmptyBank();
+const collAddOn = () => !PCON && !IN_FRAME && !S.files && (isEmptyBank() || !!S.bankOn);
 function jobCard() { const b = S.bank || {}, n = x => (x || 0).toLocaleString(), L = rvRows(), N = rvN(L), more = !!S.stepMore, canAdd = !PCON && !IN_FRAME;
   const books = (b.bl || []).filter(x => x[1] !== 'off'), first = books.length ? shortBook(books[0][0]) : '', fs = first.length > 22 ? first.slice(0, 21) + '…' : first, items = b.items || REAL.length || 0;
   const name = (fs ? fs + (books.length > 1 ? ' 외 ' + (books.length - 1) + '권' : '') : '문제집 ' + (b.pb || 0) + '권') + ' · ' + n(items) + '문제';
@@ -2368,6 +2368,11 @@ function emptyCard() { const row = (n, t, d) => h('div', { class: 'estep' }, h('
     h('div', { class: 'esteps' }, row('1', '내 자료', '문제집 PDF를 읽어 문제를 하나씩 자르고, 해설에서 정답을 붙여요.'), row('2', '내 문제 유형', '모은 문제를 한눈에 보고, 유형별로 골라 담아요.'), row('3', '문제 만들기', '범위·문항 수·난이도만 정하면 시험지를 뽑아 줘요.')),
     h('button', { type: 'button', class: 'mini', style: 'padding:9px 16px', onclick: () => { S.tab = 'find'; S.sel = null; render(); window.scrollTo(0, 0); } }, '예시 문제집으로 해보기'),
     h('span', { class: 'note', style: 'font-size:12px' }, '예시 문제는 내 문제 유형에 섞이지 않아요.')); }
+/* v12-10.161 원태 '모두 지웠더니 이 화면이..' → '그렇게 해줘': 내 자료가 비어도 처음 시작 안내 대신 빈 내 자료 화면(문제집 0·시험지 0 탭 + 빈 표 안내, 위 [+ 파일 추가])에 머무름 */
+function emptyColl() { const tab = S.bkTab === 'exam' ? 'exam' : 'book', tb = (k, t) => h('button', { type: 'button', role: 'tab', class: 'bkTab' + (tab === k ? ' on' : ''), 'aria-selected': tab === k ? 'true' : 'false', onclick: () => { S.bkTab = k; render(); } }, t);
+  return h('div', { id: 'bookRows', class: 'card brows wk' }, h('div', { class: 'brhd' }, h('div', { class: 'bkTabs', role: 'tablist' }, tb('book', '문제집 0'), tb('exam', '시험지 0'))),
+    h('div', { class: 'note', style: 'padding:48px 12px;font-size:17px;text-align:center' }, tab === 'exam' ? '아직 넣은 시험지가 없어요' : '아직 넣은 문제집이 없어요'),
+    S.savedDir && !S.savedDir.noHandle ? h('button', { type: 'button', class: 'link', style: 'font-size:14px;margin:0 auto 18px', onclick: () => pickFolder(true) }, '지난번 폴더 「' + S.savedDir.name + '」 다시 읽기') : null); }
 const dropClick = () => { const bk = S.bank || {}; if (unfinished() && !bk.busy && !bk.cls) {   /* v12-10.49: 읽거나 유형 붙이는 중의 [폴더 고르기]는 새 폴더 고르기(이어 하기 상자 안 띄움) */ S.askResume = 1; S.resumeSeen = 0; render(); document.getElementById('bankBar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } else pickFolder(false); };
 const collInCard = () => !!(S.bankOn && !S.files && !S.walk && S.bank && S.bank.loaded && S.bank.pb != null);   /* v12-10.34: 폴더 고르기는 '새 문제 모으기' 칸 안에 */
 function renderCollect() {
@@ -2375,11 +2380,11 @@ function renderCollect() {
   const subj = P.subject, coll = collOf(subj), all = allItemsOf(subj), books = {};
   all.forEach(it => { const w = bookWord(it.src); (books[w] = books[w] || []).push(it); });
   const add = w => { S.adding = { w, step: 0 }; render(); const tick = () => { S.adding.step++; if (S.adding.step < 3) { render(); setTimeout(tick, 600); } else { setColl(subj, collOf(subj).concat([w])); S.adding = null; S.toast = w + ' 문제 ' + books[w].length + '개를 모아 유형으로 나눴어요'; render(); setTimeout(() => { S.toast = null; render(); }, 2200); } }; setTimeout(tick, 600); };
-    const box = h('div', { class: 'home-wrap ccen collbig' }, isEmptyBank() ? h('p', { class: 'sub' }, '문제집 PDF나 스캔 사진을 올리면 문항을 하나씩 잘라서 우리 학원 유형으로 나눠요.') : null);   /* v12-10.65 원태 '워딩들이 너무 난잡해. 정말 필요한 정보만': 부제는 빈 문제 은행에서만 */
+    const box = h('div', { class: 'home-wrap ccen collbig' });   /* v12-10.65 원태 '워딩들이 너무 난잡해. 정말 필요한 정보만': 부제는 빈 문제 은행에서만 */
   if (S.toast) box.append(h('div', { class: 'warn', style: 'background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast));
   if (S.subjAsk && SCHEMES[S.subjAsk]) box.append(h('div', { class: 'warn', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', { style: 'flex:1' }, '모은 문제가 대부분 ' + SCHEMES[S.subjAsk].subject + '예요. 지금 유형 체계는 ' + SCHEMES[P.subject].subject + '예요.'), h('button', { type: 'button', class: 'mini on', onclick: () => { const k = S.subjAsk; S.subjAsk = null; P = autoTree(k); setColl(k, [bookWord(P.book)]); save(); S.sel = null; render(); } }, SCHEMES[S.subjAsk].subject + '로 바꾸기'), h('button', { type: 'button', class: 'mini', onclick: () => { S.subjAsk = null; render(); } }, '그대로')));
   const EMPTY = isEmptyBank(); let SBX = null;
-  if (EMPTY) box.append(emptyCard()); else { { const dc = pcDownCard(); if (dc) box.append(dc); } if (!S.bankOn) { const pw = pwaLine(); if (pw) box.append(pw); } SBX = jobOn() ? jobCard() : stepBar(); box.append(SBX); { const sc = SBX.classList.contains('job') || (S.bankOn && SBX.querySelector('.c2btns')) ? null : stallCard(); if (sc) box.append(sc); } if (PCON) box.append(pcCard()); }
+  if (EMPTY) box.append(emptyColl()); else { { const dc = pcDownCard(); if (dc) box.append(dc); } if (!S.bankOn) { const pw = pwaLine(); if (pw) box.append(pw); } SBX = jobOn() ? jobCard() : stepBar(); box.append(SBX); { const sc = SBX.classList.contains('job') || (S.bankOn && SBX.querySelector('.c2btns')) ? null : stallCard(); if (sc) box.append(sc); } if (PCON) box.append(pcCard()); }
   if (S.bankOn && !S.files && !EMPTY && SBX && SBX.classList.contains('job') && SBX.parentNode === box) { const duo = h('div', { class: 'jobone' }); SBX.replaceWith(duo); duo.append(SBX); box.append(rvStrip(), bookRows()); { const ic = issueCard(); if (ic) box.append(ic); } }
   else if (S.bankOn && !S.files && !EMPTY) { const bb = bankBar(); if (SBX && SBX.parentNode === box) { leftJoin(SBX, bb); const duo = h('div', { class: 'duo' }); SBX.replaceWith(duo); duo.append(SBX, chkCard()); } else box.append(bb); if (bankLst.card) box.append(bankLst.card); { const ic = issueCard(); if (ic) box.append(ic); } }
   { const pr = !box.querySelector('.jact .primary'); box.insertBefore(h('div', { class: 'colHead' }, h('button', { type: 'button', class: 'ghost tvMenu', onclick: () => { S.tab = 'sheets'; S.collAdv = false; render(); window.scrollTo(0, 0); } }, '← 나가기'), collAddOn() ? h('button', { type: 'button', class: (pr ? 'primary' : 'ghost') + ' shMk colAdd', onclick: () => pickFolder(false) }, '+ 파일 추가') : null), box.firstChild); }   /* v12-10.148 원태 '문제집 탭도 누르면 새로운 화면으로': 왼쪽 메뉴 없이 [← 나가기].  원태 '둘다 문제집 추가 이상한데', 한글 파일도 넣을 계획 → '그렇게 해': 형식 이름 없이 [+ 파일 추가] (첫 화면은 [+ 새로 만들기]). v12-10.147 '맨위에 문제집 워딩도 빼': 제목 없음 */
