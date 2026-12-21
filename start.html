@@ -2098,7 +2098,7 @@ function bookRows() { const b = S.bank || {}, nm = x => String(x).normalize('NFC
     const state = (pd || (S.rr && S.rr[w])) && !on ? sc('다시 읽을 준비 중 · 하던 일을 멈추는 중', 'run', '지금 읽던 책과 유형 붙이기를 멈춘 뒤 이 책을 처음부터 다시 읽어요') : on ? h('span', { class: 'bst run' }, '읽는 중' + (b.pct != null ? ' ' + b.pct + '%' : ''), b.pct != null ? h('span', { class: 'sbar bmini' }, h('b', { style: 'width:' + Math.max(2, b.pct) + '%' })) : null)
       : e[1] === 'off' ? sc('이전 폴더' + (n ? ' · ' + n.toLocaleString() + '문제' : ''), 'dim', '지금 고른 폴더에 없는 책이에요. 잘라 둔 문제는 그대로 있어요')
       : e[1] === 'nosol' ? sc('답지가 없어 읽지 않음', 'bad', '같은 폴더에 이 책의 해설(정답) PDF를 넣으면 읽어요')
-      : e[1] === 'err' || (done && !n) ? sc('문항 0개', 'bad', e[3] || '책에서 문제 번호를 찾지 못했어요')
+      : e[1] === 'err' || (done && !n) ? sc2('문항 0개', String(e[3] || e[6] || '').slice(0, 40), 'bad', e[3] || e[6] || '책에서 문제 번호를 찾지 못했어요')
       : done ? sc('완료 · ' + n.toLocaleString() + '문제', 'ok', left > 0 ? '유형 못 정한 문제 ' + left.toLocaleString() + '개' : null)
       : b.paused ? sc('멈춤' + (n ? ' · ' + n.toLocaleString() + '문제' : '') + ' · [이어서 정리하기]를 누르면 읽어요', 'dim') : rdNow ? sc('읽는 중' + (n ? ' · ' + n.toLocaleString() + '문제' : ''), 'run') : wq ? sc('대기 · ' + wq + '번째' + (n ? ' · ' + n.toLocaleString() + '문제' : ''), 'dim', n ? '읽다 만 책이에요. 차례가 오면 이어서 읽어요' : null) : sc(n ? '멈춤 · ' + n.toLocaleString() + '문제' : '대기', 'dim');
     const self = e[4] === 'self', ans = !done || !n ? (a[0] === 'run' ? sc('정답 읽는 중', 'run') : self ? sc('정답: 같은 파일 ' + solRng(e), 'dim', '이 책 뒤쪽 해설에서 정답을 읽어 번호대로 붙여요') : sc('–', 'dim'))
@@ -2367,7 +2367,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.152';
+const START_VER = '12-10.153';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
