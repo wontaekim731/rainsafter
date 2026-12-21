@@ -2084,7 +2084,7 @@ function rvRows() { const b = S.bank || {}, st = clsStats(REAL), it = b.items ||
   return [
     R('fail', b.need > 0 ? 0 : b.fail, '개', '유형 미지정', '유형 지정하기', PCON ? null : () => issueOpen('fail'), 1, '그림이 흐리거나 잘못 잘려 유형을 고르지 못한 문제예요'),
     R('frag', b.fr && b.fr.total, '개', '잘린 문제', '잘린 문제 확인', PCON ? null : () => issueOpen('frag'), 1, '문제 일부만 있거나 빈 칸으로 잘린 조각이에요'),
-    R('nokey', Math.max(0, it - (b.keys || 0)), '개', '정답 미연결', '답지 연결하기', PCON ? null : () => issueOpen('nokey'), 0, '답지(해설)에서 아직 정답을 찾아 붙이지 못한 문제예요'),
+    R('nokey', Math.max(0, it - (b.keys || 0) - (b.rdi ? b.rdi[0] - b.rdi[1] : 0)), '개', '정답 미연결', '답지 연결하기', PCON ? null : () => issueOpen('nokey'), 0, '답지(해설)에서 아직 정답을 찾아 붙이지 못한 문제예요'),
     R('pair', unp, '개', '해설 미연결', '해설 연결하기', openBooks, 0, '어느 문제집의 해설인지 아직 짝을 정하지 못했어요'),
     R('nosol', noSol, '권', '답지 없는 책', '답지 추가하기', canAdd ? () => pickFolder(false) : openBooks, 0, '같은 폴더에서 이 책의 답지 PDF를 찾지 못했어요'),
     R('zero', zero, '권', '문항 0개인 책', '책 확인하기', openBooks, 1, '책에서 문제 번호를 하나도 찾지 못했어요'),
@@ -2096,6 +2096,8 @@ function chkCard() { const ik = S.issue && S.issue.kind, L = rvRows(), N = rvN(L
     L.length ? h('div', { class: 'rvlist' }, ...L.map(row)) : h('div', { class: 'rvok' }, '검토할 문제가 없어요')); }
 /* v12-10.147 원태 '문제집에도 문제집 새로 추가 버튼을 넣자': 첫 화면처럼 오른쪽 끝에 [+ 문제집 추가](시험지 탭이면 [+ 시험지 추가]) 하나 — 상태 칸의 추가 버튼들은 이때 뺌 */
 const collAddOn = () => !PCON && !IN_FRAME && !S.files && (isEmptyBank() || !!S.bankOn);
+/* v12-10.170 원태: 큰 %는 0%인데 표 줄은 3% → 둘 다 같은 값(정답 읽는 중이면 둘 다 % 없이) */
+const curPct = b => b && b.cur && b.pct != null && !/해설|정답/.test(String(b.txt || '')) ? b.pct : null;
 function jobCard() { const b = S.bank || {}, n = x => (x || 0).toLocaleString(), L = rvRows(), N = rvN(L), more = !!S.stepMore, canAdd = !PCON && !IN_FRAME;
   const books = (b.bl || []).filter(x => x[1] !== 'off'), first = books.length ? shortBook(books[0][0]) : '', fs = first.length > 22 ? first.slice(0, 21) + '…' : first, items = b.items || REAL.length || 0;
   const name = (fs ? fs + (books.length > 1 ? ' 외 ' + (books.length - 1) + '권' : '') : '문제집 ' + (b.pb || 0) + '권') + ' · ' + n(items) + '문제';
@@ -2104,7 +2106,7 @@ function jobCard() { const b = S.bank || {}, n = x => (x || 0).toLocaleString(),
   const P = (lbl, f) => h('button', { type: 'button', class: 'primary', onclick: f }, lbl);
   if (b.paused) { st = '일시 정지 · ' + pb + '권 중 ' + pbd + '권 불러옴'; if (!b.pausing) pri = P('이어서 정리하기', () => { S.pausing = false; MOVE_AT = Date.now(); bankPost({ type: 'qlbank-resume' }); S.bank = Object.assign({}, b, { paused: 0, busy: true }); render(); }); }
   else if (cutting) { const pg = (t.match(/\d+\s*\/\s*\d+\s*쪽/) || [''])[0].replace(/\s+/g, ''), what = /해설|정답/.test(t) ? '정답 읽는 중' : '';
-    st = [pbd + '/' + pb + '권 불러오는 중', what, pg].filter(Boolean).join(' · '); bar = pb ? Math.min(99, Math.round((pbd + (b.cur && b.pct != null && !what ? b.pct / 100 : 0)) / pb * 100)) : 0; }
+    st = [pbd + '/' + pb + '권 불러오는 중', what, pg].filter(Boolean).join(' · '); bar = pb ? Math.min(99, Math.round((pbd + (curPct(b) || 0) / 100) / pb * 100)) : 0; }
   else if (b.cls) { st = pbd + '권 불러오기 완료 · 유형 붙이는 중 · ' + n(b.need) + '문제 남음'; bar = items ? Math.max(0, Math.min(99, Math.round((items - (b.need || 0)) / items * 100))) : 0; }
   else if (stall) { st = pbd + '권 불러오기 완료 · 유형 붙이기 멈춤 · ' + n(b.need) + '문제 남음'; if (!PCON) pri = P('이어서 정리하기', bankResume); }
   else { st = pbd + '권 불러오기 완료 · ' + (N ? '검토할 문제 ' + n(N) + '개' : L.length ? '확인할 책 ' + L.length + '가지' : '검토할 문제 없음'); const go = L.find(r => r.act);
@@ -2150,7 +2152,7 @@ function bookRows() { const b = S.bank || {}, nm = x => String(x).normalize('NFC
   const row = e => { const w = nm(e[0]), c = per[w], n = Math.max(c ? c[0] : 0, e[2] || 0), keys = Math.max(c ? c[1] : 0, e[5] || 0), on = cur === w, onC = !on && clsCur && clsCur === w, done = e[1] === 'done' && !on, sj = bookSjOf(w), left = c ? c[0] - c[2] : 0, a = bookAns(w, c, b), sol = SL.find(x => x[1] && nm(x[1]) === w);
     const pd = b.pend && (nm(b.pend.name || '') === w || (b.pend.name === '*' && e[1] !== 'off')), rr = S.rr && S.rr[w]; if (rr && (e[1] !== 'done' || Date.now() - rr > 180000) && !pd) delete S.rr[w];
     const qd = x => (x[1] === 'wait' || x[1] === 'run') && nm(x[0]) !== cur, wq = !on && qd(e) ? BL.filter(qd).findIndex(x => nm(x[0]) === w) + 1 : 0, rdNow = e[1] === 'run' && b.busy && !cur && !b.cls;
-    const state = (pd || (S.rr && S.rr[w])) && !on ? sc('다시 읽을 준비 중 · 하던 일을 멈추는 중', 'run', '지금 읽던 책과 유형 붙이기를 멈춘 뒤 이 책을 처음부터 다시 읽어요') : onC ? sc('유형 정하는 중', 'run') : on ? h('span', { class: 'bst run' }, '읽는 중' + (b.pct != null ? ' ' + b.pct + '%' : ''), b.pct != null ? h('span', { class: 'sbar bmini' }, h('b', { style: 'width:' + Math.max(2, b.pct) + '%' })) : null)
+    const state = (pd || (S.rr && S.rr[w])) && !on ? sc('다시 읽을 준비 중 · 하던 일을 멈추는 중', 'run', '지금 읽던 책과 유형 붙이기를 멈춘 뒤 이 책을 처음부터 다시 읽어요') : onC ? sc('유형 정하는 중', 'run') : on ? ((cp => h('span', { class: 'bst run' }, (cp == null && /해설|정답/.test(String(b.txt || '')) ? '정답 읽는 중' : '읽는 중') + (cp != null ? ' ' + cp + '%' : ''), cp != null ? h('span', { class: 'sbar bmini' }, h('b', { style: 'width:' + Math.max(2, cp) + '%' })) : null))(curPct(b)))
       : e[1] === 'off' ? sc('이전 폴더' + (n ? ' · ' + n.toLocaleString() + '문제' : ''), 'dim', '지금 고른 폴더에 없는 책이에요. 잘라 둔 문제는 그대로 있어요')
       : e[1] === 'nosol' ? sc('답지가 없어 읽지 않음', 'bad', '같은 폴더에 이 책의 해설(정답) PDF를 넣으면 읽어요')
       : e[1] === 'err' || (done && !n) ? sc2('문항 0개', String(e[3] || e[6] || '').slice(0, 40), 'bad', e[3] || e[6] || '책에서 문제 번호를 찾지 못했어요')
@@ -2444,7 +2446,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.170';
+const START_VER = '12-10.171';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2688,7 +2690,7 @@ function bookTiles(books, per, b) { const cur = b.busy && b.cur ? String(b.cur).
       sols = (b.sl || []).filter(x => x[1] && String(x[1]).normalize('NFC') === w), err = e[1] === 'err' || (e[1] === 'done' && !e[2]) ? '문항 0개' : e[1] === 'nosol' ? '답지 없음' : e[1] === 'off' ? '이전 폴더' : '';
     return h('div', { class: 'btile' + (on ? ' on' : ''), title: w }, h('span', { class: 'btsj' }, sj ? SJN[sj] || sj : '과목 모름'), h('b', { class: 'btnm' }, shortBook(w)), h('div', { class: 'btn' }, n.toLocaleString(), h('span', {}, '문제')),
       h('div', { class: 'btags' }, h('span', { class: 'btag ' + a[0], title: a[2] || '' }, a[1]), left > 0 && !on ? h('span', { class: 'btag left' }, '분류 ' + left.toLocaleString() + '개 남음') : null),
-      on ? h('span', { class: 'btsol run' }, '읽는 중' + (b.pct != null ? ' ' + b.pct + '%' : '')) : null,
+      on ? h('span', { class: 'btsol run' }, '읽는 중' + (curPct(b) != null ? ' ' + curPct(b) + '%' : '')) : null,
       ...(sols.length ? sols.map(x => h('span', { class: 'btsol' + (x[4] === 'mix' || (!x[2] && (x[3] === 'done' || x[3] === 'skip')) ? ' warn' : ''), title: x[0] }, solTag(x, w))) : [h('span', { class: 'btsol warn' }, '짝 해설 없음')]),
       err ? h('span', { class: 'btsol bad', title: e[3] || '' }, err) : null,
       b.loaded ? bookAct(w, n, on) : null); })); }
