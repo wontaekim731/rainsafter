@@ -562,6 +562,11 @@ body .collbig{zoom:1.15}
 .shWrap{align-items:start;min-height:0;padding:8px 0 30px}.shWrap.one{align-content:start}
 .bkTabs{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:#F1F5F9}.bkTab{border:0;background:none;font:inherit;font-size:18px;font-weight:700;padding:8px 22px;border-radius:10px;cursor:pointer;color:#64748B}.bkTab.on{background:#fff;color:#0F172A;box-shadow:0 1px 3px rgba(15,23,42,.12)}
 .bkNone{text-align:center;padding:26px 0;font-size:18px;color:#64748B}
+/* v12-10.135 내 문제 은행: 왼쪽 메뉴 숨김(넓게) · 트리 한 화면 · 유형 문제는 트리 가리고 스크롤 */
+body.navoff .ttabs,body.navoff .lnav{display:none}body.tmode.navoff,html.desk body.tmode.navoff{padding-left:0}
+.tvHead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:stretch}.tvMenu{padding:0 18px;font-size:16px;height:auto;min-height:48px}
+.tvQv{gap:16px}.tvQbar{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 16px;background:#fff;border:1px solid #E2E8F0;border-radius:16px}
+.tvCnt{font-size:17px;color:#64748B;margin-left:6px}.tvCr{cursor:default}.card.tvEdC{align-items:center;padding:16px}.card.tvEdC .tvEd{margin:0;border-top:0;padding:0;width:min(640px,100%)}
 </style>
 <style id="tmCss">
 html.tm{--tm-soft:color-mix(in srgb,var(--ink) 5%,var(--paper));--tm-asoft:color-mix(in srgb,var(--omr) 13%,var(--paper));--tm-aink:color-mix(in srgb,var(--omr) 72%,var(--ink))}
@@ -966,6 +971,8 @@ html.tm .bkTabs{background:var(--tm-soft)}
 html.tm .bkTab{color:var(--muted)}
 html.tm .bkTab.on{background:var(--paper);color:var(--ink)}
 html.tm .bkNone{color:var(--muted)}
+html.tm .tvQbar{background:var(--paper);border:1px solid var(--line)}
+html.tm .tvCnt{color:var(--muted)}
 html.tm .ttabs{background:var(--bg);border-bottom-color:var(--line)}html.tm .tseg{background:var(--line)}html.tm .tseg button.on{background:var(--paper);color:var(--tm-aink)}html.tm .tseg button{color:var(--muted)}@media(min-width:801px){html.tm .ttabs{background:var(--paper);border-right:1px solid var(--line);border-bottom:0}html.tm body.tmode .lnav{border-right-color:var(--line)}}
 </style>
 
@@ -1434,62 +1441,55 @@ const uSj = u => u.sj || u.auto || P.subject;
 function tvFreeze() { P.tree.forEach(u => { if (u.auto) { u.sj = u.auto; delete u.auto; } }); }
 function tvNextId() { const n = Math.max(0, ...P.tree.flatMap(u => u.types.map(t => +String(t.id).split('-').pop() || 0))); return PREFIX + '-' + String(n + 1).padStart(2, '0'); }
 function renderTree(items) {
-  /* v12-10.133 원태 '각 왼쪽 큰 탭의 메뉴를 누르면 새화면으로 보이게 하자. 화면이 너무 좁아서. 그리고 마지막에 세부 유형을 누르면, 해당 유형의 대표 문제들을 리스트업해줘'
-     과목 → 단원 → 유형 → 문제를 한 화면씩 (위에 경로·뒤로). 이름 바꾸기·옮기기·합치기·지우기는 [편집]을 눌렀을 때만 */
+  /* v12-10.135 원태 '왼쪽 메뉴 탭이 사라져서 화면을 좀더 넓게 쓰는걸 원했고. 문제 유형 트리는 한 화면에서 보고, 실제 문제 유형을 볼때는 상단 트리는 가리면서 스크롤': 트리는 세 칸 한 화면(왼쪽 메뉴는 숨김, [☰ 메뉴]로 엶), 유형을 누르면 트리를 가리고 그 유형 문제만 스크롤 */
   const cnt = {}; let none = 0; for (const it of items) { const lb = labelOf(P, it); if (lb) cnt[lb.id] = (cnt[lb.id] || 0) + 1; else none++; }
   const uN = u => u.types.reduce((a, t) => a + (cnt[t.id] || 0), 0), n = x => (x || 0).toLocaleString();
   const sjs = []; P.tree.forEach((u, ui) => { const sj = uSj(u); let g = sjs.find(g => g.sj === sj); if (!g) sjs.push(g = { sj, us: [], n: 0 }); g.us.push(ui); g.n += uN(u); });
-  const T = S.tv || (S.tv = {}); T.lv = T.lv || 0;
-  if (!sjs.some(g => g.sj === T.sj)) { T.sj = null; T.lv = 0; }
-  const G = sjs.find(g => g.sj === T.sj) || { us: [] }; if (T.lv >= 2 && !G.us.includes(T.ui)) { T.ui = null; T.lv = 1; }
-  const U = T.lv >= 2 ? P.tree[T.ui] : null, ty = T.lv >= 3 && U ? U.types.find(t => t.id === T.tid) || null : null; if (T.lv >= 3 && !ty) { T.tid = null; T.lv = 2; }
+  const T = S.tv || (S.tv = {}); if (!sjs.some(g => g.sj === T.sj)) T.sj = (sjs.slice().sort((a, b) => b.n - a.n)[0] || {}).sj;
+  const G = sjs.find(g => g.sj === T.sj) || { us: [] }; if (!G.us.includes(T.ui)) T.ui = G.us.slice().sort((a, b) => uN(P.tree[b]) - uN(P.tree[a]))[0];
+  const U = P.tree[T.ui], ty = U && U.types.find(t => t.id === T.tid) || null; if (!ty) T.tid = null;
   const books = new Set(items.map(it => it.bn || bookWord(it.src))).size, nTy = Object.keys(cnt).length, st = clsStats(items.filter(it => it.real));
   const done = msg => { save(); S.toast = null; render(); if (msg) tvMsg(msg); };
-  const go = (lv, o) => { Object.assign(T, o || {}, { lv, more: 0 }); render(); window.scrollTo(0, 0); };
-  const tile = (label, c, click) => h('button', { type: 'button', class: 'tvTile' + (c ? '' : ' zero'), onclick: click }, h('b', {}, label), h('span', {}, n(c) + '문제'));
-  const wrap = h('div', { class: 'tvWrap' });
+  const num = (v, l) => h('div', { class: 'tvNum' }, h('b', {}, v), h('span', {}, l));
+  const top = h('div', { class: 'card tvTop' }, num(n(items.length), '문제'), num(n(books), '문제집'), num(n(sjs.filter(g => g.n).length), '과목'), num(n(nTy), '유형'),
+    none || st.chk ? h('div', { class: 'tvTodo' }, none ? h('button', { type: 'button', class: 'mini', onclick: () => { S.sel = { big: 'set' }; render(); } }, '유형 안 정한 문제 ' + n(none) + '개 정하기') : null, st.chk ? h('button', { type: 'button', class: 'mini', onclick: () => { S.sel = { big: 'chk' }; render(); } }, '확인 필요 ' + n(st.chk) + '개 보기') : null) : null);
+  const it = (on, label, c, click) => h('button', { type: 'button', class: 'tvIt' + (on ? ' on' : '') + (c ? '' : ' zero'), onclick: click }, h('span', {}, label), h('small', {}, n(c)));
+  const colS = h('div', { class: 'tvCol' }, h('h4', {}, '과목'), ...sjs.map(g => it(g.sj === T.sj, SJN[g.sj] || g.sj, g.n, () => { T.sj = g.sj; T.ui = null; T.tid = null; render(); })));
+  const colU = h('div', { class: 'tvCol' }, h('h4', {}, '단원'), h('div', { class: 'tvList' }, ...G.us.map(ui => it(ui === T.ui, P.tree[ui].unit, uN(P.tree[ui]), () => { T.ui = ui; T.tid = null; render(); }))),
+    U ? h('div', { class: 'tvEd' }, h('input', { class: 'tvIn', value: U.unit, 'aria-label': '단원 이름', onkeydown: e => { if (e.key === 'Enter') e.target.nextSibling.firstChild.click(); } }),
+      h('div', { class: 'tvBtns' }, h('button', { type: 'button', class: 'mini on', onclick: e => { const v = e.target.closest('.tvEd').querySelector('.tvIn').value.trim(); if (!v || v === U.unit) return; tvFreeze(); U.unit = v; done('단원 이름을 바꿨어요'); } }, '단원 이름 저장'),
+        h('button', { type: 'button', class: 'mini', onclick: () => { const v = (prompt('새 단원 이름') || '').trim(); if (!v) return; tvFreeze(); P.tree.push({ unit: v, sj: T.sj, types: [] }); T.ui = P.tree.length - 1; T.tid = null; done('단원을 추가했어요'); } }, '+ 단원 추가'),
+        U.types.length ? null : h('button', { type: 'button', class: 'mini', onclick: () => { if (!confirm('빈 단원 "' + U.unit + '"을 지울까요?')) return; tvFreeze(); P.tree.splice(T.ui, 1); T.ui = null; done('단원을 지웠어요'); } }, '단원 지우기'))) : null);
+  const others = U ? P.tree.map((u, ui) => [u, ui]).filter(([u]) => uSj(u) === T.sj) : [];
+  const colT = h('div', { class: 'tvCol wide' }, h('h4', {}, '유형'), h('div', { class: 'tvList' }, ...(U ? U.types.map(t => it(t.id === T.tid, t.name, cnt[t.id], () => { T.tid = t.id; T.lv = 3; T.ed = false; T.more = 0; render(); window.scrollTo(0, 0); })) : [])),
+    U ? h('button', { type: 'button', class: 'tvAdd', onclick: () => { const v = (prompt('새 유형 이름 (' + U.unit + ')') || '').trim(); if (!v) return; tvFreeze(); const t = { id: tvNextId(), name: v, from: [], made: true }; U.types.push(t); T.tid = t.id; done('유형을 추가했어요'); } }, '+ 유형 추가') : null,
+    null);
+  const menuB = h('button', { type: 'button', class: 'ghost tvMenu', onclick: () => { S.navOn = !S.navOn; render(); } }, S.navOn ? '메뉴 닫기' : '☰ 메뉴');
   if (S.toast) app.append(h('div', { class: 'warn', style: 'max-width:1600px;margin:0 auto 12px' }, S.toast));
-  if (T.lv === 0) {
-    const num = (v, l) => h('div', { class: 'tvNum' }, h('b', {}, v), h('span', {}, l));
-    wrap.append(h('div', { class: 'card tvTop' }, num(n(items.length), '문제'), num(n(books), '문제집'), num(n(sjs.filter(g => g.n).length), '과목'), num(n(nTy), '유형'),
-      none || st.chk ? h('div', { class: 'tvTodo' }, none ? h('button', { type: 'button', class: 'mini', onclick: () => { S.sel = { big: 'set' }; render(); } }, '유형 안 정한 문제 ' + n(none) + '개 정하기') : null, st.chk ? h('button', { type: 'button', class: 'mini', onclick: () => { S.sel = { big: 'chk' }; render(); } }, '확인 필요 ' + n(st.chk) + '개 보기') : null) : null),
-      h('div', { class: 'tvGrid' }, ...sjs.map(g => tile(SJN[g.sj] || g.sj, g.n, () => go(1, { sj: g.sj, ui: null, tid: null })))));
-    app.append(wrap); return;
+  if (T.lv === 3 && ty) {
+    const back = () => { T.lv = 0; T.ed = false; render(); window.scrollTo(0, 0); };
+    const L = items.filter(it => { const lb = labelOf(P, it); return lb && lb.id === ty.id; }).sort((a, b) => String(a.bn || '').localeCompare(String(b.bn || ''), 'ko') || (a.pg || 0) - (b.pg || 0)), lim = 30 * ((T.more || 0) + 1);
+    const bar = h('div', { class: 'tvQbar' }, h('button', { type: 'button', class: 'ghost tvBack', onclick: back }, '← 유형 트리'),
+      h('div', { class: 'tvCrumb' }, h('span', { class: 'tvCr' }, SJN[T.sj] || T.sj), h('span', { class: 'tvSep' }, '›'), h('span', { class: 'tvCr' }, U.unit), h('span', { class: 'tvSep' }, '›'), h('b', { class: 'tvCr cur' }, ty.name), h('span', { class: 'tvCnt' }, n(L.length) + '문제')),
+      h('button', { type: 'button', class: 'ghost tvEdB' + (T.ed ? ' on' : ''), onclick: () => { T.ed = !T.ed; render(); } }, T.ed ? '편집 닫기' : '편집'));
+    const ed = T.ed ? ty ? h('div', { class: 'tvEd' }, h('div', { class: 'tvSel' }, h('b', {}, ty.name), h('span', {}, ty.id + ' · ' + n(cnt[ty.id]) + '문제')),
+      h('input', { class: 'tvIn', value: ty.name, 'aria-label': '유형 이름', onkeydown: e => { if (e.key === 'Enter') e.target.parentNode.querySelector('[data-tv=nm]').click(); } }),
+      h('div', { class: 'tvBtns' },
+        h('button', { type: 'button', class: 'mini on', 'data-tv': 'nm', onclick: e => { const v = e.target.closest('.tvEd').querySelector('.tvIn').value.trim(); if (!v || v === ty.name) return; tvFreeze(); ty.name = v; done('유형 이름을 바꿨어요. 이 유형의 문제는 그대로 따라가요'); } }, '이름 저장'),
+        h('select', { class: 'tvPick', 'aria-label': '다른 단원으로 옮기기', onchange: e => { const to = +e.target.value; if (isNaN(to) || to === T.ui) return; tvFreeze(); U.types.splice(U.types.indexOf(ty), 1); P.tree[to].types.push(ty); T.ui = to; done('"' + ty.name + '"을 ' + P.tree[to].unit + '(으)로 옮겼어요'); } },
+          h('option', { value: '' }, '다른 단원으로 옮기기'), ...others.filter(([, ui]) => ui !== T.ui).map(([u, ui]) => h('option', { value: ui }, u.unit))),
+        h('select', { class: 'tvPick', 'aria-label': '다른 유형과 합치기', onchange: e => { const B = bigById(P, e.target.value); if (!B || B === ty) return; if (!confirm('"' + ty.name + '"(' + n(cnt[ty.id]) + '문제)을 "' + B.name + '"에 합칠까요? 합친 뒤에는 "' + ty.name + '"이 없어지고 문제는 모두 "' + B.name + '"으로 가요.')) { e.target.value = ''; return; }
+            tvFreeze(); B.from = [...new Set(B.from.concat(ty.from))]; (P.corrections || []).forEach(c => { if (c.to === ty.id) c.to = B.id; }); Object.values(P.bookLabels || {}).forEach(rows => (rows || []).forEach(r => { if (r.to === ty.id) r.to = B.id; }));
+            U.types.splice(U.types.indexOf(ty), 1); S.scope.delete(ty.id); T.tid = B.id; T.ui = P.tree.findIndex(u => u.types.includes(B)); done('"' + B.name + '"에 합쳤어요'); } },
+          h('option', { value: '' }, '다른 유형과 합치기'), ...others.flatMap(([u]) => u.types.filter(t => t !== ty).map(t => h('option', { value: t.id }, u.unit + ' · ' + t.name)))),
+        h('button', { type: 'button', class: 'mini', disabled: cnt[ty.id] ? 'disabled' : null, title: cnt[ty.id] ? '문제가 있는 유형은 지우지 않아요. 다른 유형과 합쳐 주세요' : null, onclick: () => { if (cnt[ty.id] || !confirm('"' + ty.name + '" 유형을 지울까요?')) return; tvFreeze(); U.types.splice(U.types.indexOf(ty), 1); P.corrections = (P.corrections || []).filter(c => c.to !== ty.id); S.scope.delete(ty.id); T.tid = null; done('유형을 지웠어요'); } }, '지우기'))) : null : null;
+    app.append(h('div', { class: 'tvWrap tvQv' }, bar, ed ? h('div', { class: 'card tvEdC' }, ed) : null,
+      L.length ? h('div', { class: 'tvQs' }, ...L.slice(0, lim).map(it => h('div', { class: 'card tvQ' }, QV('ptext', it), h('span', { class: 'tvQsrc' }, it.src)))) : h('div', { class: 'card tvNone' }, h('b', {}, '이 유형의 문제가 아직 없어요')),
+      L.length > lim ? h('button', { type: 'button', class: 'ghost tvMore', onclick: () => { T.more = (T.more || 0) + 1; render(); } }, '더 보기 (' + n(L.length - lim) + '문제 남음)') : null));
+    return;
   }
-  const crumbs = [['내 문제 은행', () => go(0)], [SJN[T.sj] || T.sj, () => go(1)]]; if (U) crumbs.push([U.unit, () => go(2)]); if (ty) crumbs.push([ty.name, null]);
-  wrap.append(h('div', { class: 'tvPath' }, h('button', { type: 'button', class: 'ghost tvBack', onclick: () => go(T.lv - 1) }, '← 뒤로'),
-    h('div', { class: 'tvCrumb' }, ...crumbs.flatMap(([t, f], i) => [i ? h('span', { class: 'tvSep' }, '›') : null, f && i < crumbs.length - 1 ? h('button', { type: 'button', class: 'tvCr', onclick: f }, t) : h('b', { class: 'tvCr cur' }, t)])),
-    h('button', { type: 'button', class: 'ghost tvEdB' + (T.ed ? ' on' : ''), onclick: () => { T.ed = !T.ed; render(); } }, T.ed ? '편집 닫기' : '편집')));
-  /* 편집 칸: 지금 화면의 대상만 */
-  if (T.ed) {
-    const ed = h('div', { class: 'card tvEd' });
-    if (T.lv === 1) ed.append(h('div', { class: 'tvBtns' }, h('button', { type: 'button', class: 'mini', onclick: () => { const v = (prompt('새 단원 이름') || '').trim(); if (!v) return; tvFreeze(); P.tree.push({ unit: v, sj: T.sj, types: [] }); done('단원을 추가했어요'); } }, '+ 단원 추가')));
-    if (T.lv === 2 && U) ed.append(h('input', { class: 'tvIn', value: U.unit, 'aria-label': '단원 이름', onkeydown: e => { if (e.key === 'Enter') e.target.parentNode.querySelector('[data-tv=un]').click(); } }),
-      h('div', { class: 'tvBtns' }, h('button', { type: 'button', class: 'mini on', 'data-tv': 'un', onclick: e => { const v = e.target.closest('.tvEd').querySelector('.tvIn').value.trim(); if (!v || v === U.unit) return; tvFreeze(); U.unit = v; done('단원 이름을 바꿨어요'); } }, '단원 이름 저장'),
-        h('button', { type: 'button', class: 'mini', onclick: () => { const v = (prompt('새 유형 이름 (' + U.unit + ')') || '').trim(); if (!v) return; tvFreeze(); U.types.push({ id: tvNextId(), name: v, from: [], made: true }); done('유형을 추가했어요'); } }, '+ 유형 추가'),
-        U.types.length ? null : h('button', { type: 'button', class: 'mini', onclick: () => { if (!confirm('빈 단원 "' + U.unit + '"을 지울까요?')) return; tvFreeze(); P.tree.splice(T.ui, 1); T.ui = null; T.lv = 1; done('단원을 지웠어요'); } }, '단원 지우기')));
-    if (T.lv === 3 && ty) { const others = P.tree.map((u, ui) => [u, ui]).filter(([u]) => uSj(u) === T.sj);
-      ed.append(h('input', { class: 'tvIn', value: ty.name, 'aria-label': '유형 이름', onkeydown: e => { if (e.key === 'Enter') e.target.parentNode.querySelector('[data-tv=nm]').click(); } }),
-        h('div', { class: 'tvBtns' },
-          h('button', { type: 'button', class: 'mini on', 'data-tv': 'nm', onclick: e => { const v = e.target.closest('.tvEd').querySelector('.tvIn').value.trim(); if (!v || v === ty.name) return; tvFreeze(); ty.name = v; done('유형 이름을 바꿨어요'); } }, '이름 저장'),
-          h('select', { class: 'tvPick', 'aria-label': '다른 단원으로 옮기기', onchange: e => { const to = +e.target.value; if (e.target.value === '' || isNaN(to) || to === T.ui) return; tvFreeze(); U.types.splice(U.types.indexOf(ty), 1); P.tree[to].types.push(ty); T.ui = to; done('"' + ty.name + '"을 ' + P.tree[to].unit + '(으)로 옮겼어요'); } },
-            h('option', { value: '' }, '다른 단원으로 옮기기'), ...others.filter(([, ui]) => ui !== T.ui).map(([u, ui]) => h('option', { value: ui }, u.unit))),
-          h('select', { class: 'tvPick', 'aria-label': '다른 유형과 합치기', onchange: e => { const B = bigById(P, e.target.value); if (!B || B === ty) return; if (!confirm('"' + ty.name + '"(' + n(cnt[ty.id]) + '문제)을 "' + B.name + '"에 합칠까요? 합친 뒤에는 "' + ty.name + '"이 없어지고 문제는 모두 "' + B.name + '"으로 가요.')) { e.target.value = ''; return; }
-              tvFreeze(); B.from = [...new Set(B.from.concat(ty.from))]; (P.corrections || []).forEach(c => { if (c.to === ty.id) c.to = B.id; }); Object.values(P.bookLabels || {}).forEach(rows => (rows || []).forEach(r => { if (r.to === ty.id) r.to = B.id; }));
-              U.types.splice(U.types.indexOf(ty), 1); S.scope.delete(ty.id); T.tid = B.id; T.ui = P.tree.findIndex(u => u.types.includes(B)); done('"' + B.name + '"에 합쳤어요'); } },
-            h('option', { value: '' }, '다른 유형과 합치기'), ...others.flatMap(([u]) => u.types.filter(t => t !== ty).map(t => h('option', { value: t.id }, u.unit + ' · ' + t.name)))),
-          h('button', { type: 'button', class: 'mini', disabled: cnt[ty.id] ? 'disabled' : null, title: cnt[ty.id] ? '문제가 있는 유형은 지우지 않아요. 다른 유형과 합쳐 주세요' : null, onclick: () => { if (cnt[ty.id] || !confirm('"' + ty.name + '" 유형을 지울까요?')) return; tvFreeze(); U.types.splice(U.types.indexOf(ty), 1); P.corrections = (P.corrections || []).filter(c => c.to !== ty.id); S.scope.delete(ty.id); T.tid = null; T.lv = 2; done('유형을 지웠어요'); } }, '지우기'))); }
-    wrap.append(ed);
-  }
-  if (T.lv === 1) wrap.append(h('div', { class: 'tvGrid' }, ...G.us.map(ui => tile(P.tree[ui].unit, uN(P.tree[ui]), () => go(2, { ui, tid: null })))));
-  else if (T.lv === 2) wrap.append(h('div', { class: 'tvGrid' }, ...U.types.map(t => tile(t.name, cnt[t.id], () => go(3, { tid: t.id })))));
-  else {
-    const L = items.filter(it => { const lb = labelOf(P, it); return lb && lb.id === ty.id; }).sort((a, b) => String(a.bn || '').localeCompare(String(b.bn || ''), 'ko') || (a.pg || 0) - (b.pg || 0)), lim = 24 * ((T.more || 0) + 1);
-    if (!L.length) wrap.append(h('div', { class: 'card tvNone' }, h('b', {}, '이 유형의 문제가 아직 없어요')));
-    else wrap.append(h('div', { class: 'tvQs' }, ...L.slice(0, lim).map(it => h('div', { class: 'card tvQ' }, QV('ptext', it), h('span', { class: 'tvQsrc' }, it.src)))),
-      L.length > lim ? h('button', { type: 'button', class: 'ghost tvMore', onclick: () => { T.more = (T.more || 0) + 1; render(); } }, '더 보기 (' + n(L.length - lim) + '문제 남음)') : null);
-  }
-  app.append(wrap);
+  if (T.lv === 3) T.lv = 0;
+  app.append(h('div', { class: 'tvWrap' }, h('div', { class: 'tvHead' }, menuB, top), h('div', { class: 'tvCols' }, colS, colU, colT)));
 }
 function tvMsg(m) { const w = document.querySelector('.tvWrap'); if (!w) return; const d = h('div', { class: 'tvToast' }, m); w.prepend(d); setTimeout(() => d.remove(), 2600); }
 /* ── 문제집 라벨 붙이기: 차례(단원 + 시작 쪽)를 확인하면 그 책 문제 전체에 유형 라벨. 엔진과 다른 문제만 묻기 ── */
@@ -2307,7 +2307,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.134';
+const START_VER = '12-10.135';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2407,11 +2407,12 @@ function renderBank() {
   /* v12-10.107 원태 '문제 만들기를 누르면 아예 새 화면으로' (시안 B): 옆 메뉴 없이 전체 화면, 왼쪽 위 [← 나가기]로 원래 탭 */
   /* v12-10.118 원태 '왼쪽 없애줘. 문제 은행의 모든 탭에 들어갈때 새창으로 띄우고, 나가기 버튼만 보이게 해줘', '화면을 넓게 쓰자': 왼쪽 메뉴 없앰. 첫 화면(무엇을 할까요?)에서 고르면 각 탭이 화면 전체로, 위에 [← 나가기]만 */
   document.body.classList.toggle('bkfull', tab === 'exam');
+  document.body.classList.toggle('navoff', tab === 'find' && !S.navOn);   /* v12-10.135 원태 '왼쪽 메뉴 탭이 사라져서 화면을 좀더 넓게': 내 문제 은행은 왼쪽 메뉴를 숨기고 넓게, [☰ 메뉴]로 엶 */
   if (tab !== 'home') try { LS.setItem('qlear.lastWork', JSON.stringify({ tab, at: Date.now() })); } catch (e) {}
   if (tab === 'exam') { app.classList.add('exfull'); app.append(examView(items)); return; }
   S.lastTab = tab;
   /* v12-10.120 원태 '학생 관리 인터페이스가 왼쪽에 메뉴가 있으니까, 문제 은행도 동일하게': 왼쪽 메뉴를 학생 관리와 같은 280px 한 줄로 되살림 (문제 만들기만 화면 전체 + [← 나가기]) */
-  const nav = (k, name, extra) => h('button', { type: 'button', class: 'nitem' + (tab === k ? ' on' : ''), 'aria-current': tab === k ? 'page' : null, onclick: () => { S.tab = k; render(); window.scrollTo(0, 0); } }, h('span', {}, name), extra || null);   /* v12-10.35 원태 '옆에 메뉴 정렬, 이모티콘 빼줘': 글자만, 같은 왼쪽 줄 */
+  const nav = (k, name, extra) => h('button', { type: 'button', class: 'nitem' + (tab === k ? ' on' : ''), 'aria-current': tab === k ? 'page' : null, onclick: () => { S.tab = k; S.navOn = false; render(); window.scrollTo(0, 0); } }, h('span', {}, name), extra || null);   /* v12-10.35 원태 '옆에 메뉴 정렬, 이모티콘 빼줘': 글자만, 같은 왼쪽 줄 */
   app.append(h('nav', { class: 'lnav', 'aria-label': '메뉴' }, tBackBtn(), TBACK ? null : homeBtn(), h('div', { class: 'nlist' },
     nav('find', '내 문제 은행'), nav('collect', '문제집'), (() => { let rn = 0; try { rn = rvN(rvRows()); } catch (e) {} return nav('review', '검토할 문제', rn ? h('span', { class: 'badge' }, rn) : null); })(), nav('sheets', '내가 만든 문제집', exams().length ? h('span', { class: 'badge' }, exams().length) : null), nav('exam', '문제 만들기', S.cart.size ? h('span', { class: 'badge' }, S.cart.size) : null)),
     h('div', { class: 'nfoot' }, adv, updBtn())));
