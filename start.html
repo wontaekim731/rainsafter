@@ -595,6 +595,7 @@ body.navoff .ttabs,body.navoff .lnav{display:none}body.tmode.navoff,html.desk bo
 .tvQs{grid-template-columns:minmax(0,1fr)!important;max-width:1200px;margin:0 auto;width:100%}
 .tvQ{align-items:flex-start!important;gap:12px;padding:18px 22px}.tvQsrc{align-self:flex-start;text-align:left!important;font-size:16px;color:#64748B;font-weight:600}
 .tvQ .qimg.qbig{max-width:100%;height:auto;max-height:none;margin:0;filter:url(#qDark)}
+.exDefB{background:none;border:0;font:inherit;font-size:14px;color:#64748B;text-decoration:underline;cursor:pointer;padding:4px 6px}.exDefS{font-size:14px;color:#64748B;padding:4px 6px}
 </style>
 <style id="tmCss">
 html.tm{--tm-soft:color-mix(in srgb,var(--ink) 5%,var(--paper));--tm-asoft:color-mix(in srgb,var(--omr) 13%,var(--paper));--tm-aink:color-mix(in srgb,var(--omr) 72%,var(--ink))}
@@ -1014,6 +1015,8 @@ html.tm .shRow:hover{background:var(--tm-soft);border-color:var(--line)}
 html.tm .shRow.on{border-top:1px solid var(--line);background:var(--tm-asoft)}
 html.tm .shEdL{color:var(--muted)}
 html.tm .tvQsrc{color:var(--muted)}
+html.tm .exDefB{color:var(--muted)}
+html.tm .exDefS{color:var(--muted)}
 html.tm .ttabs{background:var(--bg);border-bottom-color:var(--line)}html.tm .tseg{background:var(--line)}html.tm .tseg button.on{background:var(--paper);color:var(--tm-aink)}html.tm .tseg button{color:var(--muted)}@media(min-width:801px){html.tm .ttabs{background:var(--paper);border-right:1px solid var(--line);border-bottom:0}html.tm body.tmode .lnav{border-right-color:var(--line)}}
 </style>
 
@@ -1272,7 +1275,8 @@ const curOf = it => it.curriculum || curOfName(it.bn) || curOfName(it.src) || '2
 const solvedOf = it => hash(it.id + 's') % 5 === 0, lastExamOf = it => hash(it.id + 'e') % 7 === 0;
 /* ── 문제 만들기: 꼭 정할 것 3개(범위·문항 수·난이도)만 보이고 나머지는 '세부 설정' 안에 기본값으로 ── */
 const LEVELS = { 쉽게: [0.1, 0.5], 보통: [0.2, 0.3], 어렵게: [0.4, 0.2] };
-function examCfg() { if (!S.exam) S.exam = { total: 20, level: '보통', 상: 4, 하: 6, solved: true, last: true, books: null, exam: true, kind: '섞기', cur: '모두', pts: 5, order: '쉬운 순', fill: true, picked: [], from: {} }; return S.exam; }
+const EXDEF = 'qlear.exBooksDef', exDef = () => { try { const v = JSON.parse(LS.getItem(EXDEF) || 'null'); return Array.isArray(v) && v.length ? v : null; } catch (e) { return null; } };   /* v12-10.144 원태 '문제 만들때, 내 문제집 덱 기본 구성 설정을 하나 만들자': 문제집 칩 기본 구성 하나 */
+function examCfg() { if (!S.exam) S.exam = { _def: 1, total: 20, level: '보통', 상: 4, 하: 6, solved: true, last: true, books: exDef(), exam: true, kind: '섞기', cur: '모두', pts: 5, order: '쉬운 순', fill: true, picked: [], from: {} }; return S.exam; }
 const applyLevel = c => { if (c.level === '직접') return; const [a, b] = LEVELS[c.level]; c.상 = Math.round(c.total * a); c.하 = Math.round(c.total * b); };
 /* 범위: 'SB-01'(큰 유형 전체) 또는 'SB-01/Q18'(세부 유형 하나) */
 const scopeKeys = () => [...S.scope];
@@ -1342,6 +1346,7 @@ function examView(items) {
   if (S.toast) box.append(h('div', { class: 'warn' }, S.toast));
   /* v12-10.9 원태 '여기서 물어보는 게 의미가 없어, 저걸 먼저 물어봐야': 출처·형식·교육과정·빼기는 범위보다 먼저 묻고, 범위 트리 개수·쓸 수 있는 문제 수에 바로 반영 */
   /* v12-10.11 원태 '문제집이 늘어나면 많을 텐데 · 내신 기출은 어디에': 출처는 [고르기] 창 하나 — 문제집(찾기·여러 권) + 내신 기출(학교 > 시험), 고른 건 한 줄 요약 */
+  if (c._def) { delete c._def; if (c.books) { const ok = c.books.filter(b => books[b]); c.books = ok.length ? ok : null; } }
   const allB = Object.keys(books), exB = allB.filter(b => examMeta(b)), txB = allB.filter(b => !examMeta(b)).sort((a, b) => a.localeCompare(b, 'ko'));
   const togB = (L, on) => { const cur = new Set(c.books || []); L.forEach(b => on ? cur.add(b) : cur.delete(b)); c.books = cur.size ? [...cur] : null; render(); };
   const srcSum = () => { if (!c.books) return h('span', {}, h('b', {}, '전체'), h('span', { class: 'note' }, ' · 문제집 ' + txB.length + '권' + (exB.length ? ' · 내신 기출 ' + exB.length + '회' : ''))); const tb = c.books.filter(b => !examMeta(b)), eb = c.books.filter(b => examMeta(b)), sch = [...new Set(eb.map(b => examMeta(b).school))];
@@ -1383,7 +1388,8 @@ function examView(items) {
       h('button', { type: 'button', class: 'bkc' + (!c.books ? ' on' : ''), onclick: () => { c.books = null; render(); } }, (!c.books ? '✓ ' : '') + '전체', h('span', {}, items.length)),
       shownB.map(b => h('button', { type: 'button', class: 'bkc' + (onB(b) ? ' on' : ''), title: b, onclick: () => togB([b], !onB(b)) }, (onB(b) ? '✓ ' : '') + shortBook(b), h('span', {}, books[b]))),
       txB.length > MAXC ? h('button', { type: 'button', class: 'bkc more', onclick: () => { S.exMore = true; S.srcOpen = true; S.srcTab = 'book'; render(); } }, '+ ' + (txB.length - MAXC) + '권 더') : null,
-      exB.length ? h('button', { type: 'button', class: 'bkc' + (exOn ? ' on' : ''), onclick: () => { S.exMore = true; S.srcOpen = true; S.srcTab = 'exam'; render(); } }, (exOn ? '✓ ' : '') + '내신 기출', h('span', {}, exB.length + '회')) : null));
+      exB.length ? h('button', { type: 'button', class: 'bkc' + (exOn ? ' on' : ''), onclick: () => { S.exMore = true; S.srcOpen = true; S.srcTab = 'exam'; render(); } }, (exOn ? '✓ ' : '') + '내신 기출', h('span', {}, exB.length + '회')) : null,
+      (() => { const d = exDef(), same = JSON.stringify((d || []).slice().sort()) === JSON.stringify((c.books || []).slice().sort()); return same && d ? h('span', { class: 'exDefS' }, '기본 구성') : h('button', { type: 'button', class: 'exDefB', onclick: () => { try { if (c.books && c.books.length) LS.setItem(EXDEF, JSON.stringify(c.books)); else LS.removeItem(EXDEF); } catch (e) {} S.toast = c.books ? '이 문제집 구성을 기본으로 저장했어요' : '기본 구성을 전체로 바꿨어요'; render(); setTimeout(() => { S.toast = null; render(); }, 2000); } }, '기본으로 저장'); })()));
     const hasSchool = items.some(it => examMeta(bookOf(it.src))), tabsAll = [['unit', '단원·유형별'], ['past', '기출']].filter(([k]) => (k !== 'past' || items.some(isPast)) && (k !== 'school' || hasSchool)), tab = tabsAll.some(t => t[0] === S.exTab) ? S.exTab : 'unit';
     const setTab = k => { S.exTab = k; c.past = k === 'past'; [...S.scope].filter(x => (k === 'book' || k === 'school') !== x.startsWith('book:')).forEach(x => S.scope.delete(x)); render(); };
     const cntSj = {}; items.forEach(it => { if (!ok(it)) return; const lb = labelOf(P, it); const u = lb && P.tree[unitIdxOf(lb.id)]; const sj = u ? (u.sj || u.auto || P.subject) : null; if (sj) cntSj[sj] = (cntSj[sj] || 0) + 1; });
@@ -2353,7 +2359,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.143';
+const START_VER = '12-10.144';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
