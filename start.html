@@ -376,6 +376,7 @@ body .collbig{zoom:1.15}
 .ccen .card.wk{align-items:stretch;text-align:left}.ccen .card.wk *{text-align:center}.ccen .card.wk button,.ccen .card.wk .primary{align-self:auto}
 .card.steps.job.jobslim{padding:16px 20px!important;gap:10px}
 .jobslim .jtop{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.jobslim .jtx{flex:1;min-width:220px;display:flex;flex-direction:column;gap:2px}
+.jnow{display:flex;flex-direction:column;align-items:center;gap:10px;margin:6px 0 4px}.jnow .jpct{font-size:44px;font-weight:900;line-height:1;color:#0F172A;font-variant-numeric:tabular-nums}.jsteps{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.jstep{padding:6px 14px;border-radius:99px;background:#F1F5F9;color:#94A3B8;font-size:15px;font-weight:700}.jstep.on{background:#2F5BFF;color:#fff}.jstep.done{background:#DCFCE7;color:#166534}.jwhat{font-size:15px;color:#475569;font-weight:600}.jobslim .jbar{height:12px;border-radius:99px}html.tm .jnow .jpct{color:var(--ink)}html.tm .jstep.on{background:var(--omr,#2F5BFF)}
 .jobslim .jlab{font-size:13px}.jobslim .jst{font-size:19px;font-weight:800;color:#0F172A}.jobslim .jst.warn{color:#9A3412}
 .jobslim .jact{margin-top:0;flex:none}.jobslim .jact .primary{height:44px}
 .jobslim .jlinks{border-top:1px solid #EEF2F6;padding-top:8px}
@@ -2104,18 +2105,27 @@ function jobCard() { const b = S.bank || {}, n = x => (x || 0).toLocaleString(),
   if (b.paused) { st = '일시 정지 · ' + pb + '권 중 ' + pbd + '권 불러옴'; if (!b.pausing) pri = P('이어서 정리하기', () => { S.pausing = false; MOVE_AT = Date.now(); bankPost({ type: 'qlbank-resume' }); S.bank = Object.assign({}, b, { paused: 0, busy: true }); render(); }); }
   else if (b.busy) { const pg = (t.match(/\d+\s*\/\s*\d+\s*쪽/) || [''])[0].replace(/\s+/g, ''), what = /해설|정답/.test(t) ? '정답 읽는 중' : '';
     st = [pbd + '/' + pb + '권 불러오는 중', what, pg].filter(Boolean).join(' · '); bar = pb ? Math.min(99, Math.round((pbd + (b.cur && b.pct != null && !what ? b.pct / 100 : 0)) / pb * 100)) : 0; }
-  else if (b.cls) { st = pbd + '권 불러오기 완료 · 유형 붙이는 중 · ' + n(b.need) + '문제 남음'; bar = items ? Math.min(99, Math.round((b.eng || 0) / items * 100)) : 0; }
+  else if (b.cls) { st = pbd + '권 불러오기 완료 · 유형 붙이는 중 · ' + n(b.need) + '문제 남음'; bar = items ? Math.max(0, Math.min(99, Math.round((items - (b.need || 0)) / items * 100))) : 0; }
   else if (stall) { st = pbd + '권 불러오기 완료 · 유형 붙이기 멈춤 · ' + n(b.need) + '문제 남음'; if (!PCON) pri = P('이어서 정리하기', bankResume); }
   else { st = pbd + '권 불러오기 완료 · ' + (N ? '검토할 문제 ' + n(N) + '개' : L.length ? '확인할 책 ' + L.length + '가지' : '검토할 문제 없음'); const go = L.find(r => r.act);
     pri = go ? P('이어서 정리하기', go.act) : canAdd && !collAddOn() ? P('문제집·답지 추가하기', () => pickFolder(false)) : null; }
   /* v12-10.72 원태 '이 배치가 최선인가?' → '그렇게 바꿔줘': 위는 한 줄(지금 상태 + 막대 + 버튼 하나), 책은 아래 표 한 곳에서만. 책 이름 큰 글씨·'책 목록 접기'·두 번 나오던 진행은 뺌 */
   const addMain = pri && pri.textContent === '문제집·답지 추가하기';
   if (b.busy && !b.paused) { const pg = (t.match(/\d+\s*\/\s*\d+\s*쪽/) || [''])[0].replace(/\s+/g, ''), sol = /해설|정답/.test(t); st = [sol ? '정답 읽는 중' : (pb - pbd) + '권 읽는 중', pg, pbd ? pbd + '권 끝' : ''].filter(Boolean).join(' · '); }
+  /* v12-10.168 원태 '진행률이 왜 안보이지? 그리고 현재 뭘 하는지를 표시해줘. 문제를 자르는지': 큰 % + 세 단계(문제 자르기·정답 붙이기·유형 정하기) 중 지금 단계 진하게 */
+  const stepK = !run ? '' : b.busy ? (/보안|글자가 든|번호·정답 찾는|파일/.test(t) ? 'open' : /정답|해설|답/.test(t) && !/스캔 PDF 읽는/.test(t) ? 'key' : /유형/.test(t) ? 'cls' : 'cut') : 'cls';
+  const jnow = run ? (() => { const SP = [['cut', '문제 자르기'], ['key', '정답 붙이기'], ['cls', '유형 정하기']], cur = stepK === 'open' ? 'cut' : stepK;
+    const what = { open: '파일 여는 중', cut: '쪽마다 문제를 잘라 내는 중', key: '정답을 읽어 문제에 붙이는 중', cls: '문제마다 유형을 정하는 중' }[stepK];
+    const ci = SP.findIndex(x => x[0] === cur);
+    return h('div', { class: 'jnow' }, h('b', { class: 'jpct' }, (bar != null ? bar : 0) + '%'),
+      h('div', { class: 'jsteps' }, ...SP.map((x, i) => h('span', { class: 'jstep' + (i < ci ? ' done' : i === ci ? ' on' : '') }, (i < ci ? '✓ ' : '') + x[1]))),
+      h('div', { class: 'jwhat' }, what)); })() : null;
   const bb = bankBar(); bankLst.card = null; bb.querySelectorAll(':scope > .bbbtns, :scope > .blist, :scope > .card.resume').forEach(e => e.remove());
   const lk = (txt, f) => h('button', { type: 'button', class: 'link jlink', onclick: f }, txt);
   return h('div', { class: 'card steps job jobslim wk' },
     h('div', { class: 'jtop' }, h('div', { class: 'jtx' }, /* v12-10.167 원태 '지금 정리중이라는 표현은 없애줘. 중복되고' */ h('b', { class: 'jst' + (stall ? ' warn' : '') }, st)),
       pri || run || b.pausing ? h('div', { class: 'jact' }, pri, pauseBtn() && !b.paused ? pauseBtn() : null) : null),
+    jnow,
     bar != null ? h('div', { class: 'sbar jbar' }, h('b', { style: 'width:' + Math.max(2, bar) + '%' })) : null,
     stallRow(),
     /* v12-10.132 원태 '불필요한 워딩 다 빼줘': 아래 링크 줄(진행 자세히·내 문제 은행 보기·설명) 빼고 꼭 필요한 두 가지만 버튼으로 */
@@ -2432,7 +2442,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.167';
+const START_VER = '12-10.168';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
