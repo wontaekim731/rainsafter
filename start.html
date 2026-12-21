@@ -576,6 +576,20 @@ body.navoff .ttabs,body.navoff .lnav{display:none}body.tmode.navoff,html.desk bo
 .shHd>span:last-child{min-width:232px}.shQ2{font-size:22px}.shQn{font-size:16px;color:#2F5BFF}
 .shWrap{grid-template-columns:minmax(0,1fr) minmax(340px,400px);max-width:1440px}.shWrap.one{grid-template-columns:minmax(0,1240px)}
 @media(max-width:1200px){.shHd,.shRow{grid-template-columns:minmax(0,1.6fr) minmax(0,.7fr) minmax(0,.7fr) auto}.shHd span:nth-child(2),.shU,.shHd span:nth-child(4),.shD{display:none}}
+/* v12-10.139 원태 '너무 어색한데': 머리줄과 줄을 흰 표 한 장에, 칸 폭 고정(머리·줄 같은 칸), 표 폭 1100 가운데, 만들기 버튼은 제목 아래 가운데, 기능 = [보내기] 버튼 + 작은 수정, 줄 누르면 보기 */
+.shHead{display:flex;flex-direction:column;align-items:center;gap:14px}.shHead h1{margin:0}.shMk{min-width:0!important;padding:0 26px;height:50px}
+.shWrap.one{grid-template-columns:minmax(0,1100px);justify-content:center}.shWrap{grid-template-columns:minmax(0,1fr) minmax(340px,400px);max-width:1440px}
+.shList{gap:18px}.shTbl{display:block;background:#fff;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden}
+.shHd,.shRow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.6fr) 96px 96px 96px 170px;gap:12px;align-items:center;justify-items:center;text-align:center;padding:0 20px;box-sizing:border-box}
+.shHd>*,.shRow>*{width:100%;text-align:center;justify-content:center}
+.shHd{min-height:52px;background:#F8FAFC;border-bottom:1px solid #E2E8F0;font-size:16px;color:#64748B;font-weight:700}
+.shRow{min-height:72px;border:0;border-radius:0;border-top:1px solid #EEF2F6;background:#fff;cursor:pointer;font-size:18px}.shHd+.shRow{border-top:0}
+.shRow:hover{background:#F8FAFC;border-color:#EEF2F6}.shRow.on{border:0;border-top:1px solid #EEF2F6;background:#EEF2FF;box-shadow:inset 4px 0 0 #2F5BFF}.shHd+.shRow.on{border-top:0}
+.shFn{display:flex;align-items:center;gap:14px}.shEdL{background:none;border:0;padding:4px;font:inherit;font-size:15px;color:#64748B;text-decoration:underline;cursor:pointer}
+.shFn .shSendB{height:42px;padding:0 20px;font-size:16px}
+.shWrap:not(.one) .shHd,.shWrap:not(.one) .shRow{grid-template-columns:minmax(0,2fr) 90px 90px 150px}.shWrap:not(.one) .shHd>:nth-child(2),.shWrap:not(.one) .shRow>:nth-child(2),.shWrap:not(.one) .shHd>:nth-child(4),.shWrap:not(.one) .shRow>:nth-child(4){display:none}
+@media(max-width:1200px){.shHd,.shRow{grid-template-columns:minmax(0,2fr) 90px 90px 150px}.shHd>:nth-child(2),.shRow>:nth-child(2),.shHd>:nth-child(4),.shRow>:nth-child(4){display:none}}
+@media(max-width:1000px){.shHd>:nth-child(3),.shRow>:nth-child(3){display:block}}
 </style>
 <style id="tmCss">
 html.tm{--tm-soft:color-mix(in srgb,var(--ink) 5%,var(--paper));--tm-asoft:color-mix(in srgb,var(--omr) 13%,var(--paper));--tm-aink:color-mix(in srgb,var(--omr) 72%,var(--ink))}
@@ -988,6 +1002,12 @@ html.tm .shRow:hover{border-color:var(--line)}
 html.tm .shU{color:var(--muted)}
 html.tm .shFn .shSendB.on{border-color:var(--omr);color:var(--tm-aink);background:var(--tm-asoft)}
 html.tm .shQn{color:var(--tm-aink)}
+html.tm .shTbl{background:var(--paper);border:1px solid var(--line)}
+html.tm .shHd{background:var(--tm-soft);border-bottom:1px solid var(--line);color:var(--muted)}
+html.tm .shRow{border-top:1px solid var(--line);background:var(--paper)}
+html.tm .shRow:hover{background:var(--tm-soft);border-color:var(--line)}
+html.tm .shRow.on{border-top:1px solid var(--line);background:var(--tm-asoft)}
+html.tm .shEdL{color:var(--muted)}
 html.tm .ttabs{background:var(--bg);border-bottom-color:var(--line)}html.tm .tseg{background:var(--line)}html.tm .tseg button.on{background:var(--paper);color:var(--tm-aink)}html.tm .tseg button{color:var(--muted)}@media(min-width:801px){html.tm .ttabs{background:var(--paper);border-right:1px solid var(--line);border-bottom:0}html.tm body.tmode .lnav{border-right-color:var(--line)}}
 </style>
 
@@ -2322,7 +2342,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.138';
+const START_VER = '12-10.139';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2392,7 +2412,7 @@ function shEdit(ex) { const c = examCfg(); c.picked = (ex.ids || []).slice(); c.
 function renderSheets() { const L0 = exams(), ST = S.sh = S.sh || { sel: null, pick: new Set(), due: shDay(Date.now() + 3 * 864e5), stu: null, asg: null, err: '', msg: '', busy: false };
   if (!ST.stu && !ST.loading) shLoad();
   const mk = () => { S.exam = null; S.exStep = 1; S.tab = 'exam'; render(); window.scrollTo(0, 0); };
-  const head = h('div', { class: 'shHead' }, h('span'), h('h1', {}, '내가 만든 문제집'), h('button', { type: 'button', class: 'primary shMk', onclick: mk }, '+ 문제집 만들기'));
+  const head = h('div', { class: 'shHead' }, h('h1', {}, '내가 만든 문제집'), h('button', { type: 'button', class: 'primary shMk', onclick: mk }, '+ 문제집 만들기'));   /* v12-10.139 원태 '너무 어색한데': 만들기 버튼은 제목 바로 아래 가운데 */
   if (S.toast) app.append(h('div', { class: 'warn', style: 'max-width:1320px;margin:0 auto 12px;background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast));
   if (!L0.length) { app.append(h('div', { class: 'shWrap one' }, h('div', { class: 'shList' }, head))); return; }
   const sentTo = ex => { const k = shKey(ex), T = new Set(); for (const a of ST.asg || []) if (a.sheet === k) (a.targets || []).forEach(x => T.add(x)); return T; };
@@ -2409,12 +2429,13 @@ function renderSheets() { const L0 = exams(), ST = S.sh = S.sh || { sel: null, p
   if (ST.sel && !L0.some(ex => shKey(ex) === ST.sel)) { ST.sel = null; ST.pick = new Set(); }
   const cur = L0.find(ex => shKey(ex) === ST.sel);
   const rows = L.map(ex => { const k = shKey(ex), on = k === ST.sel, n = sentTo(ex).size, all = (ex.ids || []).length;
-    return h('div', { class: 'shRow' + (on ? ' on' : '') }, h('b', { class: 'shNm' }, ex.name || '문제집'), h('span', { class: 'shU' }, shUnits(ex)), h('span', { class: 'shN' }, all + '문제'), h('span', { class: 'shD' }, shDate(ex)), h('span', { class: 'shS' + (n ? ' sent' : '') }, n ? n + '명' : '-'),
-      h('span', { class: 'shFn' }, h('button', { type: 'button', class: 'ghost', onclick: () => { ST.view = k; render(); window.scrollTo(0, 0); } }, '보기'), h('button', { type: 'button', class: 'ghost', onclick: () => shEdit(ex) }, '수정'),
-        h('button', { type: 'button', class: 'ghost shSendB' + (on ? ' on' : ''), onclick: () => { ST.sel = on ? null : k; ST.pick = new Set(); ST.msg = ''; render(); } }, '보내기'))); });
+    const view = () => { ST.view = k; render(); window.scrollTo(0, 0); }, stop = f => e => { e.stopPropagation(); f(); };
+    return h('div', { class: 'shRow' + (on ? ' on' : ''), role: 'button', tabindex: '0', title: '누르면 문제 보기', onclick: view, onkeydown: e => { if (e.key === 'Enter') view(); } }, h('b', { class: 'shNm' }, ex.name || '문제집'), h('span', { class: 'shU' }, shUnits(ex)), h('span', { class: 'shN' }, all + '문제'), h('span', { class: 'shD' }, shDate(ex)), h('span', { class: 'shS' + (n ? ' sent' : '') }, n ? n + '명' : '-'),
+      h('span', { class: 'shFn' }, h('button', { type: 'button', class: 'shEdL', onclick: stop(() => shEdit(ex)) }, '수정'),
+        h('button', { type: 'button', class: 'ghost shSendB' + (on ? ' on' : ''), onclick: stop(() => { ST.sel = on ? null : k; ST.pick = new Set(); ST.msg = ''; render(); }) }, '보내기'))); });
   const tools = big ? h('div', { class: 'shTools' }, h('input', { class: 'shQ', type: 'search', placeholder: '문제집 이름·단원 검색', value: ST.q || '', oninput: e => { ST.q = e.target.value; clearTimeout(ST.qt); ST.qt = setTimeout(() => { render(); const f = document.querySelector('.shQ'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }, 250); } }),
     h('select', { class: 'shSort', onchange: e => { ST.sort = e.target.value; render(); } }, h('option', { value: 'at', selected: ST.sort !== 'name' ? 'selected' : null }, '최근 수정순'), h('option', { value: 'name', selected: ST.sort === 'name' ? 'selected' : null }, '이름순'))) : null;
-  const left = h('div', { class: 'shList' }, head, tools, h('div', { class: 'shTbl' }, h('div', { class: 'shHd' }, h('span', {}, '문제집'), h('span', {}, '구성'), h('span', {}, '문제 수'), h('span', {}, '최근 수정'), h('span', {}, '보낸 학생'), h('span', {}, '기능')), ...rows, L.length ? null : h('div', { class: 'bkNone' }, '찾는 문제집이 없어요')));
+  const left = h('div', { class: 'shList' }, head, tools, h('div', { class: 'shTbl' }, h('div', { class: 'shHd' }, h('span', {}, '문제집'), h('span', {}, '구성'), h('span', {}, '문제 수'), h('span', {}, '최근 수정'), h('span', {}, '보낸 학생'), h('span')), ...rows, L.length ? null : h('div', { class: 'bkNone' }, '찾는 문제집이 없어요')));
   if (!cur) { app.append(h('div', { class: 'shWrap one' }, left)); return; }
   const right = h('div', { class: 'shPane card' });
   const sent = sentTo(cur), ok = okN(cur), all = (cur.ids || []).length, miss = all - ok;
