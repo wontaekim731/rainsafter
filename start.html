@@ -1204,7 +1204,10 @@ function candidates(T, it, except, k) { const items = itemsOf(T.subject), unitOf
     return { t, s: best + (unitOf(t.id) === myU ? 0.08 : 0) }; }).sort((a, b) => b.s - a.s).slice(0, k || 2).map(x => x.t); }
 /* v12-10.16 원태 '다시 분류할 때 미적분인데 다른 과목 유형은 빼줘': 책 이름의 과목(문제 은행 bkBookSj와 같은 규칙) 유형만 보이고, 책 유형 제목과 글자가 가까운 유형을 맨 위에 추천 */
 const BOOK_SJ = [['C2', /공통\s*수학\s*(2|Ⅱ)|공수\s*2/], ['C1', /공통\s*수학\s*(1|Ⅰ)|공수\s*1/], ['PS', /확률과\s*통계|확통/], ['M2', /미적분|(?<!공통\s*)수학\s*(2|Ⅱ|II)(?![\dI])|(?<!공\s*)수\s*(2|Ⅱ|II)(?![\dI])/], ['M1', /대수|(?<!공통\s*)수학\s*(1|Ⅰ|I)(?![\dI])|(?<!공\s*)수\s*(1|Ⅰ|I)(?![\dI])/]];
-const bookSjOf = n => { const m = BOOK_SJ.find(([, re]) => re.test(String(n || '').replace(/_/g, ' ').normalize('NFC'))); return m ? m[0] : null; };
+const bookSjOf = n => { const t = String(n || '').replace(/_/g, ' ').normalize('NFC'), m = BOOK_SJ.find(([, re]) => re.test(t)); if (m) return m[0];
+  const p = exP1(n); if (!p) return null; const m2 = BOOK_SJ.find(([, re]) => re.test(p)); return m2 ? m2[0] : null; };   /* v12-10.165 시험지는 이름에 과목이 없으면 첫 쪽 글자(엔진 bl[10])에서 */
+/* 엔진이 읽은 시험지 첫 쪽 글자 (bl[10][0]) */
+function exP1(n) { try { const k = String(n || '').normalize('NFC').replace(/\.pdf$/i, ''), L = (S && S.bank && S.bank.bl) || []; for (const x of L) if (String(x[0]).normalize('NFC') === k) return x[10] && x[10][0] ? String(x[10][0]).replace(/\s+/g, ' ') : ''; } catch (e) {} return ''; }
 const itemSj = it => bookSjOf(it.bn) || (it.code && E.subjectOf(it.code)) || null;
 const typeSj = t => { const c = (t.from || []).find(x => E.subjectOf(x)); return c ? E.subjectOf(c) : null; };
 const bigr = s => { const t = String(s || '').replace(/^\s*(유형\s*)?\d+\s*/, '').replace(/[^가-힣a-zA-Z0-9]/g, ''), o = new Set(); for (let i = 0; i < t.length - 1; i++) o.add(t.slice(i, i + 2)); return o; };
@@ -1311,13 +1314,16 @@ const scopeChips = keys => { const out = [], done = new Set();
 /* 원태 '참고해 볼까'(다른 학습지 서비스 화면): 문제 만들기를 3단계로 — 1 범위 선택(기준 탭 · 과목 칩 · 왼쪽 단원·유형 / 오른쪽 고른 결과·미리보기) → 2 상세 편집(뽑은 문제 바꾸기·빼기) → 3 구성 설정(배점·순서·빼기·저장) */
 const PAST_RE = /기출|평가원|교육청|모의고사|수능|학력평가/;
 /* v12-10.4 원태 '내신 기출도 데이터베이스화': 파일 이름에서 학교·학년·연도·학기·시험을 읽음 (예: 2024 새봄고 2학년 1학기 중간 대수 / 새봄고_2-1_기말_2023) */
-function examMeta(name) { const n = String(name || '').normalize('NFC').replace(/\.pdf$/i, '').replace(/[_\-·]+/g, ' ');
+function examMeta(name) { const raw = String(name || '').normalize('NFC').replace(/\.pdf$/i, ''), n = raw.replace(/[_\-·]+/g, ' ');
   const sc = n.match(/([가-힣]{1,12}?(?:여자고등학교|고등학교|여고|외고|과학고|국제고|예고|고|여자중학교|중학교|여중|중))(?=\s|\d|$|\(|\[)/); if (!sc || /^(최|모의|중간|기말|수능|고난|최고)/.test(sc[1])) return null;
-  const gs = String(name || '').normalize('NFC').replace(/\.pdf$/i, '').match(/(?:^|[\s_])([123])\s*[-.]\s*([12])(?=[\s_]|$)/), g = (n.match(/([123])\s*학년/) || [])[1] || (gs && gs[1]) || (n.match(/고\s*([123])(?!\d)/) || [])[1] || '';
-  const sem = (n.match(/([12])\s*학기/) || [])[1] || (gs && gs[2]) || '', term = (n.match(/중간|기말/) || [])[0] || '', y = (n.match(/(?:^|\D)(20\d\d)(?!\d)/) || [])[1] || ((n.match(/(?:^|\D)(\d\d)년/) || [])[1] ? '20' + n.match(/(?:^|\D)(\d\d)년/)[1] : '');
-  if (!term && !sem && !/내신|기출/.test(n)) return null;
+  /* v12-10.165 원태 '시험지 워딩을 잘 읽자': '3-1'·'3_1'·'3 1' = 3학년 1학기, 이름에 없는 것은 첫 쪽 글자(2024학년도 1학기 기말고사 제3학년)에서 */
+  const gs = raw.match(/(?:^|[\s_])([123])\s*[-._\s]\s*([12])(?=[\s_]|$)/), p = exP1(name), pg = t => (t.match(/제?\s*([123])\s*학년/) || [])[1] || (t.match(/고\s*([123])(?!\d)/) || [])[1] || '';
+  const g = (n.match(/([123])\s*학년/) || [])[1] || (gs && gs[1]) || (n.match(/고\s*([123])(?!\d)/) || [])[1] || pg(p);
+  const sem = (n.match(/([12])\s*학기/) || [])[1] || (gs && gs[2]) || (p.match(/([12])\s*학기/) || [])[1] || '', term = (n.match(/중간|기말/) || [])[0] || (p.match(/중간|기말/) || [])[0] || '';
+  const y = (n.match(/(?:^|\D)(20\d\d)(?!\d)/) || [])[1] || ((n.match(/(?:^|\D)(\d\d)년/) || [])[1] ? '20' + n.match(/(?:^|\D)(\d\d)년/)[1] : '') || (p.match(/(20\d\d)\s*학년도/) || p.match(/(?:^|\D)(20\d\d)(?!\d)/) || [])[1] || '';
+  if (!(n.match(/중간|기말/) || n.match(/([12])\s*학기/) || gs) && !/내신|기출/.test(n)) return null;
   const school = sc[1].replace(/여자고등학교$/, '여고').replace(/고등학교$/, '고').replace(/여자중학교$/, '여중').replace(/중학교$/, '중');
-  return { school, g, sem, term, y, label: [school, y && y + '년', g && g + '학년', sem && sem + '학기', term].filter(Boolean).join(' ') }; }
+  return { school, raw: sc[1], g, sem, term, y, label: [school, y && y + '년', g && g + '학년', sem && sem + '학기', term].filter(Boolean).join(' ') }; }
 /* 시험지 묶음용: 학년이 이름에 없으면 과목으로 짐작(공통수학·수학 상/하 = 고1, 수학 I·II·대수·미적분Ⅰ = 고2), 시험 = '1학기 중간'처럼 학기+중간/기말 */
 const EX_TORD = t => { const m = String(t || '').match(/([12])학기/), s2 = m ? +m[1] : 3, k = /중간/.test(t) ? 0 : /기말/.test(t) ? 1 : 2; return t ? s2 * 3 + k : 99; };
 function exMetaG(name) { const m = examMeta(name) || { school: '', g: '', sem: '', term: '', y: '' }, sj = bookSjOf(name);
@@ -1325,7 +1331,7 @@ function exMetaG(name) { const m = examMeta(name) || { school: '', g: '', sem: '
   return { ...m, gk, gGuess: !m.g && !!gk, tk, tord: EX_TORD(tk) }; }
 /* 시험지 줄 이름: 연도·학년·학기·시험은 묶음 머리에 있으니 빼고 '학교 · 나머지(리허설 FINAL 등)' */
 function exName(w) { const m = examMeta(w); if (!m) return shortBook(w); let r = String(w).normalize('NFC').replace(/\.pdf$/i, '').replace(/[_]+/g, ' ');
-  [m.school, /(?:여자고등학교|고등학교|여자중학교|중학교)/g, /20\d\d\s*(?:년|학년도)?/g, /\d\d년/g, /[123]\s*학년/g, /[12]\s*학기/g, /(?:중간|기말)(?:고사)?/g, /고\s*[123](?!\d)/g, /(?:^|\s)[123]\s*[-.]\s*[12](?=\s|$)/g, /\[[^\]]*\]|\([^)]*\)/g, /수학\s*(?:I{1,2}|Ⅰ|Ⅱ|[12])|대수|미적분\s*Ⅰ?|확률과\s*통계|확통|기하|공통수학\s*[12]|수학\s*\((?:상|하)\)|수학/g, /내신|기출|시험지|문제지/g].forEach(x => { r = typeof x === 'string' ? r.split(x).join(' ') : r.replace(x, ' '); });
+  [m.raw, m.school, /(?:여자고등학교|고등학교|여자중학교|중학교)/g, /20\d\d\s*(?:년|학년도)?/g, /\d\d년/g, /[123]\s*학년/g, /[12]\s*학기/g, /(?:중간|기말)(?:고사)?/g, /고\s*[123](?!\d)/g, /(?:^|\s)[123]\s*[-.\s]\s*[12](?=\s|$)/g, /\[[^\]]*\]|\([^)]*\)/g, /확률과\s*통계|미적분|공통|문과|이과|인문|자연|문제|정답|해설|풀이|답지|및|고사/g, /수학\s*(?:I{1,2}|Ⅰ|Ⅱ|[12])|대수|미적분\s*Ⅰ?|확률과\s*통계|확통|기하|공통수학\s*[12]|수학\s*\((?:상|하)\)|수학/g, /내신|기출|시험지|문제지/g].forEach(x => { r = typeof x === 'string' ? r.split(x).join(' ') : r.replace(x, ' '); });
   r = r.replace(/[·\-]+/g, ' ').replace(/\s+/g, ' ').trim(); return m.school + (r ? ' · ' + r : ''); }
 const isPast = it => PAST_RE.test(String(it.src || '') + ' ' + String(it.bn || '')) || !!examMeta(it.bn);
 const SJ_ORDER = ['C1', 'C2', 'M1', 'M2', 'PS'];
@@ -2422,7 +2428,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.164';
+const START_VER = '12-10.165';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
