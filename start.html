@@ -595,6 +595,8 @@ body.navoff .ttabs,body.navoff .lnav{display:none}body.tmode.navoff,html.desk bo
 .shNm{white-space:normal!important;word-break:keep-all;line-height:1.3;overflow:visible}   /* v12-10.141 학생 칸이 열려 표가 좁아지면 이름이 …로 잘리던 것 → 두 줄 */
 /* v12-10.143 유형 문제 보기: 한 줄에 한 문제, 크게, 출처는 위 왼쪽 */
 .tvQs{grid-template-columns:minmax(0,1fr)!important;max-width:1200px;margin:0 auto;width:100%}
+.pkrow{display:flex;flex-direction:column;gap:10px;background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:14px 18px;margin-top:4px}.pkrow.nearrow{border-color:#FCD34D}.pkhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid #EEF2F6}.pkno{font-family:'Space Grotesk',sans-serif;font-size:20px;min-width:26px}.pkty{font-size:17px;font-weight:700;color:#0F172A}.pkbt{margin-left:auto;display:flex;gap:6px}.pkim{min-width:0;overflow-x:auto;display:flex;justify-content:center}
+.tvQ.shVq{display:grid!important;grid-template-columns:minmax(0,1fr) 240px;align-items:start!important;gap:20px}.shVim{min-width:0;overflow-x:auto}.shVsrc{font-family:'Noto Serif KR','Nanum Myeongjo','Batang',serif;font-size:19px;line-height:1.6;color:#1F2937;font-weight:400;text-align:left;word-break:keep-all;padding-top:4px}@media(max-width:900px){.tvQ.shVq{grid-template-columns:minmax(0,1fr)}}
 .tvQ{align-items:flex-start!important;gap:12px;padding:18px 22px}.tvQsrc{align-self:flex-start;text-align:left!important;font-size:16px;color:#64748B;font-weight:600}
 .tvQ .qimg.qbig{max-width:100%;height:auto;max-height:none;margin:0;filter:url(#qDark)}
 .exDefB{background:none;border:0;font:inherit;font-size:14px;color:#64748B;text-decoration:underline;cursor:pointer;padding:4px 6px}.exDefS{font-size:14px;color:#64748B;padding:4px 6px}
@@ -1018,6 +1020,9 @@ html.tm .shRow{border-top:1px solid var(--line);background:var(--paper)}
 html.tm .shRow:hover{background:var(--tm-soft);border-color:var(--line)}
 html.tm .shRow.on{border-top:1px solid var(--line);background:var(--tm-asoft)}
 html.tm .shEdL{color:var(--muted)}
+html.tm .pkrow{background:var(--paper);border:1px solid var(--line)}
+html.tm .pkhd{border-bottom:1px solid var(--line)}
+html.tm .pkty{color:var(--ink)}
 html.tm .tvQsrc{color:var(--muted)}
 html.tm .exDefB{color:var(--muted)}
 html.tm .exDefS{color:var(--muted)}
@@ -1140,7 +1145,8 @@ const M = (cls, t) => { const el = document.createElement('span'); el.className 
 /* v12-10.108 원태 '문제를 동일한 크기와 화질로': 새로 자른 그림은 1pt당 px(thk)를 같이 받아 모든 문제를 같은 글자 크기로 (빈칸을 잘라 그림 폭으로는 배율을 알 수 없음) */
 function qimgFit(e) { const im = e.target, it = im._it || {}, nw = im.naturalWidth; if (!nw) return; const bw = it.bw || 0, r = bw ? nw / bw : 3;
   const pt = it.thk > 0 ? nw / it.thk : r > 3.5 ? nw / (300 / 72) : nw >= 1590 && bw ? bw : nw / 3; im.style.width = Math.round(pt * 1.5) + 'px'; im.classList.add('fit'); }
-const QV = (cls, it) => { if (!it.img) return M(cls, it.text); const im = h('img', { class: 'qimg', src: it.img, alt: it.src, loading: 'lazy' }); im._it = it; im.addEventListener('load', qimgFit); if (im.complete && im.naturalWidth) setTimeout(() => qimgFit({ target: im }), 0); return im; };   /* 진짜 문제는 잘라 낸 그림, 예시는 글(수식) */
+const QVC = new Map();   /* v12-10.157 원태 '이 화면 자꾸 화면이 깜빡이고': 화면을 다시 그릴 때마다 문제 그림을 새로 만들어 잠깐 비었다가 다시 떴다 → 같은 문제 그림은 만든 것을 그대로 다시 씀 */
+const QV = (cls, it) => { if (!it.img) return M(cls, it.text); const key = cls + '|' + (it.id || it.img.length), old = QVC.get(key); if (old && old._src === it.img) { old._it = it; return old; } const im = h('img', { class: 'qimg', src: it.img, alt: it.src, decoding: 'async' }); im._src = it.img; im._it = it; im.addEventListener('load', qimgFit); if (im.complete && im.naturalWidth) setTimeout(() => qimgFit({ target: im }), 0); QVC.set(key, im); if (QVC.size > 600) QVC.delete(QVC.keys().next().value); return im; };   /* 진짜 문제는 잘라 낸 그림, 예시는 글(수식) */
 /* 비슷한 글 비교·검색용: 수식 기호를 걷어 낸 글 */
 const plain = t => String(t || '').replace(/\\(dfrac|frac|sqrt|left|right|displaystyle|mathrm|log|sin|cos|times|cdot|le|ge|mid|cap|circ|pi|theta|alpha|beta|sum)/g, ' $1 ').replace(/[{}$\\^_]/g, ' ');
 /* ── 그리기 도구 ── */
@@ -1438,10 +1444,12 @@ function examView(items) {
     return h('div', { class: 'picked' }, h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, h('b', { style: 'font-size:16px' }, '뽑은 문제 ' + got.length + '개 · ' + got.length * c.pts + '점'),
       h('span', { style: 'margin-left:auto;display:flex;gap:6px' }, h('button', { type: 'button', class: 'mini', onclick: draw }, '다시 뽑기'), h('button', { type: 'button', class: 'mini on', onclick: () => { const l = exams(), d = new Date(), name = scopeChips(keys).map(x => x[0]).join(', ') || '담은 문제'; shSave(l, { id: 'x' + Date.now().toString(36), name: ((c.editId && c.title) || name).slice(0, 40), date: (d.getMonth() + 1) + '/' + d.getDate(), n: got.length, pts: got.length * c.pts, ids: got.map(x => x.id) }, c); S.toast = '저장했어요. 문제 은행 첫 화면에서 학생에게 보낼 수 있어요'; render(); setTimeout(() => { S.toast = null; render(); }, 2200); } }, '저장·인쇄'))),
       short > 0 ? h('span', { class: 'warn' }, shortD.map(([d, n]) => d + ' ' + n).join(', ') + '문제가 모자라요. 범위를 넓히거나 문제집을 더 올려 주세요.') : null,
-      got.map((it, i) => { const f = c.from[it.id]; return h('div', { class: 'twin' + (f === 'near' ? ' nearrow' : '') }, h('b', { style: 'font-family:Space Grotesk,sans-serif;width:22px' }, i + 1), h('span', { class: 'dl d' + diffOf(it) }, diffOf(it)),
-        f === 'near' ? h('span', { class: 'fix' }, '비슷한 유형') : f === 'cart' ? h('span', { class: 'fix', style: 'background:#EEF2FF;color:#2F5BFF' }, '담은 문제') : null,
-        h('div', { style: 'flex:1 1 60%;min-width:0' }, QV('', it)),
-        h('button', { type: 'button', class: 'mini', style: 'margin-left:auto;flex:none', onclick: () => { const alt = avail.find(x => diffOf(x) === diffOf(it) && !c.picked.includes(x.id)); if (alt) { c.picked = c.picked.map(x => x === it.id ? alt.id : x); c.from[alt.id] = keys.find(k => inScope(alt, k)); if (f === 'cart') S.cart.delete(it.id); } else alert0(); render(); } }, '바꾸기'), badCutBtn(it), badCutAsk(it, () => swapSame(it))); }));
+      got.map((it, i) => { const f = c.from[it.id], lb = labelOf(P, it); return h('div', { class: 'pkrow' + (f === 'near' ? ' nearrow' : '') },   /* v12-10.157 원태 '문제가 눈에 안들어와. 문제 유형도 표기하자': 위 한 줄(번호·난이도·유형 · 오른쪽 작은 버튼) + 아래 문제 그림 크게 */
+        h('div', { class: 'pkhd' }, h('b', { class: 'pkno' }, i + 1), h('span', { class: 'dl d' + diffOf(it) }, diffOf(it)), h('span', { class: 'pkty' }, lb ? lb.name : '유형 미지정'),
+          f === 'near' ? h('span', { class: 'fix' }, '비슷한 유형') : f === 'cart' ? h('span', { class: 'fix', style: 'background:#EEF2FF;color:#2F5BFF' }, '담은 문제') : null,
+          h('span', { class: 'pkbt' }, h('button', { type: 'button', class: 'mini', onclick: () => { const alt = avail.find(x => diffOf(x) === diffOf(it) && !c.picked.includes(x.id)); if (alt) { c.picked = c.picked.map(x => x === it.id ? alt.id : x); c.from[alt.id] = keys.find(k => inScope(alt, k)); if (f === 'cart') S.cart.delete(it.id); } else alert0(); render(); } }, '바꾸기'), badCutBtn(it))),
+        badCutAsk(it, () => swapSame(it)),
+        h('div', { class: 'pkim' }, qBig(it))); }));
     })();
     box.append(h('div', { class: 'card draw' }, pk, h('div', { class: 'exnav stick' }, h('button', { type: 'button', class: 'ghost', onclick: () => setStep(1) }, '← 범위 다시 고르기'), h('button', { type: 'button', class: 'primary', style: 'padding:0 24px', onclick: () => setStep(3) }, '다음: 이름·배점 →'))));
     return box; }
@@ -1495,7 +1503,7 @@ function tvNextId() { const n = Math.max(0, ...P.tree.flatMap(u => u.types.map(t
 function qBig(it) { const im = QV('ptext', it); if (!im || im.tagName !== 'IMG' && im.tag !== 'img') return im;
   if (!document.getElementById('qDarkF')) { const d = document.createElement('div'); d.id = 'qDarkF'; d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; d.innerHTML = '<svg width="0" height="0"><filter id="qDark"><feComponentTransfer><feFuncR type="gamma" exponent="1.9"/><feFuncG type="gamma" exponent="1.9"/><feFuncB type="gamma" exponent="1.9"/></feComponentTransfer></filter></svg>'; document.body.appendChild(d); }
   const fit = t => { const nw = t.naturalWidth; if (!nw) return; const k = it.thk > 0 ? it.thk : nw > 1400 ? 4 : 3; t.style.width = Math.round(nw / k * 2.2) + 'px'; };
-  im.classList.add('qbig'); im.addEventListener('load', e => fit(e.target)); if (im.complete && im.naturalWidth) setTimeout(() => fit(im), 0); return im; }
+  if (im._big) return im; im._big = 1; im.classList.add('qbig'); im.addEventListener('load', e => fit(e.target)); if (im.complete && im.naturalWidth) setTimeout(() => fit(im), 0); return im; }
 function renderTree(items) {
   /* v12-10.135 원태 '왼쪽 메뉴 탭이 사라져서 화면을 좀더 넓게 쓰는걸 원했고. 문제 유형 트리는 한 화면에서 보고, 실제 문제 유형을 볼때는 상단 트리는 가리면서 스크롤': 트리는 세 칸 한 화면(왼쪽 메뉴는 숨김, [☰ 메뉴]로 엶), 유형을 누르면 트리를 가리고 그 유형 문제만 스크롤 */
   const cnt = {}; let none = 0; for (const it of items) { const lb = labelOf(P, it); if (lb) cnt[lb.id] = (cnt[lb.id] || 0) + 1; else none++; }
@@ -2367,7 +2375,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.156';
+const START_VER = '12-10.157';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2477,7 +2485,7 @@ function renderSheets() { const L0 = exams(), ST = S.sh = S.sh || { sel: null, p
   if (vw) { const its = (vw.ids || []).map(id => REAL.find(x => x.id === id)).filter(Boolean);
     app.append(h('div', { class: 'tvWrap tvQv' }, h('div', { class: 'tvQbar' }, h('button', { type: 'button', class: 'ghost tvBack', onclick: () => { ST.view = null; render(); window.scrollTo(0, 0); } }, '← 목록'),
       h('div', { class: 'tvCrumb' }, h('b', { class: 'tvCr cur' }, vw.name || '문제집'), h('span', { class: 'tvCnt' }, its.length + '문제')), h('button', { type: 'button', class: 'ghost tvEdB', onclick: () => shEdit(vw) }, '수정')),
-      its.length ? h('div', { class: 'tvQs' }, ...its.map((it, i) => h('div', { class: 'card tvQ' }, h('b', { class: 'shQn' }, (i + 1) + '번'), QV('ptext', it), h('span', { class: 'tvQsrc' }, it.src)))) : h('div', { class: 'card tvNone' }, h('b', {}, '문제 그림이 없어요'))));
+      its.length ? h('div', { class: 'tvQs' }, ...its.map(it => h('div', { class: 'card tvQ shVq' }, h('div', { class: 'shVim' }, qBig(it)), h('span', { class: 'shVsrc' }, it.src))))   /* v12-10.157 원태 '출처는 오른쪽에 문제 폰트 크기와 디자인은 동일하게 하고. 문제 번호는 없애고' */ : h('div', { class: 'card tvNone' }, h('b', {}, '문제 그림이 없어요'))));
     return; }
   let L = L0.slice(); const big = L0.length > 10;
   if (big) { const q = (ST.q || '').trim(); if (q) L = L.filter(ex => String(ex.name || '').includes(q) || shUnits(ex).includes(q)); if (ST.sort === 'name') L.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko')); }
