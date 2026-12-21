@@ -2375,7 +2375,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.157';
+const START_VER = '12-10.158';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2678,9 +2678,16 @@ function bookAct(w, n, on) { const ask = S.bookAsk && S.bookAsk.w === w ? S.book
     h('div', { class: 'btact' }, h('button', { type: 'button', class: 'btb' + (ask === 'del' ? ' bad' : ''), onclick: () => go(ask) }, ask === 'del' ? '지우기' : '다시 읽기'), h('button', { type: 'button', class: 'btb', onclick: () => { S.bookAsk = null; S.bookMenu = null; render(); } }, '취소')));
   return h('div', { class: 'btact' }, h('button', { type: 'button', class: 'btb', disabled: on ? true : null, title: '이 책 문제를 지우고 고친 규칙으로 처음부터 다시 읽어요', onclick: () => { S.bookAsk = { w, k: 're' }; render(); } }, '다시 읽기'), h('button', { type: 'button', class: 'btb', title: '이 책을 문제 은행에서 지워요 (PDF는 그대로)', onclick: () => { S.bookAsk = { w, k: 'del' }; render(); } }, '지우기')); }
 /* v12-10.103 원태 '모두 다시 읽기 버튼을 따로 만들어줘. 그리고 문제집마다, 다시 읽기 버튼, 정답 설정, 지우기 버튼 만들어줘': ⋯ 메뉴를 없애고 책 줄마다 테두리 버튼 셋을 바로 보인다. 다시 읽기·지우기는 줄 아래에서 한 번 더 묻고, 정답 설정은 줄 아래에 정답·해설 쪽 고르기(짝 해설이 따로 있는 책은 짝 고르기도)를 연다 */
+/* v12-10.158 원태 '다시 연결이 안돼': 폴더 대신 그 책 PDF 파일 하나를 직접 고른다 → 이름이 달라도 그 책으로 다시 읽기 (lite v47.396 qlbank-relink) */
+async function relinkPick(w) { let file = null, fh = null;
+  if (window.showOpenFilePicker) { try { [fh] = await window.showOpenFilePicker({ id: 'qlear-relink', multiple: false, types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] }); file = await fh.getFile(); } catch (e) { if (e && e.name === 'AbortError') return; fh = null; file = null; } }
+  if (!file) file = await new Promise(ok => { const inp = h('input', { type: 'file', accept: '.pdf,application/pdf', style: 'display:none' }); inp.addEventListener('change', () => { ok(inp.files[0] || null); inp.remove(); }); document.body.append(inp); inp.click(); });
+  if (!file) return; if (!/\.pdf$/i.test(file.name)) { S.toast = 'PDF 파일을 골라 주세요'; render(); setTimeout(() => { S.toast = null; render(); }, 3500); return; }
+  S.bookAsk = null; S.bookMenu = null; S.rr = Object.assign(S.rr || {}, { [w]: Date.now() }); dropBookReal(w); bankPost({ type: 'qlbank-relink', name: w, file, fh });
+  S.toast = shortBook(w) + ' · 고른 파일로 다시 읽어요'; render(); setTimeout(() => { S.toast = null; render(); }, 3500); }
 function rowBtns(w, e, on, open) { const ak = S.bookAsk && S.bookAsk.w === w ? S.bookAsk.k : '', so = open && !ak && (S.bookSol === w || (S.solEd && S.solEd.w === w)), pick = k => { S.allAsk = null; if (k === 'sol') { if (so) { S.bookMenu = null; S.bookSol = null; S.solEd = null; } else { S.bookMenu = w; S.bookAsk = null; S.bookSol = w; S.solEd = null; if (e[4] === 'self' || !(S.bank && (S.bank.sl || []).length)) solOpen(w, e); } } else if (ak === k) { S.bookAsk = null; S.bookMenu = null; } else { S.bookMenu = w; S.bookAsk = { w, k }; S.bookSol = null; S.solEd = null; } render(); };
   const bt = (k, lab, ti, cl, dis) => h('button', { type: 'button', class: 'btb' + (cl ? ' ' + cl : '') + ((k === 'sol' ? so : ak === k) ? ' on' : ''), disabled: dis ? 'disabled' : null, title: ti, 'aria-expanded': (k === 'sol' ? so : ak === k) ? 'true' : 'false', onclick: () => pick(k) }, lab);
-  if (e[1] === 'err' && /파일을 (읽지|찾지)|폴더 권한/.test(String(e[3] || '')) && !PCON && !IN_FRAME) return h('span', { class: 'bacts' }, h('button', { type: 'button', class: 'btb', title: '옮긴 PDF가 있는 폴더를 고르면 같은 책으로 이어서 읽어요 (정답·해설 쪽 설정 그대로)', onclick: () => pickFolder(false) }, '파일 다시 연결'), bt('del', '지우기', '이 책을 문제 은행에서 지워요 (PDF는 그대로)', 'bad'));   /* v12-10.155 원태 '지금 수능특강은 다른 폴더에 있거든' */
+  if (e[1] === 'err' && /파일을 (읽지|찾지)|폴더 권한/.test(String(e[3] || '')) && !PCON && !IN_FRAME) return h('span', { class: 'bacts' }, h('button', { type: 'button', class: 'btb', title: '이 책 PDF 파일을 직접 골라요 (이름이 달라도 돼요 · 정답·해설 쪽 설정 그대로)', onclick: () => relinkPick(w) }, '파일 다시 연결'), bt('del', '지우기', '이 책을 문제 은행에서 지워요 (PDF는 그대로)', 'bad'));   /* v12-10.155 원태 '지금 수능특강은 다른 폴더에 있거든' */
   return h('span', { class: 'bacts' }, bt('re', '다시 읽기', '이 책 문제를 지우고 처음부터 다시 읽어요', '', on), PCON ? null : bt('sol', '정답 설정', '빠른 정답·해설 쪽이나 짝 해설을 정해요'), bt('del', '지우기', '이 책을 문제 은행에서 지워요 (PDF는 그대로)', 'bad')); }
 function allAsk(BL, per) { const L = BL.filter(x => x[1] !== 'off'), n = L.reduce((t, x) => { const w = String(x[0]).normalize('NFC'); return t + Math.max(per[w] ? per[w][0] : 0, x[2] || 0); }, 0);
   return h('div', { class: 'btask brallq' }, h('span', { class: 'btq' }, '정말 ' + L.length + '권 모두 다시 읽을까요?'),
