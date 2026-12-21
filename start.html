@@ -578,18 +578,18 @@ body.navoff .ttabs,body.navoff .lnav{display:none}body.tmode.navoff,html.desk bo
 .shWrap{grid-template-columns:minmax(0,1fr) minmax(340px,400px);max-width:1440px}.shWrap.one{grid-template-columns:minmax(0,1240px)}
 @media(max-width:1200px){.shHd,.shRow{grid-template-columns:minmax(0,1.6fr) minmax(0,.7fr) minmax(0,.7fr) auto}.shHd span:nth-child(2),.shU,.shHd span:nth-child(4),.shD{display:none}}
 /* v12-10.139 원태 '너무 어색한데': 머리줄과 줄을 흰 표 한 장에, 칸 폭 고정(머리·줄 같은 칸), 표 폭 1100 가운데, 만들기 버튼은 제목 아래 가운데, 기능 = [보내기] 버튼 + 작은 수정, 줄 누르면 보기 */
-.shHead{display:flex;flex-direction:column;align-items:center;gap:14px}.shHead h1{margin:0}.shMk{min-width:0!important;padding:0 26px;height:50px}
+.shHead{display:flex;flex-direction:row;justify-content:flex-end;align-items:center;gap:14px}.shHead h1{margin:0}.shMk{min-width:0!important;padding:0 26px;height:50px;display:inline-flex;align-items:center;gap:8px}
 .shWrap.one{grid-template-columns:minmax(0,1100px);justify-content:center}.shWrap{grid-template-columns:minmax(0,1fr) minmax(340px,400px);max-width:1440px}
 .shList{gap:18px}.shTbl{display:block;background:#fff;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden}
-.shHd,.shRow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.6fr) 96px 96px 96px 170px;gap:12px;align-items:center;justify-items:center;text-align:center;padding:0 20px;box-sizing:border-box}
+.shHd,.shRow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.6fr) 96px 96px 96px 96px 170px;gap:12px;align-items:center;justify-items:center;text-align:center;padding:0 20px;box-sizing:border-box}
 .shHd>*,.shRow>*{width:100%;text-align:center;justify-content:center}
 .shHd{min-height:52px;background:#F8FAFC;border-bottom:1px solid #E2E8F0;font-size:16px;color:#64748B;font-weight:700}
 .shRow{min-height:72px;border:0;border-radius:0;border-top:1px solid #EEF2F6;background:#fff;cursor:pointer;font-size:18px}.shHd+.shRow{border-top:0}
 .shRow:hover{background:#F8FAFC;border-color:#EEF2F6}.shRow.on{border:0;border-top:1px solid #EEF2F6;background:#EEF2FF;box-shadow:inset 4px 0 0 #2F5BFF}.shHd+.shRow.on{border-top:0}
 .shFn{display:flex;align-items:center;gap:14px}.shEdL{background:none;border:0;padding:4px;font:inherit;font-size:15px;color:#64748B;text-decoration:underline;cursor:pointer}
 .shFn .shSendB{height:42px;padding:0 20px;font-size:16px}
-.shWrap:not(.one) .shHd,.shWrap:not(.one) .shRow{grid-template-columns:minmax(0,2fr) 90px 90px 150px}.shWrap:not(.one) .shHd>:nth-child(2),.shWrap:not(.one) .shRow>:nth-child(2),.shWrap:not(.one) .shHd>:nth-child(4),.shWrap:not(.one) .shRow>:nth-child(4){display:none}
-@media(max-width:1200px){.shHd,.shRow{grid-template-columns:minmax(0,2fr) 90px 90px 150px}.shHd>:nth-child(2),.shRow>:nth-child(2),.shHd>:nth-child(4),.shRow>:nth-child(4){display:none}}
+.shWrap:not(.one) .shHd,.shWrap:not(.one) .shRow{grid-template-columns:minmax(0,2fr) 90px 90px 150px}.shWrap:not(.one) .shHd>:nth-child(2),.shWrap:not(.one) .shRow>:nth-child(2),.shWrap:not(.one) .shHd>:nth-child(4),.shWrap:not(.one) .shRow>:nth-child(4),.shWrap:not(.one) .shHd>:nth-child(5),.shWrap:not(.one) .shRow>:nth-child(5){display:none}
+@media(max-width:1200px){.shHd,.shRow{grid-template-columns:minmax(0,2fr) 90px 90px 150px}.shHd>:nth-child(2),.shRow>:nth-child(2),.shHd>:nth-child(4),.shRow>:nth-child(4),.shHd>:nth-child(5),.shRow>:nth-child(5){display:none}}
 @media(max-width:1000px){.shHd>:nth-child(3),.shRow>:nth-child(3){display:block}}
 .shNm{white-space:normal!important;word-break:keep-all;line-height:1.3;overflow:visible}   /* v12-10.141 학생 칸이 열려 표가 좁아지면 이름이 …로 잘리던 것 → 두 줄 */
 /* v12-10.143 유형 문제 보기: 한 줄에 한 문제, 크게, 출처는 위 왼쪽 */
@@ -2361,7 +2361,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.145';
+const START_VER = '12-10.146';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2422,7 +2422,8 @@ async function shSend(ex, ST) { const me = QC.me(); if (!me) { ST.msg = QC.err('
   catch (e) { ST.busy = false; ST.msg = QC.err(e); render(); } }
 /* v12-10.138 원태가 준 첫 화면 구성('내 문제집 [+ 문제집 만들기] … 문제집·구성·문제 수·최근 수정·기능[보기][수정]') + 제안 세 가지('그렇게 해'):
    설명 줄 없음, 기능에 [보내기](누르면 오른쪽 학생 명단) + 보낸 학생 칸, 제목은 '내가 만든 문제집'. 검색·정렬은 문제집이 10개 넘을 때만 */
-const shSave = (l, nx, c) => { nx.at = Date.now(); const ix = c.editId ? l.findIndex(e => shKey(e) === c.editId) : -1; if (ix >= 0) { nx.id = l[ix].id || c.editId; l.splice(ix, 1); } c.editId = null; l.unshift(nx); LS.setItem(EXKEY, JSON.stringify(l.slice(0, 50))); };
+const shSave = (l, nx, c) => { nx.at = Date.now(); const ix = c.editId ? l.findIndex(e => shKey(e) === c.editId) : -1; if (ix >= 0) { nx.id = l[ix].id || c.editId; nx.made = l[ix].made || l[ix].at || null; nx.madeD = l[ix].madeD || l[ix].date || ''; l.splice(ix, 1); } else nx.made = nx.at; c.editId = null; l.unshift(nx); LS.setItem(EXKEY, JSON.stringify(l.slice(0, 50))); };
+const shMade = ex => { if (ex.made) { const d = new Date(ex.made); return (d.getMonth() + 1) + '/' + d.getDate(); } return ex.madeD || ex.date || '-'; };   /* v12-10.146 원태 '만든 날짜도 표시해줘' */
 const shDate = ex => { if (ex.at) { const d = new Date(ex.at); return (d.getMonth() + 1) + '/' + d.getDate(); } return ex.date || ''; };
 function shUnits(ex) { const U = {}, ty2u = {}; P.tree.forEach(u => u.types.forEach(t => { ty2u[t.id] = u.unit; }));
   for (const id of ex.ids || []) { const it = REAL.find(x => x.id === id) || (typeof ITEMS !== 'undefined' ? ITEMS.find(x => x.id === id) : null); const lb = it && labelOf(P, it), u = lb && ty2u[lb.id]; if (u) U[u] = (U[u] || 0) + 1; }
@@ -2431,7 +2432,7 @@ function shEdit(ex) { const c = examCfg(); c.picked = (ex.ids || []).slice(); c.
 function renderSheets() { const L0 = exams(), ST = S.sh = S.sh || { sel: null, pick: new Set(), due: shDay(Date.now() + 3 * 864e5), stu: null, asg: null, err: '', msg: '', busy: false };
   if (!ST.stu && !ST.loading) { ST.loading = 1; setTimeout(() => { ST.loading = 0; shLoad(); }, 0); }   /* v12-10.140 로그인 전엔 shLoad가 바로 render()를 불러 화면이 두 번 그려졌음 → 다음 틈에 */
   const mk = () => { S.exam = null; S.exStep = 1; S.tab = 'exam'; render(); window.scrollTo(0, 0); };
-  const head = h('div', { class: 'shHead' }, h('h1', {}, '내가 만든 문제집'), h('button', { type: 'button', class: 'primary shMk', onclick: mk }, '+ 문제집 만들기'));   /* v12-10.139 원태 '너무 어색한데': 만들기 버튼은 제목 바로 아래 가운데 */
+  const head = h('div', { class: 'shHead' }, h('button', { type: 'button', class: 'primary shMk', onclick: mk }, '+ 문제집 만들기', S.cart.size ? h('span', { class: 'badge' }, S.cart.size) : null));   /* v12-10.146 원태 '내가 만든 문제집은 빼줘', '문제집 만들기 버튼은 오른쪽 끝에': 제목 없이 표 오른쪽 끝선에 버튼 하나 (왼쪽 메뉴 [문제 만들기]도 뺌, 담은 문제 수는 이 버튼에) */   /* v12-10.139 원태 '너무 어색한데': 만들기 버튼은 제목 바로 아래 가운데 */
   if (S.toast) app.append(h('div', { class: 'warn', style: 'max-width:1320px;margin:0 auto 12px;background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast));
   if (!L0.length) { app.append(h('div', { class: 'shWrap one' }, h('div', { class: 'shList' }, head))); return; }
   const sentTo = ex => { const k = shKey(ex), T = new Set(); for (const a of ST.asg || []) if (a.sheet === k) (a.targets || []).forEach(x => T.add(x)); return T; };
@@ -2449,12 +2450,12 @@ function renderSheets() { const L0 = exams(), ST = S.sh = S.sh || { sel: null, p
   const cur = L0.find(ex => shKey(ex) === ST.sel);
   const rows = L.map(ex => { const k = shKey(ex), on = k === ST.sel, n = sentTo(ex).size, all = (ex.ids || []).length;
     const view = () => { ST.view = k; render(); window.scrollTo(0, 0); }, stop = f => e => { e.stopPropagation(); f(); };
-    return h('div', { class: 'shRow' + (on ? ' on' : ''), role: 'button', tabindex: '0', title: '누르면 문제 보기', onclick: view, onkeydown: e => { if (e.key === 'Enter') view(); } }, h('b', { class: 'shNm' }, ex.name || '문제집'), h('span', { class: 'shU' }, shUnits(ex)), h('span', { class: 'shN' }, all + '문제'), h('span', { class: 'shD' }, shDate(ex)), h('span', { class: 'shS' + (n ? ' sent' : '') }, n ? n + '명' : '-'),
+    return h('div', { class: 'shRow' + (on ? ' on' : ''), role: 'button', tabindex: '0', title: '누르면 문제 보기', onclick: view, onkeydown: e => { if (e.key === 'Enter') view(); } }, h('b', { class: 'shNm' }, ex.name || '문제집'), h('span', { class: 'shU' }, shUnits(ex)), h('span', { class: 'shN' }, all + '문제'), h('span', { class: 'shD shMd' }, shMade(ex)), h('span', { class: 'shD' }, shDate(ex)), h('span', { class: 'shS' + (n ? ' sent' : '') }, n ? n + '명' : '-'),
       h('span', { class: 'shFn' }, h('button', { type: 'button', class: 'shEdL', onclick: stop(() => shEdit(ex)) }, '수정'),
         h('button', { type: 'button', class: 'ghost shSendB' + (on ? ' on' : ''), onclick: stop(() => { ST.sel = on ? null : k; ST.pick = new Set(); ST.msg = ''; render(); }) }, '보내기'))); });
   const tools = big ? h('div', { class: 'shTools' }, h('input', { class: 'shQ', type: 'search', placeholder: '문제집 이름·단원 검색', value: ST.q || '', oninput: e => { ST.q = e.target.value; clearTimeout(ST.qt); ST.qt = setTimeout(() => { render(); const f = document.querySelector('.shQ'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }, 250); } }),
     h('select', { class: 'shSort', onchange: e => { ST.sort = e.target.value; render(); } }, h('option', { value: 'at', selected: ST.sort !== 'name' ? 'selected' : null }, '최근 수정순'), h('option', { value: 'name', selected: ST.sort === 'name' ? 'selected' : null }, '이름순'))) : null;
-  const left = h('div', { class: 'shList' }, head, tools, h('div', { class: 'shTbl' }, h('div', { class: 'shHd' }, h('span', {}, '문제집'), h('span', {}, '구성'), h('span', {}, '문제 수'), h('span', {}, '최근 수정'), h('span', {}, '보낸 학생'), h('span')), ...rows, L.length ? null : h('div', { class: 'bkNone' }, '찾는 문제집이 없어요')));
+  const left = h('div', { class: 'shList' }, head, tools, h('div', { class: 'shTbl' }, h('div', { class: 'shHd' }, h('span', {}, '문제집'), h('span', {}, '구성'), h('span', {}, '문제 수'), h('span', {}, '만든 날'), h('span', {}, '최근 수정'), h('span', {}, '보낸 학생'), h('span')), ...rows, L.length ? null : h('div', { class: 'bkNone' }, '찾는 문제집이 없어요')));
   if (!cur) { app.append(h('div', { class: 'shWrap one' }, left)); return; }
   const right = h('div', { class: 'shPane card' });
   const sent = sentTo(cur), ok = okN(cur), all = (cur.ids || []).length, miss = all - ok;
@@ -2491,7 +2492,7 @@ function renderBank() {
   /* v12-10.120 원태 '학생 관리 인터페이스가 왼쪽에 메뉴가 있으니까, 문제 은행도 동일하게': 왼쪽 메뉴를 학생 관리와 같은 280px 한 줄로 되살림 (문제 만들기만 화면 전체 + [← 나가기]) */
   const nav = (k, name, extra) => h('button', { type: 'button', class: 'nitem' + (tab === k ? ' on' : ''), 'aria-current': tab === k ? 'page' : null, onclick: () => { S.tab = k; S.navOn = false; render(); window.scrollTo(0, 0); } }, h('span', {}, name), extra || null);   /* v12-10.35 원태 '옆에 메뉴 정렬, 이모티콘 빼줘': 글자만, 같은 왼쪽 줄 */
   app.append(h('nav', { class: 'lnav', 'aria-label': '메뉴' }, tBackBtn(), TBACK ? null : homeBtn(), h('div', { class: 'nlist' },
-    nav('find', '내 문제 은행'), nav('collect', '문제집'), (() => { let rn = 0; try { rn = rvN(rvRows()); } catch (e) {} return nav('review', '검토할 문제', rn ? h('span', { class: 'badge' }, rn) : null); })(), nav('exam', '문제 만들기', S.cart.size ? h('span', { class: 'badge' }, S.cart.size) : null)),
+    nav('find', '내 문제 은행'), nav('collect', '문제집'), (() => { let rn = 0; try { rn = rvN(rvRows()); } catch (e) {} return nav('review', '검토할 문제', rn ? h('span', { class: 'badge' }, rn) : null); })()),
     h('div', { class: 'nfoot' }, adv, updBtn())));
   if (tab === 'home') { if (S.toast) app.append(h('div', { class: 'warn', style: 'max-width:1080px;margin:0 auto 12px;background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast)); return renderHome(items); }
   if (tab === 'collect') return renderCollect();
