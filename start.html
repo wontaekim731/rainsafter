@@ -106,6 +106,7 @@ input.txt{height:50px;border:2px solid #CBD5E1;border-radius:12px;padding:0 14px
 .excond{gap:10px;padding:16px 20px;margin-bottom:12px}.exch{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.exch b{font-size:16px}.exch .note{margin-left:auto}.exc2{display:flex;gap:10px 36px;flex-wrap:wrap}.exc2 .row{margin:0}.wrapseg{flex-wrap:wrap}
 .recut{position:relative;display:block;padding:10px 14px 14px;margin:0 0 10px;border-radius:12px;background:#EEF2FF;color:#1E3A8A;font-size:13px;overflow:hidden}.recut i{position:absolute;left:0;bottom:0;height:4px;background:#2F5BFF;border-radius:0 4px 4px 0}
 .srcbtn{font:inherit;display:flex;align-items:center;gap:12px;flex:1;min-width:260px;max-width:720px;height:44px;padding:0 14px;border:1px solid #CBD5E1;border-radius:12px;background:#fff;cursor:pointer;text-align:left;font-size:14px}.srcbtn:hover,.srcbtn.on{border-color:#2F5BFF}.srcbtn .go{margin-left:auto;color:#2F5BFF;font-weight:700;font-size:13px}
+.xsel{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:4px 0 8px}.xtbl{display:flex;flex-direction:column}.srclist .xrw{display:grid;grid-template-columns:36px minmax(0,2.4fr) 80px 64px minmax(0,1.3fr) 56px;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:15px;text-align:center}.srclist .xrw>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srclist .xrw .xsc{text-align:left;font-weight:700}.srclist .xrw .xn{font-weight:700;color:#4F46E5}.srclist .xrw:hover{background:#F1F5F9}.srclist .xrw.on{background:#EEF2FF}.srclist .xrw.xhd{font-size:13px;font-weight:700;color:#64748B;border-bottom:1px solid #E2E8F0;border-radius:0;position:sticky;top:-6px;background:#fff;z-index:1}.srclist .xrw.xhd .xsc,.srclist .xrw.xhd>span:nth-child(2){text-align:left}html.tm .srclist .xrw.xhd{background:var(--paper);color:var(--muted);border-color:var(--line)}html.tm .srclist .xrw:hover{background:var(--tm-soft)}html.tm .srclist .xrw.on{background:var(--tm-asoft)}html.tm .srclist .xrw .xn{color:var(--omr)}
 .srcpk{border:1px solid #E2E8F0;border-radius:14px;background:#F8FAFC;padding:10px}.srctop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.srctop .extabs{border:0;margin:0}.srcq{flex:1;min-width:180px;height:38px;font-size:14px}.srclist{max-height:320px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:2px;background:#fff;border-radius:10px;padding:6px}.srow2{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;min-height:38px}.srow2:hover{background:#F1F5F9}.srow2.on{background:#EEF2FF}.srow2 .tname{flex:1;font-size:14px}.srow2.sch{margin-top:6px}
 .pcre{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 10px;font-size:14px;line-height:1.6}.pcre>div{flex:1;min-width:260px}
 .qno{flex:none;min-width:30px;height:30px;padding:0 6px;border-radius:9px;background:#0F172A;color:#fff;font-family:'Space Grotesk',sans-serif;font-size:15px;display:inline-flex;align-items:center;justify-content:center}
@@ -1106,7 +1107,7 @@ const tk = it => it.text || it.id;
 /* 원태 '몇 개나 유형 분류가 됐는지 표시': 확정(엔진·책 유형이 맞음 또는 선생님이 고름) / 확인 필요 / 아직 분류 안 됨 */
 const isOk = it => (P.okIds || []).includes(it.id) || (P.corrections || []).some(c => c.text === tk(it) || (it.bt && c.text === 'bt:' + it.bn + '|' + it.bt));
 const needChk = it => it.real && it.code && it.chk && !isOk(it);
-function clsStats(L) { const r = { all: L.length, done: 0, chk: 0, none: 0, key: 0, bt: 0 }; for (const it of L) { if (it.key) r.key++; if (it.bt) r.bt++; if (!it.code) r.none++; else if (needChk(it)) r.chk++; else r.done++; } return r; }
+function clsStats(L) { const r = { all: L.length, done: 0, chk: 0, none: 0, key: 0, bt: 0 }; for (const it of L) { if (it.real && examMeta(it.bn)) { if (it.key) r.key++; continue; } if (it.key) r.key++; if (it.bt) r.bt++; if (!it.code) r.none++; else if (needChk(it)) r.chk++; else r.done++; } return r; }
 const statLine = (r, sty) => h('div', { class: 'statline', style: sty || '' }, h('span', { class: 'sv ok' }, h('b', {}, r.done.toLocaleString()), ' 유형 확정'), h('span', { class: 'sv ck' }, h('b', {}, r.chk.toLocaleString()), ' 확인 필요'), h('span', { class: 'sv no' }, h('b', {}, r.none.toLocaleString()), ' 아직 분류 안 됨'), h('span', { class: 'sv' }, h('b', {}, r.key.toLocaleString()), ' 정답 있음'), h('span', { class: 'note' }, '전체 ' + r.all.toLocaleString() + '문제'));
 const SJN = { M1: '대수', M2: '미적분Ⅰ', PS: '확률과 통계', C1: '공통수학1', C2: '공통수학2' };   /* 2022 개정 과목 이름 (엔진 M2 = 옛 수학Ⅱ = 미적분Ⅰ) */
 /* v12-10.5 원태 결정 '정답 있는 것만 받기'(내신 기출도 문제집과 같게): PC 프로그램이 읽은 책 중 짝 해설·정답표가 없는 책의 문제는 찾기·문제 만들기에서 뺌 (책 줄엔 '해설 없음'으로 남김) */
@@ -1329,7 +1330,8 @@ function exName(w) { const m = examMeta(w); if (!m) return shortBook(w); let r =
 const isPast = it => PAST_RE.test(String(it.src || '') + ' ' + String(it.bn || '')) || !!examMeta(it.bn);
 const SJ_ORDER = ['C1', 'C2', 'M1', 'M2', 'PS'];
 function examView(items) {
-  const c = examCfg(), keys = scopeKeys(), mid = Math.max(0, c.total - c.상 - c.하), need = { 상: c.상, 중: mid, 하: c.하 };
+  /* v12-10.163 시험지(내신 기출)는 유형이 없으니, 출처에서 고른 시험지는 그 시험지 전체가 범위 ('book:' 범위 키) */
+  const c = examCfg(), keys = scopeKeys().concat((c => (c.books || []).filter(b => examMeta(b)).map(b => 'book:' + b))(examCfg())), mid = Math.max(0, c.total - c.상 - c.하), need = { 상: c.상, 중: mid, 하: c.하 };
   const cart = items.filter(it => S.cart.has(it.id));
   const ok = it => (!c.solved || !solvedOf(it)) && (!c.last || !lastExamOf(it)) && (!c.books || c.books.includes(bookOf(it.src))) && (c.kind === '섞기' || kindOf(it) === c.kind) && (c.cur === '모두' || curOf(it) === c.cur) && (!c.past || isPast(it));
   const inAny = it => keys.some(k => inScope(it, k));
@@ -1376,10 +1378,20 @@ function examView(items) {
     const filt = e => { S.srcQ = e.target.value; const k = S.srcQ.trim().toLowerCase(); e.target.closest('.srcpk').querySelectorAll('[data-k]').forEach(r => { r.style.display = !k || r.dataset.k.includes(k) ? '' : 'none'; }); };
     let body;
     if (tab === 'book') body = txB.length ? txB.map(b => row(b, b, books[b])) : [h('div', { class: 'note' }, '모은 문제집이 없어요.')];
-    else { const G = {}; exB.forEach(b => { const m = examMeta(b); (G[m.school] = G[m.school] || []).push(b); });
-      body = Object.keys(G).sort((a, b) => a.localeCompare(b, 'ko')).flatMap(sc => { const L = G[sc].sort((a, b) => (examMeta(b).y || '').localeCompare(examMeta(a).y || '')), all = L.every(b => sel.has(b));
-        return [h('label', { class: 'srow2 sch', 'data-k': (sc + ' ' + L.join(' ')).toLowerCase() }, h('input', { type: 'checkbox', class: 'scb', checked: all ? 'checked' : null, onchange: e => togB(L, e.target.checked) }), h('span', { class: 'tname' }, h('b', {}, sc), h('span', { class: 'note' }, ' 시험 ' + L.length + '회')), h('span', { class: 'cnt has' }, L.reduce((a, b) => a + books[b], 0)))]
-          .concat(L.map(b => { const m = examMeta(b); return row(b, [m.y && m.y + '년', m.g && m.g + '학년', m.sem && m.sem + '학기', m.term].filter(Boolean).join(' ') || b, books[b], 1); })); }); }
+    else { /* v12-10.163 원태 내신 기출 탭 캡처(체크칸·숫자·학교·시험 줄이 가운데로 겹침): 학교 묶음 대신 시험지 한 줄씩 표 + 연도·학년·시험 고르기 상자 */
+      const XF = S.srcEx || (S.srcEx = { y: '', g: '', t: '' }), XM = new Map(exB.map(b => [b, exMetaG(b)])), fk = { y: 'y', g: 'gk', t: 'tk' };
+      const okF = (m, skip) => ['y', 'g', 't'].every(k => k === skip || !XF[k] || (m[fk[k]] || '') === XF[k]);
+      const L = exB.filter(b => okF(XM.get(b))).sort((a, b) => { const A = XM.get(a), B = XM.get(b); return (B.y || '0').localeCompare(A.y || '0') || (A.gk || '9').localeCompare(B.gk || '9') || A.tord - B.tord || A.school.localeCompare(B.school, 'ko'); });
+      const opts = k => { const c = {}; exB.forEach(b => { const m = XM.get(b); if (okF(m, k)) { const v = m[fk[k]] || ''; c[v] = (c[v] || 0) + 1; } }); const v = Object.keys(c);
+        v.sort(k === 'y' ? (a, b) => (b || '0').localeCompare(a || '0') : k === 'g' ? (a, b) => (a || '9').localeCompare(b || '9') : (a, b) => EX_TORD(a) - EX_TORD(b)); return v.map(x => [x, c[x]]); };
+      const lab = (k, v) => !v ? '모름' : k === 'y' ? v + '년' : k === 'g' ? '고' + v : v;
+      const sel1 = (k, t) => { const o = opts(k); if (XF[k] && !o.some(x => x[0] === XF[k])) o.push([XF[k], 0]);
+        return h('select', { class: 'exfS' + (XF[k] ? ' on' : ''), 'aria-label': t, onchange: e => { XF[k] = e.target.value; render(); } }, h('option', { value: '' }, t + ' 전체'), ...o.map(([v, n]) => h('option', { value: v, selected: XF[k] === v && v !== '' ? 'selected' : null }, lab(k, v) + ' (' + n + ')'))); };
+      const allOn = L.length && L.every(b => sel.has(b));
+      body = [h('div', { class: 'xsel' }, sel1('y', '연도'), sel1('g', '학년'), sel1('t', '시험'), XF.y || XF.g || XF.t ? h('button', { type: 'button', class: 'mini', onclick: () => { S.srcEx = { y: '', g: '', t: '' }; render(); } }, '모두 보기') : null),
+        h('div', { class: 'xtbl' }, h('label', { class: 'xrw xhd' }, h('input', { type: 'checkbox', class: 'scb', checked: allOn ? 'checked' : null, disabled: L.length ? null : 'disabled', onchange: e => togB(L, e.target.checked) }), h('span', {}, '학교'), h('span', {}, '연도'), h('span', {}, '학년'), h('span', {}, '시험'), h('span', {}, '문제')),
+          ...(L.length ? L.map(b => { const m = XM.get(b); return h('label', { class: 'xrw' + (sel.has(b) ? ' on' : ''), 'data-k': (b + ' ' + m.school + ' ' + m.y).toLowerCase(), title: b }, h('input', { type: 'checkbox', class: 'scb', checked: sel.has(b) ? 'checked' : null, onchange: e => togB([b], e.target.checked) }),
+            h('span', { class: 'xsc' }, exName(b)), h('span', {}, m.y ? m.y + '년' : '–'), h('span', {}, m.gk ? '고' + m.gk : '–'), h('span', {}, m.tk || '–'), h('span', { class: 'xn' }, books[b])); }) : [h('div', { class: 'note', style: 'padding:14px;text-align:center' }, '고른 조건에 맞는 시험지가 없어요.')]))]; }
     return h('div', { class: 'srcpk' }, h('div', { class: 'srctop' }, h('div', { class: 'extabs', role: 'tablist' }, [['book', '문제집 ' + txB.length], ['exam', '내신 기출 ' + exB.length]].filter(([k]) => k === 'book' || exB.length).map(([k, n]) => h('button', { type: 'button', role: 'tab', class: k === tab ? 'on' : '', onclick: () => { S.srcTab = k; render(); } }, n))),
         h('input', { class: 'txt srcq', type: 'search', placeholder: tab === 'book' ? '문제집 이름으로 찾기' : '학교·연도로 찾기', value: q, oninput: filt }),
         h('button', { type: 'button', class: 'mini', onclick: () => { c.books = null; render(); } }, '전체로'), h('button', { type: 'button', class: 'mini on', onclick: () => { S.srcOpen = false; render(); } }, '다 골랐어요')),
@@ -1515,6 +1527,7 @@ function qBig(it) { const im = QV('ptext', it); if (!im || im.tagName !== 'IMG' 
   const fit = t => { const nw = t.naturalWidth; if (!nw) return; const k = it.thk > 0 ? it.thk : nw > 1400 ? 4 : 3; t.style.width = Math.round(nw / k * 2.2) + 'px'; };
   if (im._big) return im; im._big = 1; im.classList.add('qbig'); im.addEventListener('load', e => fit(e.target)); if (im.complete && im.naturalWidth) setTimeout(() => fit(im), 0); return im; }
 function renderTree(items) {
+  items = items.filter(it => !(it.real && examMeta(it.bn)));   /* v12-10.163 원태 '시험지는 문제 유형 분류하지 말고 시험지 별로': 유형 트리·숫자에서 시험지 문제 뺌 */
   /* v12-10.135 원태 '왼쪽 메뉴 탭이 사라져서 화면을 좀더 넓게 쓰는걸 원했고. 문제 유형 트리는 한 화면에서 보고, 실제 문제 유형을 볼때는 상단 트리는 가리면서 스크롤': 트리는 세 칸 한 화면(왼쪽 메뉴는 숨김, [☰ 메뉴]로 엶), 유형을 누르면 트리를 가리고 그 유형 문제만 스크롤 */
   const cnt = {}; let none = 0; for (const it of items) { const lb = labelOf(P, it); if (lb) cnt[lb.id] = (cnt[lb.id] || 0) + 1; else none++; }
   const uN = u => u.types.reduce((a, t) => a + (cnt[t.id] || 0), 0), n = x => (x || 0).toLocaleString();
@@ -1959,7 +1972,7 @@ function diagLine() { if (IN_FRAME) return null; const on = diagOn();
 /* v12-10.37 원태 '새 문제 추가라는 의미로 모으기', '현재 내 문제 은행 db를 한눈에', '그게 찾기를 대신했으면': 찾기 탭 = 문제 은행. 위에 현황판(숫자 4칸·과목·단원·책별·손볼 것), 칸을 누르면 아래에 그 문제가 나오고 [담기]·쌍둥이 찾기는 찾기와 같음.
    난이도는 아직 문제마다 진짜 값이 없어(diffOf가 임시로 나눔) 현황판에 넣지 않음 */
 /* v12-10.39 원태 '내 문제 은행: 문제집·문제 수, 유형이 안 정해진 문제 유형 정해 주는 곳, 대수·미적분 과목별로, 책별/시험지별': 맨 위 과목 칸 → 숫자 3칸(문제집·문제·유형 안 정한 문제) → 책별/시험지별 표 */
-const needSet = it => it.real ? (!labelOf(P, it) || needChk(it)) : false;
+const needSet = it => it.real && !examMeta(it.bn) ? (!labelOf(P, it) || needChk(it)) : false;   /* v12-10.163 시험지(내신 기출) 문제는 유형을 정하지 않음 */
 function dbTop(items, all) { const b = S.bank || {}, A = all || items, RA = A.filter(it => it.real), R = items.filter(it => it.real), L = RA.length ? R : items;
   if (!(RA.length ? RA : A).length) return null;
   const pc = (x, y) => y ? Math.round(x / y * 100) + '%' : '–';
@@ -1973,7 +1986,7 @@ function dbTop(items, all) { const b = S.bank || {}, A = all || items, RA = A.fi
   /* 숫자 3칸 */
   const books = {}; L.forEach(it => { const w = it.bn || bookWord(it.src); const c = books[w] = books[w] || [0, 0, 0, 0]; c[0]++; if (it.key) c[1]++; if (labelOf(P, it) && !needChk(it)) c[2]++; if (needSet(it)) c[3]++; });
   const nb = S.dbSj ? Object.keys(books).length : Math.max(Object.keys(books).length, (b.bl || []).filter(x => x[1] !== 'off' && x[1] !== 'skip').length);
-  const nSet = L.filter(needSet).length, nWait = b.cls ? L.filter(it => it.real && !it.code).length : 0;   /* v12-10.48 원태 '유형 안 정한게 왜 많지': 아직 유형 붙이는 중인 문제는 그렇다고 보여 줌 */
+  const nSet = L.filter(needSet).length, nWait = b.cls ? L.filter(it => it.real && !it.code && !examMeta(it.bn)).length : 0;   /* v12-10.48 원태 '유형 안 정한게 왜 많지': 아직 유형 붙이는 중인 문제는 그렇다고 보여 줌 */
   const tile = (l, v, on, click, sub) => h(click ? 'button' : 'div', { type: click ? 'button' : null, class: 'mtile' + (click ? ' mclick' : '') + (on ? ' on' : ''), onclick: click || null }, h('div', { class: 'mtl' }, l), h('div', { class: 'mtv' }, v), sub ? h('div', { class: 'mts' }, sub) : null);
   /* v12-10.62→63 원태 '가운데 정보 몰빵하지 말고, 왼쪽 오른쪽을 균형있게 써줘': 왼쪽 = 책·문제·유형 큰 숫자 + 과목 칸, 오른쪽 = 과목별 막대 + 유형 안 정한 문제. 과목을 고르면 숫자는 그 과목 것 */
   const typed = L.filter(it => labelOf(P, it) && !needChk(it)).length;
@@ -2409,7 +2422,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.162';
+const START_VER = '12-10.163';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
