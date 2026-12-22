@@ -503,7 +503,7 @@ body .collbig{zoom:1.15}
 .bigstep{display:flex;align-items:center;justify-content:center;gap:22px}
 .bigstep button{width:56px;height:56px;border-radius:50%;border:1px solid #CBD5E1;background:#fff;font-size:28px;line-height:1;cursor:pointer;color:#0F172A}
 .bigstep b{font-family:'Space Grotesk',sans-serif;font-size:52px;min-width:120px;display:flex;align-items:baseline;justify-content:center;gap:6px}.bigstep b span{font-family:inherit;font-size:19px;color:#475569}
-.bmQuick{justify-content:center;margin-top:2px}.bmAll{margin-top:4px}
+.bmQuick{justify-content:center;margin-top:2px}.bmPkSt{font-size:16px;padding:16px 0;display:flex;align-items:center;justify-content:center;gap:12px}.bmAll{margin-top:4px}
 .exlv{justify-content:center}.exlv button{font-size:17px;padding:9px 22px}
 .exmix{font-size:18px;font-weight:700;color:#334155}
 .exdir{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:center}.exdir .note{font-size:17px}
@@ -2608,7 +2608,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.193';
+const START_VER = '12-10.194';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2778,63 +2778,69 @@ function shEdit(ex) { if (ex.bk) return bmEdit(ex); const c = examCfg(); c.picke
    묶기: '모두 섞기' = 20문제씩 1회·2회…, 회마다 문제집·기출이 고르게 / '단원별' = 유형이 속한 단원마다 한 장, 유형이 없는 시험지 문제는 맨 뒤 '기출 문제' 장 (원태 12-21 '시험지는 유형 분류하지 말고').
    저장은 첫 화면 목록(qlear.exams.me)에 bk { parts: [{ name, n }], … }를 붙여 함께 → 보기·보내기는 그대로, PDF·수정만 교재 방식 */
 const BM_MAX = 300, BM_SEC = 20, BM_ACA = 'qlear.bookAca', BM_NOU = '유형 안 정한 문제';
-const bmNew = () => ({ step: 1, src: new Set(), off: new Set(), group: '모두 섞기', n: 100, ex: null, per: 4, title: '', aca: LS.getItem(BM_ACA) || (AC && !AC.demo && AC.name) || '', parts: [], open: null, seed: 1, editId: null });
+const bmNew = () => ({ step: 1, src: new Set(), off: new Set(), group: '모두 섞기', n: 100, ex: null, pk: { s: '', g: '', y: '' }, per: 4, title: '', aca: LS.getItem(BM_ACA) || (AC && !AC.demo && AC.name) || '', parts: [], open: null, seed: 1, editId: null });
 const bmCfg = () => S.bm || (S.bm = bmNew());
-const bmIsEx = it => !!examMeta(bookOf(it.src));
+const bmIsEx = it => !it.pk && !!examMeta(bookOf(it.src));
+/* v12-10.194 원태 '교재 만들기에 모의고사 기출은 따로 선택하게 해줘': 기본 기출팩은 문제집과 다른 묶음, 고른 과목·학년·연도(시험 본 해)만 재료로 */
+const bmYear = x => (+x.y || 0) - (x.g === '대비' ? 1 : 0);
+const bmPkLast = () => PACK.reduce((m, it) => it.pk.g === '실시' ? Math.max(m, +it.pk.y || 0) : m, 0);
+function bmPkOk(c) { const f = c.pk, y0 = f.y ? bmPkLast() - f.y + 1 : 0; return it => (!f.s || E.subjectOf(it.code) === f.s) && (!f.g || it.pk.gr === f.g) && (!y0 || bmYear(it.pk) >= y0); }
 const bmUnit = it => { const lb = labelOf(P, it), u = lb && P.tree[unitIdxOf(lb.id)]; return u ? u.unit : BM_NOU; };
 const bmUnitOrd = () => { const L = P.tree.slice().sort((a, b) => SJ_ORDER.indexOf(uSj(a)) - SJ_ORDER.indexOf(uSj(b))).map(u => u.unit); return u => u === BM_NOU ? 1e6 : L.indexOf(u); };
 /* 묶음(책·단원, 시험지)마다 하나씩 돌아가며 꺼내 한쪽으로 쏠리지 않게 */
 function bmSpread(list, keyOf, seed) { const B = {}; list.forEach(it => { const k = keyOf(it); (B[k] = B[k] || []).push(it); });
   const Q = Object.keys(B).sort((a, b) => hash(a + seed) - hash(b + seed)).map(k => B[k].sort((x, y) => hash(x.id + seed) - hash(y.id + seed))), out = [];
   for (let i = 0; out.length < list.length; i++) Q.forEach(q => { if (i < q.length) out.push(q[i]); }); return out; }
-function bmPool(items, c) { const L = items.filter(it => c.src.has(bookOf(it.src))), ex = L.filter(bmIsEx), all = L.filter(it => !bmIsEx(it)); return { ex, all, tb: all.filter(it => !c.off.has(bmUnit(it))) }; }
-/* 몇 문제씩: 기출 비율을 정했으면 그만큼, 자동이면 가진 문제 수대로. 한쪽이 모자라면 다른 쪽으로 채움 */
-function bmCount(pool, c) { const E = pool.ex.length, T = pool.tb.length, n = Math.min(c.n, E + T, BM_MAX); let e = Math.round(n * (c.ex == null ? E / (E + T || 1) : c.ex / 100)); if (E && T && c.ex == null && n > 1) e = Math.max(1, Math.min(n - 1, e)); e = Math.min(E, Math.max(e, n - T)); return { n, e, t: n - e }; }
+function bmPool(items, c) { const okP = bmPkOk(c), L = items.filter(it => c.src.has(it.pk ? it.bn : bookOf(it.src)) && (!it.pk || okP(it))), ex = L.filter(bmIsEx), all = L.filter(it => !bmIsEx(it)), on = all.filter(it => !c.off.has(bmUnit(it))); return { ex, all, tb: on.filter(it => !it.pk), mk: on.filter(it => it.pk) }; }
+/* 몇 문제씩: 모의고사는 수가 훨씬 많아(5천여) 가진 수대로 나누면 거의 모의고사만 남음 → 고른 묶음(문제집·시험지·모의고사) 수로 똑같이 나눈 몫. 나머지는 문제집·시험지를 가진 문제 수대로(예전에 저장한 기출 비율 c.ex가 있으면 그만큼). 모자라면 서로 채움 */
+function bmCount(pool, c) { const E = pool.ex.length, T = pool.tb.length, M = pool.mk.length, n = Math.min(c.n, E + T + M, BM_MAX), m = Math.min(M, Math.max(Math.round(n / ((E ? 1 : 0) + (T ? 1 : 0) + 1)), n - E - T)), o = n - m;
+  let e = Math.round(o * (c.ex == null ? E / (E + T || 1) : c.ex / 100)); if (E && T && c.ex == null && o > 1) e = Math.max(1, Math.min(o - 1, e)); e = Math.min(E, Math.max(e, o - T)); return { n, e, t: o - e, m }; }
 function bmDraw(items, c) { const pool = bmPool(items, c), k = bmCount(pool, c), seed = 's' + c.seed++;
-  const tb = bmSpread(pool.tb, it => bmUnit(it) + '|' + bookOf(it.src), seed).slice(0, k.t), ex = bmSpread(pool.ex, it => bookOf(it.src), seed).slice(0, k.e);
-  if (c.group === '단원별') { const G = {}, ord = bmUnitOrd(), D = it => '하중상'.indexOf(diffOf(it)); tb.forEach(it => { const u = bmUnit(it); (G[u] = G[u] || []).push(it); });
+  const ub = it => bmUnit(it) + '|' + bookOf(it.src), tb = bmSpread(pool.tb, ub, seed).slice(0, k.t), mk = bmSpread(pool.mk, ub, seed).slice(0, k.m), ex = bmSpread(pool.ex, it => bookOf(it.src), seed).slice(0, k.e);
+  if (c.group === '단원별') { const G = {}, ord = bmUnitOrd(), D = it => '하중상'.indexOf(diffOf(it)); tb.concat(mk).forEach(it => { const u = bmUnit(it); (G[u] = G[u] || []).push(it); });
     c.parts = Object.keys(G).sort((a, b) => ord(a) - ord(b)).map(u => ({ name: u, ids: G[u].sort((a, b) => D(a) - D(b)).map(it => it.id) })); if (ex.length) c.parts.push({ name: '기출 문제', ids: ex.map(it => it.id) }); }
-  else { const m = Math.max(1, Math.ceil(k.n / BM_SEC)), R = Array.from({ length: m }, () => []); ex.forEach((it, i) => R[i % m].push(it)); tb.forEach(it => R.reduce((a, r) => r.length < a.length ? r : a).push(it));
+  else { const m = Math.max(1, Math.ceil(k.n / BM_SEC)), R = Array.from({ length: m }, () => []); ex.concat(mk).forEach((it, i) => R[i % m].push(it)); tb.forEach(it => R.reduce((a, r) => r.length < a.length ? r : a).push(it));
     c.parts = R.map((r, i) => ({ name: (i + 1) + '회', ids: r.sort((a, b) => hash(a.id + seed + 'o') - hash(b.id + seed + 'o')).map(it => it.id) })); }
   c.open = null; c.step = 2; }
 /* 저장된 교재: 장 이름과 문제 수로 ids를 다시 나눔 */
 const bmParts = (ids, bk) => { let i = 0; return bk.parts.map(p => ({ name: p.name, ids: ids.slice(i, i += p.n) })); };
 const bmPdf = (name, ids, bk, per) => { const parts = bmParts(ids, bk).map(p => ({ name: p.name, its: exItems(p.ids) })); return exPdf(name || '교재', parts.flatMap(p => p.its), 0, per, { aca: bk.aca, parts }); };
-function bmEdit(ex) { const b = ex.bk; S.bm = Object.assign(bmNew(), { step: 2, src: new Set(b.src), off: new Set(b.off), group: b.group, n: b.n, ex: b.ex, aca: b.aca || '', per: exPer(ex.per), title: ex.name || '', parts: bmParts(ex.ids || [], b), editId: shKey(ex) }); S.tab = 'book'; render(); window.scrollTo(0, 0); }
+function bmEdit(ex) { const b = ex.bk; S.bm = Object.assign(bmNew(), { step: 2, src: new Set(b.src), off: new Set(b.off), group: b.group, n: b.n, ex: b.ex, pk: Object.assign({ s: '', g: '', y: '' }, b.pk), aca: b.aca || '', per: exPer(ex.per), title: ex.name || '', parts: bmParts(ex.ids || [], b), editId: shKey(ex) }); S.tab = 'book'; render(); window.scrollTo(0, 0); }
 function bookView(items) { const c = bmCfg(), go = n => { c.step = n; render(); window.scrollTo(0, 0); };
-  const books = {}; items.forEach(it => { const b = bookOf(it.src); books[b] = (books[b] || 0) + 1; });
+  const books = {}; const okP = bmPkOk(c); items.forEach(it => { if (it.pk && !okP(it)) return; const b = it.pk ? it.bn : bookOf(it.src); books[b] = (books[b] || 0) + 1; });
   const seg = (vals, cur, set) => h('div', { class: 'seg' }, vals.map(([v, t]) => h('button', { type: 'button', class: cur === v ? 'on' : '', 'aria-pressed': cur === v ? 'true' : 'false', onclick: () => { set(v); render(); } }, t)));
   const F = (t, ...k) => h('div', { class: 'bmF' }, h('b', {}, t), ...k);
   const box = h('div', { class: 'exam' }, h('div', { class: 'extop' }, h('div', { class: 'exL' }, h('button', { type: 'button', class: 'exback', onclick: () => { S.tab = 'home'; if (c.saved) S.bm = null; render(); window.scrollTo(0, 0); } }, '← 나가기')), h('div', { class: 'exT' }, h('b', {}, '교재 만들기')), h('div', { class: 'exR' })));
   if (S.toast) box.append(h('div', { class: 'warn', style: 'text-align:center;font-size:15px' }, S.toast));
   if (c.step === 1) {
-    const allB = Object.keys(books), txB = allB.filter(b => !examMeta(b)).sort((a, b) => shortBook(a).localeCompare(shortBook(b), 'ko')), exB = allB.filter(b => examMeta(b)), { XM, L: exL, bar } = exPick(exB);
-    const row = (b, name, sub) => h('label', { class: 'bmR' + (c.src.has(b) ? ' on' : ''), title: b }, h('input', { type: 'checkbox', class: 'scb', checked: c.src.has(b) ? 'checked' : null, onchange: e => { e.target.checked ? c.src.add(b) : c.src.delete(b); render(); } }), h('span', {}, name, sub ? h('small', {}, sub) : null), h('span', { class: 'bmN' }, books[b] + '문제'));
+    const allB = Object.keys(books), txB = allB.filter(b => !examMeta(b) && !PKB.includes(b)).sort((a, b) => shortBook(a).localeCompare(shortBook(b), 'ko')), exB = allB.filter(b => examMeta(b)), { XM, L: exL, bar } = exPick(exB);
+    const row = (b, name, sub) => h('label', { class: 'bmR' + (c.src.has(b) ? ' on' : ''), title: b }, h('input', { type: 'checkbox', class: 'scb', checked: c.src.has(b) ? 'checked' : null, onchange: e => { e.target.checked ? c.src.add(b) : c.src.delete(b); render(); } }), h('span', {}, name, sub ? h('small', {}, sub) : null), h('span', { class: 'bmN' }, (books[b] || 0).toLocaleString() + '문제'));
     const grp = (t, list) => h('label', { class: 'bmGh' }, scopeBoxAll(list, c, t), t);
     const pickAll = [...txB, ...exL], srcAll = pickAll.length && pickAll.every(b => c.src.has(b));   /* v12-10.192 원태 '모두 선택 버튼' */
     const left = h('div', { class: 'card bmSrc' }, h('div', { class: 'exh2' }, h('b', {}, '1. 섞을 자료 고르기'), pickAll.length ? h('button', { type: 'button', class: 'mini bmAll', onclick: () => { pickAll.forEach(b => srcAll ? c.src.delete(b) : c.src.add(b)); render(); } }, srcAll ? '모두 해제' : '모두 선택') : null),
       txB.length ? h('div', { class: 'bmG' }, grp('문제집', txB), txB.map(b => row(b, shortBook(b)))) : null,
-      h('div', { class: 'bmG' }, exB.length ? grp('기출 시험지', exL) : h('div', { class: 'bmGh', style: 'cursor:default' }, '기출 시험지'), exB.length > 1 ? bar : null,
+      h('div', { class: 'bmG' }, exB.length ? grp('학교 기출 시험지', exL) : h('div', { class: 'bmGh', style: 'cursor:default' }, '학교 기출 시험지'), exB.length > 1 ? bar : null,
         exB.length ? exL.map(b => { const m = XM.get(b); return row(b, exName(b), [m.y && m.y + '년', m.gk && '고' + m.gk, m.tk].filter(Boolean).join(' · ')); }) : h('div', { class: 'bkNone', style: 'font-size:16px;padding:16px 0' }, '아직 읽은 시험지가 없어요'),
-        exB.length && !exL.length ? h('div', { class: 'bkNone', style: 'font-size:16px;padding:16px 0' }, '고른 조건에 맞는 시험지가 없어요') : null));
-    const pool = bmPool(items, c), k = bmCount(pool, c), have = Math.min(BM_MAX, pool.ex.length + pool.tb.length), set = n => { c.n = Math.max(1, Math.min(have || 1, n)); render(); };
+        exB.length && !exL.length ? h('div', { class: 'bkNone', style: 'font-size:16px;padding:16px 0' }, '고른 조건에 맞는 시험지가 없어요') : null),
+      bmMock(c, row, grp));
+    const pool = bmPool(items, c), k = bmCount(pool, c), got = pool.ex.length + pool.tb.length + pool.mk.length, have = Math.min(BM_MAX, got), set = n => { c.n = Math.max(1, Math.min(have || 1, n)); render(); };
     const U = {}; pool.all.forEach(it => { const u = bmUnit(it); U[u] = (U[u] || 0) + 1; }); const ord = bmUnitOrd(), us = Object.keys(U).sort((a, b) => ord(a) - ord(b));
     const right = h('div', { class: 'card exB2' }, h('div', { class: 'exh2' }, h('b', {}, '2. 교재 모양')));
-    if (!c.src.size) right.append(h('div', { class: 'exguide' }, '왼쪽에서 문제집이나 시험지를 고르세요'));
+    if (!c.src.size) right.append(h('div', { class: 'exguide' }, '왼쪽에서 섞을 자료를 고르세요'));
     else { const quick = [20, 30, 50, 100].filter(v => v < have); right.append(
       us.length > 1 ? F('넣을 단원', h('div', { class: 'bmU' }, us.map(u => { const on = !c.off.has(u); return h('button', { type: 'button', class: 'bkc' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: () => { on ? c.off.add(u) : c.off.delete(u); render(); } }, u, h('span', {}, U[u])); }))) : '',
       F('문제 수', h('div', { class: 'bigstep' }, h('button', { type: 'button', 'aria-label': '10문제 줄이기', onclick: () => set(k.n % 10 ? k.n - k.n % 10 : k.n - 10) }, '−'), h('b', {}, k.n, h('span', {}, '문제')), h('button', { type: 'button', 'aria-label': '10문제 늘리기', onclick: () => set(k.n - k.n % 10 + 10) }, '+')),
-        h('div', { class: 'seg bmQuick' }, [...quick.map(v => h('button', { type: 'button', class: k.n === v ? 'on' : '', onclick: () => set(v) }, v + '문제')), h('button', { type: 'button', class: k.n >= have ? 'on' : '', onclick: () => set(have) }, (have < pool.ex.length + pool.tb.length ? '가장 많이 ' : '전부 ') + have)])),
+        h('div', { class: 'seg bmQuick' }, [...quick.map(v => h('button', { type: 'button', class: k.n === v ? 'on' : '', onclick: () => set(v) }, v + '문제')), h('button', { type: 'button', class: k.n >= have ? 'on' : '', onclick: () => set(have) }, (have < got ? '가장 많이 ' : '전부 ') + have)])),
       F('묶는 방법', seg([['모두 섞기', '모두 섞기'], ['단원별', '단원별']], c.group, v => { c.group = v; })),
-      h('div', { class: 'exsum' }, h('b', {}, '문제집 ' + k.t + ' + 기출 ' + k.e), c.group === '단원별' && k.e ? h('span', { class: 'note' }, "시험지 문제는 단원이 없어 맨 뒤 '기출 문제' 장에 모여요") : null),
+      h('div', { class: 'exsum' }, h('b', {}, [k.t && '문제집 ' + k.t, k.e && '시험지 ' + k.e, k.m && '모의고사 ' + k.m].filter(Boolean).join(' + ') || '고른 조건에 맞는 문제가 없어요'), c.group === '단원별' && k.e ? h('span', { class: 'note' }, "시험지 문제는 단원이 없어 맨 뒤 '기출 문제' 장에 모여요") : null),
       h('button', { type: 'button', class: 'primary exgo', disabled: k.n ? null : 'disabled', onclick: () => { bmDraw(items, c); render(); window.scrollTo(0, 0); } }, '교재 만들기 →')); }
     box.append(h('div', { class: 'exgrid' }, left, right)); return box; }
   /* 2단계 */
   const by = new Map(items.map(it => [it.id, it])), P2 = c.parts.map(p => ({ p, its: p.ids.map(id => by.get(id)).filter(Boolean) })), all = P2.flatMap(x => x.its), nKey = all.filter(it => !String(it.key || '').trim()).length;
-  const bk = () => ({ parts: c.parts.map(p => ({ name: p.name, n: p.ids.length })), src: [...c.src], off: [...c.off], group: c.group, n: c.n, ex: c.ex, aca: c.aca.trim() }), ids = () => c.parts.flatMap(p => p.ids), title = () => c.title.trim() || '교재';
+  const bk = () => ({ parts: c.parts.map(p => ({ name: p.name, n: p.ids.length })), src: [...c.src], off: [...c.off], group: c.group, n: c.n, ex: c.ex, pk: c.pk, aca: c.aca.trim() }), ids = () => c.parts.flatMap(p => p.ids), title = () => c.title.trim() || '교재';
   const say = t => { S.toast = t; render(); setTimeout(() => { S.toast = null; render(); }, 2400); };
   const drop = (p, id) => { c.saved = 0; p.ids = p.ids.filter(x => x !== id); c.parts = c.parts.filter(x => x.ids.length); render(); };
-  const swap = (p, it) => { const used = new Set(ids()), pool = bmPool(items, c), L = (bmIsEx(it) ? pool.ex : pool.tb).filter(x => !used.has(x.id)), u = bmUnit(it), same = x => bmIsEx(it) || bmUnit(x) === u;
+  const swap = (p, it) => { const used = new Set(ids()), pool = bmPool(items, c), L = (it.pk ? pool.mk : bmIsEx(it) ? pool.ex : pool.tb).filter(x => !used.has(x.id)), u = bmUnit(it), same = x => bmIsEx(it) || bmUnit(x) === u;
     const alt = L.find(x => same(x) && diffOf(x) === diffOf(it)) || L.find(same) || (c.group === '단원별' ? null : L[0]); if (!alt) return say('바꿀 문제가 더 없어요'); c.saved = 0; p.ids = p.ids.map(x => x === it.id ? alt.id : x); render(); };
   const save = () => { const d = new Date(), I = ids(), ex = { id: 'x' + Date.now().toString(36), name: title().slice(0, 40), date: (d.getMonth() + 1) + '/' + d.getDate(), n: I.length, per: exPer(c.per), ids: I, bk: bk() }; shSave(exams(), ex, c); c.editId = ex.id; c.saved = 1; say('저장했어요. 문제 은행 첫 화면에 있어요'); };
   let no = 0;
@@ -2842,13 +2848,20 @@ function bookView(items) { const c = bmCfg(), go = n => { c.step = n; render(); 
       h('div', { class: 'exc2' }, F('교재 이름', h('input', { class: 'txt', value: c.title, maxlength: 40, placeholder: '교재', 'aria-label': '교재 이름', oninput: e => { c.title = e.target.value; } })), F('표지에 넣을 학원 이름', h('input', { class: 'txt', value: c.aca, maxlength: 30, placeholder: '비워 두면 넣지 않아요', 'aria-label': '학원 이름', oninput: e => { c.aca = e.target.value; LS.setItem(BM_ACA, c.aca.trim()); } }))),
       F('한 쪽에', seg(EX_PER.map(n => [n, n ? n + '문제' : '빈틈없이']), c.per, v => { c.per = v; }))),
     h('div', { class: 'exsum' }, h('b', {}, all.length + '문제'), nKey ? h('span', { class: 'note' }, '정답이 없는 문제 ' + nKey + '개는 빠른 정답에 –로 나와요') : null),
-    ...P2.map(({ p, its }, pi) => { const on = c.open === pi, a = no + 1, e = its.filter(bmIsEx).length; no += its.length;
-      return h('div', { class: 'card bmP' }, h('button', { type: 'button', class: 'bmPh', 'aria-expanded': on ? 'true' : 'false', onclick: () => { c.open = on ? null : pi; render(); } }, (on ? '▾ ' : '▸ ') + p.name, h('span', {}, its.length + '문제' + (e && e < its.length ? ' · 기출 ' + e : ''))),
+    ...P2.map(({ p, its }, pi) => { const on = c.open === pi, a = no + 1, e = its.filter(bmIsEx).length, m = its.filter(it => it.pk).length; no += its.length;
+      return h('div', { class: 'card bmP' }, h('button', { type: 'button', class: 'bmPh', 'aria-expanded': on ? 'true' : 'false', onclick: () => { c.open = on ? null : pi; render(); } }, (on ? '▾ ' : '▸ ') + p.name, h('span', {}, its.length + '문제' + (e && e < its.length ? ' · 시험지 ' + e : '') + (m && m < its.length ? ' · 모의고사 ' + m : ''))),
         on ? h('div', { class: 'bmQs' }, its.map((it, i) => h('div', { class: 'pkrow' }, h('div', { class: 'pkhd' }, h('b', { class: 'pkno' }, a + i), dfTag(it), h('span', { class: 'bmSrcT' }, it.src),
           h('span', { class: 'pkbt' }, h('button', { type: 'button', class: 'mini', onclick: () => swap(p, it) }, '바꾸기'), h('button', { type: 'button', class: 'mini', onclick: () => drop(p, it.id) }, '빼기'))), h('div', { class: 'pkim' }, qBig(it))))) : null); }),
     h('div', { class: 'card', style: 'position:sticky;bottom:0;z-index:6;padding:14px 20px' }, h('div', { class: 'exnav', style: 'margin:0' }, h('button', { type: 'button', class: 'ghost', style: 'padding:0 18px', onclick: () => go(1) }, '← 다시 고르기'),
       h('span', { style: 'display:flex;gap:10px' }, h('button', { type: 'button', class: 'ghost', style: 'padding:0 22px', disabled: all.length ? null : 'disabled', onclick: save }, '저장'), h('button', { type: 'button', class: 'primary', style: 'padding:0 24px', disabled: all.length ? null : 'disabled', onclick: () => bmPdf(title(), ids(), bk(), c.per) }, 'PDF 받기')))));
   return box; }
+/* 모의고사 기출 묶음: 처음엔 꺼짐, [모두 선택]에도 안 들어감. 고르면 과목·학년·연도 고르기가 나옴 */
+function bmMock(c, row, grp) { const f = c.pk, on = PKB.some(b => c.src.has(b)), t = '모의고사 기출', hd = h('div', { class: 'bmGh', style: 'cursor:default' }, t), say = (...k) => h('div', { class: 'bmG' }, hd, h('div', { class: 'bkNone bmPkSt' }, ...k));
+  if (!pkOn()) return say(h('span', {}, '지금은 빼 두었어요'), h('button', { type: 'button', class: 'mini', onclick: () => pkSet(true) }, '넣기'));
+  if (!PACK.length) return LP.err ? say(h('span', {}, '받지 못했어요'), h('button', { type: 'button', class: 'mini', onclick: () => pkSet(true) }, '다시 받기')) : say('불러오는 중');
+  const sel = (k, lab, vals) => h('select', { class: 'exfS' + (f[k] ? ' on' : ''), 'aria-label': '모의고사 ' + lab, onchange: e => { f[k] = e.target.value; render(); } }, h('option', { value: '' }, lab + ' 전체'), ...vals.map(([v, x]) => h('option', { value: v, selected: f[k] === v ? 'selected' : null }, x)));
+  return h('div', { class: 'bmG' }, grp(t, PKB), on ? h('div', { class: 'xsel' }, sel('s', '과목', SJ_ORDER.filter(s => SJN[s]).map(s => [s, SJN[s]])), sel('g', '학년', ['고1', '고2', '고3'].map(g => [g, g])), sel('y', '연도', ['3', '5', '10'].map(n => [n, '최근 ' + n + '년']))) : null,
+    row(PKB[0], '수능 · 모의평가', '평가원'), row(PKB[1], '학력평가', '교육청')); }
 /* 묶음 머리 체크칸: 보이는 것 모두 고르기/빼기 */
 function scopeBoxAll(list, c, label) { const n = list.filter(b => c.src.has(b)).length, i = h('input', { type: 'checkbox', class: 'scb', 'aria-label': label + ' 모두 고르기', checked: n && n === list.length ? 'checked' : null, onchange: e => { list.forEach(b => e.target.checked ? c.src.add(b) : c.src.delete(b)); render(); } }); i.indeterminate = n > 0 && n < list.length; return i; }
 function shState() { return S.sh = S.sh || { sel: null, pick: new Set(), due: shDay(Date.now() + 3 * 864e5), stu: null, asg: null, err: '', msg: '', busy: false }; }
@@ -2959,7 +2972,8 @@ function pkImg(it) { const key = 'pk|' + it.id, old = QVC.get(key); if (old) ret
 async function pkUrls(its) { const out = new Map(), Q = its.filter(it => it && it.pk);
   const one = async () => { while (Q.length) { const it = Q.shift(), b = await lpBlob(it.pk); if (!b) throw new Error('기출 그림을 받지 못했어요'); out.set(it.id, await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(b); })); } };
   await Promise.all(Array.from({ length: 6 }, one)); return out; }
-function pkLine() { const on = pkOn(), set = v => { LS.setItem('qlear.pack.off', v ? '0' : '1'); if (!v) PACK.forEach(x => S.cart.delete(x.id)); if (v && !LP.hdr) { PK_DONE = false; lpLoad(); } pkBuild(); if (v && !LP.hdr) PK_DONE = false; render(); };
+function pkSet(v) { LS.setItem('qlear.pack.off', v ? '0' : '1'); if (!v) PACK.forEach(x => S.cart.delete(x.id)); if (v && !LP.hdr) { PK_DONE = false; lpLoad(); } pkBuild(); if (v && !LP.hdr) PK_DONE = false; render(); }
+function pkLine() { const on = pkOn(), set = pkSet;
   const st = !on ? '지금은 빼 두었어요' : PACK.length ? PACK.length.toLocaleString() + '문제 · 정답 있음' : LP.err ? '받지 못했어요' : '불러오는 중';
   return h('div', { class: 'card pkLine' }, h('b', {}, '모의고사 기출팩'), h('span', { class: 'note' }, st),
     on && LP.err && !PACK.length ? h('button', { type: 'button', class: 'mini', onclick: () => set(true) }, '다시 받기') : h('button', { type: 'button', class: 'mini', onclick: () => set(!on) }, on ? '빼기' : '넣기')); }
