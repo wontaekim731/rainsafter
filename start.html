@@ -504,7 +504,7 @@ body .collbig{zoom:1.15}
 .bigstep{display:flex;align-items:center;justify-content:center;gap:22px}
 .bigstep button{width:56px;height:56px;border-radius:50%;border:1px solid #CBD5E1;background:#fff;font-size:28px;line-height:1;cursor:pointer;color:#0F172A}
 .bigstep b{font-family:'Space Grotesk',sans-serif;font-size:52px;min-width:120px;display:flex;align-items:baseline;justify-content:center;gap:6px}.bigstep b span{font-family:inherit;font-size:19px;color:#475569}
-.bmQuick{justify-content:center;margin-top:2px}.bmPkSt{font-size:16px;padding:16px 0;display:flex;align-items:center;justify-content:center;gap:12px}.exam .bmSt{justify-content:center;gap:10px}.bmSt .sp{font-size:17px;padding:8px 14px}.bmSt .sp:disabled{cursor:default}.bmSt .sp i{width:26px;height:26px;font-size:15px}@media(max-width:600px){.exam .bmSt{gap:0}.bmSt .sp{font-size:14px;padding:6px}.exam .bmTabs button{font-size:14px;padding:10px 6px}.exam .bmTn{margin-left:4px;font-size:12px;min-width:20px;padding:0 5px;line-height:20px}}.bmOne{width:100%;max-width:980px;margin:0 auto;box-sizing:border-box;gap:16px}.bmSj{display:flex;flex-direction:column;align-items:center;gap:10px;padding:4px 0 18px;border-bottom:1px solid #E2E8F0}.bmSjh{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;padding:6px 10px}.bmSjh:focus-visible{outline:2px solid #2F5BFF;border-radius:8px}.bmSjh span{font-size:14px;font-weight:600;color:#2F5BFF}.bmEn{text-align:center}.bmR.zero{opacity:.45;cursor:default}.bmS3{gap:24px}.bmS3 .note{text-align:center}.bmAll{align-self:center}.bmTabs{margin:0 -20px;flex-shrink:0}.bmTabs button{font-size:18px;padding:12px 16px 11px}.bmTn{display:inline-block;min-width:24px;box-sizing:border-box;padding:0 7px;margin-left:7px;border-radius:12px;background:#2F5BFF;color:#fff;font-size:14px;font-weight:800;line-height:24px;text-align:center}
+.bmQuick{justify-content:center;margin-top:2px}.bmPkSt{font-size:16px;padding:16px 0;display:flex;align-items:center;justify-content:center;gap:12px}.exam .bmSt{justify-content:center;gap:10px}.bmSt .sp{font-size:17px;padding:8px 14px}.bmSt .sp:disabled{cursor:default}.bmSt .sp i{width:26px;height:26px;font-size:15px}@media(max-width:600px){.exam .bmSt{gap:0}.bmSt .sp{font-size:14px;padding:6px}.exam .bmTabs button{font-size:14px;padding:10px 6px}.exam .bmTn{margin-left:4px;font-size:12px;min-width:20px;padding:0 5px;line-height:20px}}.bmOne{width:100%;max-width:980px;margin:0 auto;box-sizing:border-box;gap:16px}.bmSj{display:flex;flex-direction:column;align-items:center;gap:10px;padding:4px 0 18px;border-bottom:1px solid #E2E8F0}.bmSjh{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;padding:6px 10px}.bmSjh:focus-visible{outline:2px solid #2F5BFF;border-radius:8px}.bmSjh span{font-size:14px;font-weight:600;color:#2F5BFF}.bmSjr{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.bmSjh .bmSjn{font-size:14px;font-weight:700;color:#64748B;margin-left:4px}.bmSjall{all:unset;cursor:pointer;font-size:14px;font-weight:700;color:#2F5BFF;padding:4px 10px;border-radius:8px}.bmSjall:focus-visible{outline:2px solid #2F5BFF}.bmEn{text-align:center}.bmR.zero{opacity:.45;cursor:default}.bmS3{gap:24px}.bmS3 .note{text-align:center}.bmAll{align-self:center}.bmTabs{margin:0 -20px;flex-shrink:0}.bmTabs button{font-size:18px;padding:12px 16px 11px}.bmTn{display:inline-block;min-width:24px;box-sizing:border-box;padding:0 7px;margin-left:7px;border-radius:12px;background:#2F5BFF;color:#fff;font-size:14px;font-weight:800;line-height:24px;text-align:center}
 .exlv{justify-content:center}.exlv button{font-size:17px;padding:9px 22px}
 .exmix{font-size:18px;font-weight:700;color:#334155}
 .exdir{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:center}.exdir .note{font-size:17px}
@@ -1004,7 +1004,7 @@ html.tm .bigstep button{border:1px solid var(--line);background:var(--paper);col
 html.tm .bigstep b span{color:var(--muted)}
 html.tm .bmSj{border-bottom:1px solid var(--line)}
 html.tm .bmSjh:focus-visible{outline:2px solid var(--omr)}
-html.tm .bmSjh span{color:var(--tm-aink)}
+html.tm .bmSjh span{color:var(--tm-aink)}html.tm .bmSjall{color:var(--tm-aink)}html.tm .bmSjh .bmSjn{color:var(--muted,#64748B)}
 html.tm .bmTn{background:var(--omr);color:var(--on-acc,#fff)}
 html.tm .exmix{color:var(--ink)}
 html.tm .exsum{color:var(--ink)}
@@ -2626,7 +2626,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.201';
+const START_VER = '12-10.202';
 async function updNow(stu) { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2854,11 +2854,15 @@ function bookView(items) { BM_EU = null; const c = bmCfg(), go = n => { c.step =
     const G = {}; P.tree.forEach(u => { if (U[u.unit]) { const L = G[uSj(u)] = G[uSj(u)] || []; if (!L.includes(u.unit)) L.push(u.unit); } });
     Object.keys(U).forEach(u => { if (u === BM_NOU || Object.values(G).some(L => L.includes(u))) return; const k = Object.keys(CODE_UNIT).find(c => CODE_UNIT[c] === u), s = (k && E.subjectOf(k)) || P.subject; (G[s] = G[s] || []).push(u); });   /* 내 유형 트리에 없는 단원(시험지에만 있는 과목) */
     const sj = Object.keys(G).sort((a, b) => SJ_ORDER.indexOf(a) - SJ_ORDER.indexOf(b)), every = L => L.every(u => c.on.has(u)), flip = L => { const off = every(L); L.forEach(u => off ? c.on.delete(u) : c.on.add(u)); render(); };
-    const blk = (t, L) => h('div', { class: 'bmSj' }, h('button', { type: 'button', class: 'bmSjh', 'aria-pressed': every(L) ? 'true' : 'false', 'aria-label': t + (every(L) ? ' 모두 해제' : ' 모두 선택'), onclick: () => flip(L) }, t, h('span', {}, every(L) ? '모두 해제' : '모두 선택')),
-      h('div', { class: 'bmU' }, L.map(u => { const on = c.on.has(u); return h('button', { type: 'button', class: 'bkc' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: () => { on ? c.on.delete(u) : c.on.add(u); render(); } }, u, h('span', {}, U[u].toLocaleString())); })));
+    const open = c.uOpen || (c.uOpen = new Set()), isOp = key => open.has(key);   /* v12-10.202 원태 '유형 트리처럼 기본적으로 다 닫아놓고': 과목은 처음엔 모두 닫힘, 머리를 누르면 펼침 */
+    const blk = (t, L, key) => { const sel = L.filter(u => c.on.has(u)).length; return h('div', { class: 'bmSj' },
+      h('div', { class: 'bmSjr' },
+        h('button', { type: 'button', class: 'bmSjh', 'aria-expanded': isOp(key) ? 'true' : 'false', onclick: () => { isOp(key) ? open.delete(key) : open.add(key); render(); } }, (isOp(key) ? '▾ ' : '▸ ') + t, sel ? h('span', { class: 'bmSjn' }, sel + '개 고름') : ''),
+        h('button', { type: 'button', class: 'bmSjall', 'aria-pressed': every(L) ? 'true' : 'false', onclick: () => flip(L) }, every(L) ? '모두 해제' : '모두 선택')),
+      isOp(key) ? h('div', { class: 'bmU' }, L.map(u => { const on = c.on.has(u); return h('button', { type: 'button', class: 'bkc' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: () => { on ? c.on.delete(u) : c.on.add(u); render(); } }, u, h('span', {}, U[u].toLocaleString())); })) : ''); };
     const any = sj.length || U[BM_NOU];
     box.append(h('div', { class: 'card bmOne' }, h('div', { class: 'exh2' }, h('b', {}, '1. 단원 고르기')),
-      any ? [...sj.map(x => blk(SJN[x] || x, G[x])), U[BM_NOU] ? blk('그 밖', [BM_NOU]) : null] : h('div', { class: 'bkNone', style: 'font-size:16px;padding:28px 0' }, '단원이 나뉜 문제가 아직 없어요'),
+      any ? [...sj.map(x => blk(SJN[x] || x, G[x], x)), U[BM_NOU] ? blk('그 밖', [BM_NOU], '_etc') : null] : h('div', { class: 'bkNone', style: 'font-size:16px;padding:28px 0' }, '단원이 나뉜 문제가 아직 없어요'),
       nav(null, nxt('다음: 자료 →', c.on.size || !any, () => go(2))))); return box; }
   if (c.step === 2) {
     const allB = Object.keys(books), txB = allB.filter(b => !examMeta(b) && !PKB.includes(b)).sort((a, b) => !books[a] - !books[b] || shortBook(a).localeCompare(shortBook(b), 'ko')), exB = allB.filter(b => examMeta(b)), { XM, L: exL, bar } = exPick(exB);
