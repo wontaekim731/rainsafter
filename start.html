@@ -2628,7 +2628,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.205';
+const START_VER = '12-10.206';
 async function updNow(stu) { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2833,6 +2833,9 @@ function bmCount(pool, c) { const E = pool.ex.length, T = pool.tb.length, M = po
 /* v12-10.204 원태 '난이도 추가': 교재 전체의 어려움·보통·쉬움 수. 비율은 문제 만들기와 같은 LEVELS, '직접'은 c.up·c.dn(%). 예전에 저장한 교재(c.lv 없음)는 난이도를 안 봄.
    묶음(문제집·내신·모의고사) 몫은 그대로 두고 그 안에서 나눔 → 한 묶음에 그 난이도가 모자라면 다른 묶음에서 더, 그래도 모자라면 가까운 난이도로 채움 */
 const bmPct = c => c.lv === '직접' ? [c.up / 100, c.dn / 100] : LEVELS[c.lv];
+/* v12-10.206 원태 '퍼센트 합이 100이 되어야': [어려움, 보통, 쉬움] %, 하나를 v로 옮기면 나머지가 받아 합이 늘 100. 어려움·쉬움은 보통이 먼저 받고, 보통을 옮기면 둘이 지금 비율대로(10%씩) */
+const bm3 = c => [c.up, 100 - c.up - c.dn, c.dn];
+function bmTo100(p, i, v) { const r = 100 - v; if (i === 1) { const s = p[0] + p[2], a = Math.round((s ? r * p[0] / s : r / 2) / 10) * 10; return [a, v, r - a]; } const o = Math.min(p[2 - i], r); return i ? [o, r - o, v] : [v, r - o, o]; }
 function bmMix(pool, k, c) { if (!c.lv) return null; const [a, b] = bmPct(c), up = Math.round(k.n * a), dn = Math.min(k.n - up, Math.round(k.n * b)), want = { 상: up, 중: k.n - up - dn, 하: dn }, D = ['상', '중', '하'], near = { 상: ['중', '하'], 중: ['하', '상'], 하: ['중', '상'] };
   const G = [['ex', k.e], ['tb', k.t], ['mk', k.m]].map(([g, q]) => { const has = { 상: 0, 중: 0, 하: 0 }, x = {}; pool[g].forEach(it => { has[diffOf(it)]++; }); let left = q;
     D.forEach(d => { x[d] = Math.min(has[d], Math.floor(q * want[d] / (k.n || 1))); left -= x[d]; });
@@ -2915,13 +2918,14 @@ function bookView(items) { BM_EU = null; const c = bmCfg(), go = n => { c.step =
   if (c.step === 3) {
     /* v12-10.204 원태 '문제수는 슬라이딩바 도입하고, +10 이런거 기본 셋팅값': 막대(10문제씩, 끝 = 전부·최대 300) + [−10]·[+10]. 끄는 동안은 숫자만 바꾸고 놓으면 다시 그림 */
     const have = Math.min(BM_MAX, got), top = Math.ceil(have / 10) * 10, set = n => { c.n = Math.max(Math.min(10, have), Math.min(have, n)); render(); }, mix = bmMix(pool, k, c), lack = mix ? k.n - ['상', '중', '하'].reduce((n, d) => n + Math.min(mix.want[d], mix.got[d]), 0) : 0;
-    const pct = (key, oth, t) => h('label', { class: 'bmPc' }, h('span', {}, t), h('input', { type: 'range', class: 'sorange', min: 0, max: 100, step: 10, value: c[key], 'aria-label': t + ' 비율', oninput: e => { e.target.nextSibling.textContent = e.target.value + '%'; }, onchange: e => { c[key] = +e.target.value; c[oth] = Math.min(c[oth], 100 - c[key]); render(); } }), h('b', {}, c[key] + '%'));
+    const pct = (i, t) => { const row = v => [...document.querySelectorAll('.bmPcs .bmPc')].forEach((r, j) => { r.querySelector('input').value = v[j]; r.querySelector('b').textContent = v[j] + '%'; });
+      return h('label', { class: 'bmPc' }, h('span', {}, t), h('input', { type: 'range', class: 'sorange', min: 0, max: 100, step: 10, value: bm3(c)[i], 'aria-label': t + ' 비율', oninput: e => row(bmTo100(bm3(c), i, +e.target.value)), onchange: e => { const v = bmTo100(bm3(c), i, +e.target.value); c.up = v[0]; c.dn = v[2]; render(); } }), h('b', {}, bm3(c)[i] + '%')); };
     box.append(h('div', { class: 'card bmOne bmS3' }, h('div', { class: 'exh2' }, h('b', {}, '3. 교재 모양 고르기')),
       F('문제 수', h('div', { class: 'bigstep bmStep' }, h('button', { type: 'button', 'aria-label': '10문제 줄이기', disabled: k.n <= 10 ? 'disabled' : null, onclick: () => set(k.n % 10 ? k.n - k.n % 10 : k.n - 10) }, '−10'), h('b', {}, h('i', { class: 'bmNo' }, k.n), h('span', {}, '문제')), h('button', { type: 'button', 'aria-label': '10문제 늘리기', disabled: k.n >= have ? 'disabled' : null, onclick: () => set(k.n - k.n % 10 + 10) }, '+10')),
         top > 10 ? h('div', { class: 'bmSl' }, h('span', {}, 10), h('input', { type: 'range', class: 'sorange', min: 10, max: top, step: 10, value: Math.ceil(k.n / 10) * 10, 'aria-label': '문제 수', oninput: e => { const x = document.querySelector('.bmNo'); if (x) x.textContent = Math.min(have, +e.target.value); }, onchange: e => set(+e.target.value) }), h('span', {}, have)) : null,
         h('div', { class: 'note' }, [k.t && '문제집 ' + k.t, k.e && '내신 ' + k.e, k.m && '모의고사 ' + k.m].filter(Boolean).join(' + '))),
       F('난이도', seg(['쉽게', '보통', '어렵게', '직접'].map(v => [v, v]), c.lv, v => { if (v === '직접' && c.lv !== '직접' && LEVELS[c.lv]) [c.up, c.dn] = LEVELS[c.lv].map(x => Math.round(x * 100)); c.lv = v; }),
-        c.lv === '직접' ? h('div', { class: 'bmPcs' }, pct('up', 'dn', '어려움'), pct('dn', 'up', '쉬움')) : null,
+        c.lv === '직접' ? h('div', { class: 'bmPcs' }, pct(0, '어려움'), pct(1, '보통'), pct(2, '쉬움')) : null,
         mix ? h('div', { class: 'exmix' }, '어려움 ' + mix.got.상 + ' · 보통 ' + mix.got.중 + ' · 쉬움 ' + mix.got.하) : null,
         lack ? h('div', { class: 'note' }, '고른 자료에 맞는 난이도가 모자라 ' + lack + '문제는 가까운 난이도로 채워요') : null),
       F('묶는 방법', seg([['모두 섞기', '모두 섞기'], ['단원별', '단원별']], c.group, v => { c.group = v; })),
