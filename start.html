@@ -1821,7 +1821,7 @@ const fsPair = (F, f) => f.kind === '해설' ? F.find(g => g !== f && g.kind ===
 const IN_FRAME = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 /* v12-10.107 원태 '문제 은행을 클리어 선생님 화면에 넣으려고 해' → 1번: 선생님 화면 옆 메뉴 [문제 은행] = start.html?from=t&back=lite.html (같은 창). 여기서 [← 선생님 화면]으로 돌아감 (선생님 모드는 lite가 다시 켬) */
 const TBACK = (() => { try { const q = new URLSearchParams(location.search), b = q.get('back') || ''; if (q.get('from') === 't' && /^(lite|cbeta|beta|index)\.html$/.test(b)) sessionStorage.setItem('qlear.tback', b); return IN_FRAME ? '' : (sessionStorage.getItem('qlear.tback') || ''); } catch (e) { return ''; } })();
-/* v12-10.196 원태 '학생관리에서 문제은행 탭 넘길 때 왜케 딜레이': 탭마다 앱을 통째로 새로 열어(읽기 엔진·문제 그림 전부 다시) 느렸고, 읽던 문제집도 멈췄음 → 학생 관리를 이 화면 위에 한 번만 얹어 두고(#stuDock) 보이기·숨기기만 함. 문제집 읽기는 뒤에서 계속 */
+/* v12-10.197 원태 '학생관리에서 문제은행 탭 넘길 때 왜케 딜레이': 탭마다 앱을 통째로 새로 열어(읽기 엔진·문제 그림 전부 다시) 느렸고, 읽던 문제집도 멈췄음 → 학생 관리를 이 화면 위에 한 번만 얹어 두고(#stuDock) 보이기·숨기기만 함. 문제집 읽기는 뒤에서 계속 */
 let STU = null, STU_ON = false, REAL_DIRTY = false; const STU_OK = !IN_FRAME && /^(lite|cbeta)\.html$/.test(TBACK);
 function stuShow() { const url = TBACK + (TBACK.includes('?') ? '&' : '?') + 'tab=stu'; if (!STU_OK) { location.href = url; return; }
   STU_ON = true; try { sessionStorage.setItem('qlear.stuOn', '1'); } catch (e) {}
@@ -1959,7 +1959,7 @@ const BANK_OK = /^https?:$/.test(location.protocol);   /* github.io·로컬은 �
 const BUST = new URLSearchParams(location.search).get('v'), BUSTQ = BUST ? '&v=' + encodeURIComponent(BUST) : '';
 const BANK_SRC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'lite.html?bank&in=start' + BUSTQ : 'bank.html?in=start' + BUSTQ + '#in-start';
 S.bankOn = BANK_OK && LS.getItem('qlear.bank.on') === '1'; S.bank = null;
-let DOCK_GO = false; /* v12-10.196: 읽기 엔진은 첫 화면이 뜨고 문제를 다 읽은 다음에 켬 (한꺼번에 켜면 탭을 넘긴 뒤 1~2초 멈춤) */
+let DOCK_GO = false; /* v12-10.197: 읽기 엔진은 첫 화면이 뜨고 문제를 다 읽은 다음에 켬 (한꺼번에 켜면 탭을 넘긴 뒤 1~2초 멈춤) */
 let DOCK = null, BANK_READY = false, BANK_Q = null, REAL_T = 0;
 function bankDock() { if (DOCK) return DOCK; DOCK = h('div', { id: 'bankDock', 'aria-hidden': 'true', style: 'position:fixed;right:0;bottom:0;width:8px;height:8px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1' }, h('iframe', { src: BANK_SRC, title: '문제 읽기 엔진', tabindex: '-1', style: 'width:1200px;height:800px;border:0' }));   /* 원태 '클리어 앱으로 전환 없었으면': 문제 은행 화면은 보이지 않게 뒤에서만 돌리고, 진행은 시험판 화면(bankBar)에 보여 줌 */ document.body.append(DOCK); return DOCK; }
 function bankSend() { if (!BANK_READY || !BANK_Q) return; try { DOCK.firstChild.contentWindow.postMessage(BANK_Q, location.origin); } catch (e) { console.warn('[bank] 보내기 실패', e); } BANK_Q = null; }
@@ -2622,7 +2622,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.196';
+const START_VER = '12-10.197';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2789,7 +2789,7 @@ const exItems = ids => (ids || []).map(id => realById(id) || (typeof ITEMS !== '
 function shEdit(ex) { if (ex.bk) return bmEdit(ex); const c = examCfg(); c.picked = (ex.ids || []).slice(); c.title = ex.name || ''; c.per = exPer(ex.per); c.editId = shKey(ex); S.exStep = 2; S.tab = 'exam'; render(); window.scrollTo(0, 0); }
 /* ── 교재 만들기 (v12-10.180) 원태 '교재 만들기 탭을 하나 만들자', '지금 가지고 있는 문제집 문제와 기출 시험지 문제를 다 섞을 수 있게' ──
    1 재료(문제집 + 기출 시험지)와 문제 수를 고름 → 2 장마다 문제 확인(바꾸기·빼기) → PDF(표지·차례·장·빠른 정답) / 저장.
-   묶기: '모두 섞기' = 20문제씩 1회·2회…, 회마다 문제집·기출이 고르게 / '단원별' = 유형이 속한 단원마다 한 장, 유형이 없는 시험지 문제는 맨 뒤 '기출 문제' 장 (원태 12-21 '시험지는 유형 분류하지 말고').
+   묶기: '모두 섞기' = 20문제씩 1회·2회…, 회마다 문제집·기출이 고르게 / '단원별' = 유형이 속한 단원마다 한 장, 유형이 없는 시험지 문제는 맨 뒤 '내신 기출' 장 (원태 12-21 '시험지는 유형 분류하지 말고').
    저장은 첫 화면 목록(qlear.exams.me)에 bk { parts: [{ name, n }], … }를 붙여 함께 → 보기·보내기는 그대로, PDF·수정만 교재 방식 */
 const BM_MAX = 300, BM_SEC = 20, BM_ACA = 'qlear.bookAca', BM_NOU = '유형 안 정한 문제';
 const bmNew = () => ({ step: 1, src: new Set(), off: new Set(), group: '모두 섞기', n: 100, ex: null, pk: { s: '', g: '', y: '' }, per: 4, title: '', aca: LS.getItem(BM_ACA) || (AC && !AC.demo && AC.name) || '', parts: [], open: null, seed: 1, editId: null });
@@ -2812,7 +2812,7 @@ function bmCount(pool, c) { const E = pool.ex.length, T = pool.tb.length, M = po
 function bmDraw(items, c) { const pool = bmPool(items, c), k = bmCount(pool, c), seed = 's' + c.seed++;
   const ub = it => bmUnit(it) + '|' + bookOf(it.src), tb = bmSpread(pool.tb, ub, seed).slice(0, k.t), mk = bmSpread(pool.mk, ub, seed).slice(0, k.m), ex = bmSpread(pool.ex, it => bookOf(it.src), seed).slice(0, k.e);
   if (c.group === '단원별') { const G = {}, ord = bmUnitOrd(), D = it => '하중상'.indexOf(diffOf(it)); tb.concat(mk).forEach(it => { const u = bmUnit(it); (G[u] = G[u] || []).push(it); });
-    c.parts = Object.keys(G).sort((a, b) => ord(a) - ord(b)).map(u => ({ name: u, ids: G[u].sort((a, b) => D(a) - D(b)).map(it => it.id) })); if (ex.length) c.parts.push({ name: '기출 문제', ids: ex.map(it => it.id) }); }
+    c.parts = Object.keys(G).sort((a, b) => ord(a) - ord(b)).map(u => ({ name: u, ids: G[u].sort((a, b) => D(a) - D(b)).map(it => it.id) })); if (ex.length) c.parts.push({ name: '내신 기출', ids: ex.map(it => it.id) }); }
   else { const m = Math.max(1, Math.ceil(k.n / BM_SEC)), R = Array.from({ length: m }, () => []); ex.concat(mk).forEach((it, i) => R[i % m].push(it)); tb.forEach(it => R.reduce((a, r) => r.length < a.length ? r : a).push(it));
     c.parts = R.map((r, i) => ({ name: (i + 1) + '회', ids: r.sort((a, b) => hash(a.id + seed + 'o') - hash(b.id + seed + 'o')).map(it => it.id) })); }
   c.open = null; c.step = 2; }
@@ -2833,7 +2833,7 @@ function bookView(items) { const c = bmCfg(), go = n => { c.step = n; render(); 
     const pickAll = [...txB, ...exL], srcAll = pickAll.length && pickAll.every(b => c.src.has(b));   /* v12-10.192 원태 '모두 선택 버튼' */
     const left = h('div', { class: 'card bmSrc' }, h('div', { class: 'exh2' }, h('b', {}, '1. 섞을 자료 고르기'), pickAll.length ? h('button', { type: 'button', class: 'mini bmAll', onclick: () => { pickAll.forEach(b => srcAll ? c.src.delete(b) : c.src.add(b)); render(); } }, srcAll ? '모두 해제' : '모두 선택') : null),
       txB.length ? h('div', { class: 'bmG' }, grp('문제집', txB), txB.map(b => row(b, shortBook(b)))) : null,
-      h('div', { class: 'bmG' }, exB.length ? grp('학교 기출 시험지', exL) : h('div', { class: 'bmGh', style: 'cursor:default' }, '학교 기출 시험지'), exB.length > 1 ? bar : null,
+      h('div', { class: 'bmG' }, exB.length ? grp('내신 기출', exL) : h('div', { class: 'bmGh', style: 'cursor:default' }, '내신 기출'), exB.length > 1 ? bar : null,
         exB.length ? exL.map(b => { const m = XM.get(b); return row(b, exName(b), [m.y && m.y + '년', m.gk && '고' + m.gk, m.tk].filter(Boolean).join(' · ')); }) : h('div', { class: 'bkNone', style: 'font-size:16px;padding:16px 0' }, '아직 읽은 시험지가 없어요'),
         exB.length && !exL.length ? h('div', { class: 'bkNone', style: 'font-size:16px;padding:16px 0' }, '고른 조건에 맞는 시험지가 없어요') : null),
       bmMock(c, row, grp));
@@ -2846,7 +2846,7 @@ function bookView(items) { const c = bmCfg(), go = n => { c.step = n; render(); 
       F('문제 수', h('div', { class: 'bigstep' }, h('button', { type: 'button', 'aria-label': '10문제 줄이기', onclick: () => set(k.n % 10 ? k.n - k.n % 10 : k.n - 10) }, '−'), h('b', {}, k.n, h('span', {}, '문제')), h('button', { type: 'button', 'aria-label': '10문제 늘리기', onclick: () => set(k.n - k.n % 10 + 10) }, '+')),
         h('div', { class: 'seg bmQuick' }, [...quick.map(v => h('button', { type: 'button', class: k.n === v ? 'on' : '', onclick: () => set(v) }, v + '문제')), h('button', { type: 'button', class: k.n >= have ? 'on' : '', onclick: () => set(have) }, (have < got ? '가장 많이 ' : '전부 ') + have)])),
       F('묶는 방법', seg([['모두 섞기', '모두 섞기'], ['단원별', '단원별']], c.group, v => { c.group = v; })),
-      h('div', { class: 'exsum' }, h('b', {}, [k.t && '문제집 ' + k.t, k.e && '시험지 ' + k.e, k.m && '모의고사 ' + k.m].filter(Boolean).join(' + ') || '고른 조건에 맞는 문제가 없어요'), c.group === '단원별' && k.e ? h('span', { class: 'note' }, "시험지 문제는 단원이 없어 맨 뒤 '기출 문제' 장에 모여요") : null),
+      h('div', { class: 'exsum' }, h('b', {}, [k.t && '문제집 ' + k.t, k.e && '내신 ' + k.e, k.m && '모의고사 ' + k.m].filter(Boolean).join(' + ') || '고른 조건에 맞는 문제가 없어요'), c.group === '단원별' && k.e ? h('span', { class: 'note' }, "내신 문제는 단원이 없어 맨 뒤 '내신 기출' 장에 모여요") : null),
       h('button', { type: 'button', class: 'primary exgo', disabled: k.n ? null : 'disabled', onclick: () => { bmDraw(items, c); render(); window.scrollTo(0, 0); } }, '교재 만들기 →')); }
     box.append(h('div', { class: 'exgrid' }, left, right)); return box; }
   /* 2단계 */
@@ -2863,7 +2863,7 @@ function bookView(items) { const c = bmCfg(), go = n => { c.step = n; render(); 
       F('한 쪽에', seg(EX_PER.map(n => [n, n ? n + '문제' : '빈틈없이']), c.per, v => { c.per = v; }))),
     h('div', { class: 'exsum' }, h('b', {}, all.length + '문제'), nKey ? h('span', { class: 'note' }, '정답이 없는 문제 ' + nKey + '개는 빠른 정답에 –로 나와요') : null),
     ...P2.map(({ p, its }, pi) => { const on = c.open === pi, a = no + 1, e = its.filter(bmIsEx).length, m = its.filter(it => it.pk).length; no += its.length;
-      return h('div', { class: 'card bmP' }, h('button', { type: 'button', class: 'bmPh', 'aria-expanded': on ? 'true' : 'false', onclick: () => { c.open = on ? null : pi; render(); } }, (on ? '▾ ' : '▸ ') + p.name, h('span', {}, its.length + '문제' + (e && e < its.length ? ' · 시험지 ' + e : '') + (m && m < its.length ? ' · 모의고사 ' + m : ''))),
+      return h('div', { class: 'card bmP' }, h('button', { type: 'button', class: 'bmPh', 'aria-expanded': on ? 'true' : 'false', onclick: () => { c.open = on ? null : pi; render(); } }, (on ? '▾ ' : '▸ ') + p.name, h('span', {}, its.length + '문제' + (e && e < its.length ? ' · 내신 ' + e : '') + (m && m < its.length ? ' · 모의고사 ' + m : ''))),
         on ? h('div', { class: 'bmQs' }, its.map((it, i) => h('div', { class: 'pkrow' }, h('div', { class: 'pkhd' }, h('b', { class: 'pkno' }, a + i), dfTag(it), h('span', { class: 'bmSrcT' }, it.src),
           h('span', { class: 'pkbt' }, h('button', { type: 'button', class: 'mini', onclick: () => swap(p, it) }, '바꾸기'), h('button', { type: 'button', class: 'mini', onclick: () => drop(p, it.id) }, '빼기'))), h('div', { class: 'pkim' }, qBig(it))))) : null); }),
     h('div', { class: 'card', style: 'position:sticky;bottom:0;z-index:6;padding:14px 20px' }, h('div', { class: 'exnav', style: 'margin:0' }, h('button', { type: 'button', class: 'ghost', style: 'padding:0 18px', onclick: () => go(1) }, '← 다시 고르기'),
