@@ -1834,7 +1834,7 @@ function stuShow() { const url = TBACK + (TBACK.includes('?') ? '&' : '?') + 'ta
 function stuPaint() { if (!STU) return; const on = STU_ON && STU.ready; STU.style.visibility = on ? 'visible' : 'hidden'; document.documentElement.style.overflow = on ? 'hidden' : ''; app.inert = !!on; const n = document.getElementById('ttabs'); if (n) n.inert = !!on; }
 function stuHide() { if (!STU_ON) return; STU_ON = false; try { sessionStorage.removeItem('qlear.stuOn'); } catch (e) {} stuPaint(); window.focus(); try { qlTheme(); } catch (e) {}
   const go = REAL_DIRTY ? (REAL_DIRTY = false, loadReal()) : Promise.resolve(); go.then(() => { if (S.view === 'bank') render(); }); if (S.sh && S.sh.stu) shLoad(true); }
-addEventListener('message', e => { if (e.origin === location.origin && STU && e.source === STU.contentWindow && (e.data || {}).type === 'ql-tab') stuHide(); });
+addEventListener('message', e => { if (e.origin === location.origin && STU && e.source === STU.contentWindow && ['ql-tab', 'ql-upd'].includes((e.data || {}).type)) { if (e.data.type === 'ql-tab') stuHide(); else updNow(true); } });   /* v12-10.200 ql-upd: 학생 관리에서 업데이트를 누르면 문제 은행까지 함께 새로 열고, 보던 학생 관리로 돌아옴 */
 const tBackBtn = () => null;   /* v12-10.112: [← 선생님 화면] 대신 맨 위 탭 줄 (tTabsBar) */
 /* v12-10.112 원태 '선생님 버전으로 들어갔을 때, 학생 관리와 문제은행 탭': 선생님 화면에서 왔으면 맨 위에 [학생 관리]·[문제 은행] 탭, [학생 관리]는 선생님 화면으로 */
 const tTabsBar = () => { if (!TBACK || document.getElementById('ttabs')) return; document.body.classList.add('tmode'); const lg = h('div', { class: 'tlogo' }); lg.innerHTML = '<span class="qlMark"><svg class="qlQ" width="26" height="31" viewBox="0 0 26 31" aria-hidden="true"><rect style="--i:1" x="4.80" y="0.40" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:2" x="9.20" y="0.40" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:3" x="13.60" y="0.40" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:4" x="18.00" y="0.40" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:5" x="0.40" y="4.80" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:6" x="22.40" y="4.80" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:7" x="0.40" y="9.20" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:8" x="22.40" y="9.20" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:9" x="0.40" y="13.60" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:10" x="22.40" y="13.60" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:11" x="0.40" y="18.00" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:12" x="13.60" y="18.00" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:13" x="22.40" y="18.00" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:14" x="0.40" y="22.40" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:15" x="18.00" y="22.40" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:16" x="4.80" y="26.80" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:17" x="9.20" y="26.80" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:18" x="13.60" y="26.80" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:19" x="22.40" y="26.80" width="3.61" height="3.61" rx="1.06" class="qlAcc"/></svg></span><b>QLEAR</b>'; document.body.prepend(h('nav', { id: 'ttabs', class: 'ttabs', 'aria-label': '선생님 메뉴' }, lg, h('div', { class: 'tseg' }, h('button', { type: 'button', onclick: stuShow }, '학생 관리'), h('button', { type: 'button', class: 'on', 'aria-current': 'page', onclick: () => { S.tab = 'sheets'; S.sel = null; S.labelBook = null; S.fix = null; if (S.sh) { S.sh.sel = null; S.sh.pick = new Set(); S.sh.msg = ''; } if (S.tv) { S.tv.lv = 0; S.tv.ed = false; } render(); window.scrollTo(0, 0); } }, '문제 은행')   /* v12-10.137 원태 '문제 은행 탭을 누르면 항상 첫화면으로' */))); };
@@ -2624,12 +2624,13 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.199';
-async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
+const START_VER = '12-10.200';
+async function updNow(stu) { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
-  if (v && v === START_VER && BUST) { S.toast = '이미 최신이에요 (v' + v + ')'; render(); setTimeout(() => { S.toast = null; render(); }, 2500); return; }
+  if (stu !== true && v && v === START_VER && BUST) { S.toast = '이미 최신이에요 (v' + v + ')'; render(); setTimeout(() => { S.toast = null; render(); }, 2500); return; }
   S.toast = v && v !== START_VER ? '새 버전 v' + v + '을 받아 다시 여는 중…' : '최신으로 다시 여는 중…'; render();
+  if (stu === true) try { sessionStorage.setItem('qlear.updStu', '1'); } catch (e) {}
   const u = new URL(location.href); u.searchParams.set('v', Date.now().toString(36)); location.replace(u.href); }
 const updBtn = () => NEWV ? h('button', { type: 'button', class: 'mini on', title: '새 버전이 나왔어요. 누르면 받아 다시 열어요', onclick: updNow }, '새 버전 v' + NEWV + ' 받기') : h('button', { type: 'button', class: 'mini', title: '지금 버전 v' + START_VER + ' · 누르면 새 버전을 받아 다시 열어요', onclick: updNow }, '최신 업데이트 · v' + START_VER);
 /* 원태 캡처가 옛 화면이었음: 새 버전이 나오면 버튼을 파랗게 '새 버전 받기'로 (3분마다 확인) */
@@ -3323,7 +3324,7 @@ document.addEventListener('keydown', e => { if (/INPUT|SELECT/.test(e.target.tag
 S.queue = []; render();
 { const go = () => { if (DOCK_GO) return; DOCK_GO = true; if (S.bankOn && !PCON && !PC_MODE()) bankDock(); }, wait = () => REAL_DONE ? setTimeout(() => (window.requestIdleCallback || setTimeout)(go, { timeout: 1500 }), 400) : setTimeout(wait, 100); wait(); setTimeout(go, 6000); }
 /* 새로고침: 학생 관리를 보고 있었으면 학생 관리로 */
-try { const nv = performance.getEntriesByType('navigation')[0]; if (sessionStorage.getItem('qlear.stuOn')) { if (nv && nv.type === 'reload' && STU_OK) stuShow(); else sessionStorage.removeItem('qlear.stuOn'); } } catch (e) {}
+try { const nv = performance.getEntriesByType('navigation')[0], us = sessionStorage.getItem('qlear.updStu'); sessionStorage.removeItem('qlear.updStu'); if (sessionStorage.getItem('qlear.stuOn')) { if ((us || (nv && nv.type === 'reload')) && STU_OK) stuShow(); else sessionStorage.removeItem('qlear.stuOn'); } } catch (e) {}
 </script>
 </body>
 </html>
