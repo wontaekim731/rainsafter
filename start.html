@@ -652,6 +652,7 @@ body.navoff .ttabs,body.navoff .lnav{display:none}body.tmode.navoff,html.desk bo
 .bmU{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.bmU .bkc{font-size:15px;padding:7px 13px}
 .bmP{gap:0;padding:0;overflow:hidden}.bmPh{display:flex;align-items:center;justify-content:center;gap:12px;font:inherit;font-size:19px;font-weight:800;color:#0F172A;background:#fff;border:0;padding:18px;cursor:pointer;width:100%}.bmPh span{font-size:16px;font-weight:600;color:#64748B}
 .bmQs{display:flex;flex-direction:column;gap:10px;padding:0 18px 18px}.bmSrcT{font-size:15px;color:#64748B}
+/* v12-10.185 내 문제 유형 추천안 A */.tvA{gap:14px}.tvBar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px}.tvTabs{display:flex;flex-wrap:nowrap;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.tvTabs::-webkit-scrollbar{display:none}.tvTab{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;border:1px solid var(--line,#E2E8F0);background:var(--paper,#fff);font-size:16px;white-space:nowrap;flex:none;font-weight:700;color:var(--ink,#0F172A)}.tvTab b{font-size:15px;font-weight:700;color:var(--muted,#64748B)}.tvTab.zero{opacity:.55}.tvTab.on{background:var(--omr,#2F5BFF);border-color:var(--omr,#2F5BFF);color:var(--on-acc,#fff);opacity:1}.tvTab.on b{color:inherit;opacity:.85}.tvOk{font-style:normal;font-size:14px;font-weight:800;color:#16A34A}.tvTab.on .tvOk{color:inherit}.tvSum{font-size:16px;font-weight:600;color:var(--muted,#64748B);white-space:nowrap}.tvTodo2{display:flex;gap:8px}.tvTodo2 .mini{font-size:15px;padding:8px 14px}.tvBan{flex-direction:row!important;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px 24px;padding:16px 20px;font-size:18px}.tvBan .primary{min-width:220px}.tvCols.tv2{grid-template-columns:minmax(240px,1fr) minmax(0,2.4fr)}.tvHd{display:flex;align-items:center;justify-content:center;gap:12px;position:relative;margin:2px 0 8px}.tvHd h4{margin:0;font-size:17px;font-weight:800;color:var(--ink,#0F172A)}.tvHd .tvEdB{position:absolute;right:0;top:50%;transform:translateY(-50%);padding:6px 14px;font-size:15px}.tv2 .tvList{max-height:calc((100vh - 300px) / var(--dzt,1))}.tv2 .tvCol{min-height:calc((100vh - 260px) / var(--dzt,1))}@media(max-width:900px){.tvCols.tv2{grid-template-columns:1fr}}
 </style>
 <style id="tmCss">
 html.tm{--tm-soft:color-mix(in srgb,var(--ink) 5%,var(--paper));--tm-asoft:color-mix(in srgb,var(--omr) 13%,var(--paper));--tm-aink:color-mix(in srgb,var(--omr) 72%,var(--ink))}
@@ -1108,6 +1109,12 @@ html.tm .lpCh button.rec{border:2px solid var(--omr);background:var(--tm-asoft)}
 html.tm .lpCh button.new{color:var(--tm-aink)}
 html.tm .lpNew input{border:1px solid var(--line)}
 html.tm .lpTys span{background:var(--tm-soft)}
+html.tm .lpCh button.on{border:2px solid var(--omr);background:var(--omr);color:var(--on-acc,#fff)}
+html.tm .lpRk{color:var(--tm-aink)}
+html.tm .lpSubT{color:var(--muted)}
+html.tm .lpSub{color:var(--muted)}
+html.tm .lpPb{background:var(--line)}
+html.tm .lpPb i{background:var(--omr)}
 html.tm .bmGh{border-bottom:1px solid var(--line)}
 html.tm .bmR:hover{background:var(--tm-soft)}
 html.tm .bmR.on{background:var(--tm-asoft)}
@@ -1117,8 +1124,13 @@ html.tm .bmF>b{color:var(--muted)}
 html.tm .bmPh{color:var(--ink);background:var(--paper)}
 html.tm .bmPh span{color:var(--muted)}
 html.tm .bmSrcT{color:var(--muted)}
+html.tm .tvTab{border:1px solid var(--line,var(--line));background:var(--paper,var(--paper));color:var(--ink,var(--ink))}
+html.tm .tvTab b{color:var(--muted,var(--muted))}
+html.tm .tvTab.on{background:var(--omr,var(--omr));border-color:var(--omr,var(--omr))}
+html.tm .tvSum{color:var(--muted,var(--muted))}
+html.tm .tvHd h4{color:var(--ink,var(--ink))}
 html.tm .ttabs{background:var(--bg);border-bottom-color:var(--line)}html.tm .tseg{background:var(--line)}html.tm .tseg button.on{background:var(--paper);color:var(--tm-aink)}html.tm .tseg button{color:var(--muted)}@media(min-width:801px){html.tm .ttabs{background:var(--paper);border-right:1px solid var(--line);border-bottom:0}html.tm body.tmode .lnav{border-right-color:var(--line)}}
-</style>
+</style><style id="tmFix">html.tm .tvTab.on,html.tm .tvTab.on b,html.tm .tvTab.on .tvOk,html.tm .tvIt.on small{color:var(--on-acc,#fff)}</style>
 
 </head>
 <body>
@@ -1689,7 +1701,17 @@ function renderTree(items) {
     return;
   }
   if (T.lv === 3) T.lv = 0;
-  app.append(h('div', { class: 'tvWrap' }, h('div', { class: 'tvHead' }, h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, menuB, h('button', { type: 'button', class: 'ghost tvMenu', onclick: () => { S.tab = 'learn'; S.lp = null; render(); window.scrollTo(0, 0); } }, '기출로 유형 만들기')), top), h('div', { class: 'tvCols' }, colS, colU, colT)));
+  /* v12-10.185 원태 '인터페이스 추천좀 지금 이상해' → 추천안 A: 위 한 줄(나가기 · 과목 탭(문제 수·기출로 만든 과목 ✓, 문제 많은 순) · 문제·유형 수 · 기출로 유형 만들기) + 아래 단원 | 유형 두 칸, 편집은 [편집]을 눌렀을 때만, 아직 기출로 만들지 않은 과목은 위에 안내 띠 */
+  const learnGo = () => { S.tab = 'learn'; S.lp = { sj: T.sj, first: !lpBuilt(T.sj), cur: null, newOn: false }; render(); window.scrollTo(0, 0); };
+  const built = sj => !!(P.learn && P.learn[sj] && P.learn[sj].applied);
+  const tabs = h('div', { class: 'tvTabs' }, ...sjs.slice().sort((a, b) => b.n - a.n).map(g => h('button', { type: 'button', class: 'tvTab' + (g.sj === T.sj ? ' on' : '') + (g.n ? '' : ' zero'), onclick: () => { T.sj = g.sj; T.ui = null; T.tid = null; T.ted = false; render(); } }, h('span', {}, SJN[g.sj] || g.sj), h('b', {}, n(g.n)), built(g.sj) ? h('i', { class: 'tvOk', title: '기출로 만든 유형' }, '✓') : null)));
+  const todo = none || st.chk ? h('span', { class: 'tvTodo2' }, none ? h('button', { type: 'button', class: 'mini', onclick: () => { S.sel = { big: 'set' }; render(); } }, '유형 안 정한 문제 ' + n(none)) : null, st.chk ? h('button', { type: 'button', class: 'mini', onclick: () => { S.sel = { big: 'chk' }; render(); } }, '확인 필요 ' + n(st.chk)) : null) : null;
+  const bar = h('div', { class: 'tvBar' }, menuB, tabs, h('span', { class: 'tvSum' }, n(items.length) + '문제 · ' + n(nTy) + '유형'), todo, built(T.sj) ? h('button', { type: 'button', class: 'ghost tvMenu', onclick: learnGo }, '기출로 유형 만들기') : null);
+  const ban = built(T.sj) ? null : h('div', { class: 'card tvBan' }, h('span', {}, h('b', {}, SJN[T.sj] || T.sj), ' 유형을 아직 기출로 정리하지 않았어요'), h('button', { type: 'button', class: 'primary', onclick: learnGo }, '기출로 유형 만들기'));
+  const edB = h('button', { type: 'button', class: 'ghost tvEdB' + (T.ted ? ' on' : ''), onclick: () => { T.ted = !T.ted; render(); } }, T.ted ? '편집 닫기' : '편집');
+  if (!T.ted) { const e1 = colU.querySelector('.tvEd'); if (e1) e1.remove(); const a1 = colT.querySelector('.tvAdd'); if (a1) a1.remove(); }
+  { const h4 = colT.querySelector('h4'); if (h4) h4.replaceWith(h('div', { class: 'tvHd' }, h('h4', {}, U ? U.unit : '유형'), edB)); }
+  app.append(h('div', { class: 'tvWrap tvA' }, bar, ban, h('div', { class: 'tvCols tv2' }, colU, colT)));
 }
 function tvMsg(m) { const w = document.querySelector('.tvWrap'); if (!w) return; const d = h('div', { class: 'tvToast' }, m); w.prepend(d); setTimeout(() => d.remove(), 2600); }
 /* ── 문제집 라벨 붙이기: 차례(단원 + 시작 쪽)를 확인하면 그 책 문제 전체에 유형 라벨. 엔진과 다른 문제만 묻기 ── */
@@ -2560,7 +2582,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.184';
+const START_VER = '12-10.186';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
