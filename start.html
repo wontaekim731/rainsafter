@@ -1406,7 +1406,8 @@ function examMeta(name) { const raw = String(name || '').normalize('NFC').replac
   const gs = raw.match(/(?:^|[\s_])([123])\s*[-._\s]\s*([12])(?=[\s_]|$)/), p = exP1(name), pg = t => (t.match(/제?\s*([123])\s*학년/) || [])[1] || (t.match(/고\s*([123])(?!\d)/) || [])[1] || '';
   const g = (n.match(/([123])\s*학년/) || [])[1] || (gs && gs[1]) || (n.match(/고\s*([123])(?!\d)/) || [])[1] || pg(p);
   const sem = (n.match(/([12])\s*학기/) || [])[1] || (gs && gs[2]) || (p.match(/([12])\s*학기/) || [])[1] || '', term = (n.match(/중간|기말/) || [])[0] || (p.match(/중간|기말/) || [])[0] || '';
-  const y = (n.match(/(?:^|\D)(20\d\d)(?!\d)/) || [])[1] || ((n.match(/(?:^|\D)(\d\d)년/) || [])[1] ? '20' + n.match(/(?:^|\D)(\d\d)년/)[1] : '') || (p.match(/(20\d\d)\s*학년도/) || p.match(/(?:^|\D)(20\d\d)(?!\d)/) || [])[1] || '';
+  /* v12-10.183 '2025 고2 … 대비 [진명여고 2024]': 학교 바로 뒤 연도가 그 시험을 본 해 */
+  const y = (n.slice(sc.index + sc[0].length).match(/^\s*(20\d\d)(?!\d)/) || [])[1] || (n.match(/(?:^|\D)(20\d\d)(?!\d)/) || [])[1] || ((n.match(/(?:^|\D)(\d\d)년/) || [])[1] ? '20' + n.match(/(?:^|\D)(\d\d)년/)[1] : '') || (p.match(/(20\d\d)\s*학년도/) || p.match(/(?:^|\D)(20\d\d)(?!\d)/) || [])[1] || '';
   if (!(n.match(/중간|기말/) || n.match(/([12])\s*학기/) || gs) && !/내신|기출/.test(n)) return null;
   const school = sc[1].replace(/여자고등학교$/, '여고').replace(/고등학교$/, '고').replace(/여자중학교$/, '여중').replace(/중학교$/, '중');
   return { school, raw: sc[1], g, sem, term, y, label: [school, y && y + '년', g && g + '학년', sem && sem + '학기', term].filter(Boolean).join(' ') }; }
@@ -1417,7 +1418,7 @@ function exMetaG(name) { const m = examMeta(name) || { school: '', g: '', sem: '
   return { ...m, gk, gGuess: !m.g && !!gk, tk, tord: EX_TORD(tk) }; }
 /* 시험지 줄 이름: 연도·학년·학기·시험은 묶음 머리에 있으니 빼고 '학교 · 나머지(리허설 FINAL 등)' */
 function exName(w) { const m = examMeta(w); if (!m) return shortBook(w); let r = String(w).normalize('NFC').replace(/\.pdf$/i, '').replace(/[_]+/g, ' ');
-  [m.raw, m.school, /(?:여자고등학교|고등학교|여자중학교|중학교)/g, /20\d\d\s*(?:년|학년도)?/g, /\d\d년/g, /[123]\s*학년/g, /[12]\s*학기/g, /(?:중간|기말)(?:고사)?/g, /고\s*[123](?!\d)/g, /(?:^|\s)[123]\s*[-.\s]\s*[12](?=\s|$)/g, /\[[^\]]*\]|\([^)]*\)/g, /확률과\s*통계|미적분|공통|문과|이과|인문|자연|문제|정답|해설|풀이|답지|및|고사/g, /수학\s*(?:I{1,2}|Ⅰ|Ⅱ|[12])|대수|미적분\s*Ⅰ?|확률과\s*통계|확통|기하|공통수학\s*[12]|수학\s*\((?:상|하)\)|수학/g, /내신|기출|시험지|문제지/g].forEach(x => { r = typeof x === 'string' ? r.split(x).join(' ') : r.replace(x, ' '); });
+  [m.raw, m.school, /(?:여자고등학교|고등학교|여자중학교|중학교)/g, /20\d\d(?:\s+\d(?=\s*$)|\s*(?:년|학년도))?/g, /대비/g, /\d\d년/g, /[123]\s*학년/g, /[12]\s*학기/g, /(?:중간|기말)(?:고사)?/g, /고\s*[123](?!\d)/g, /(?:^|\s)[123]\s*[-.\s]\s*[12](?=\s|$)/g, /\[[^\]]*\]|\([^)]*\)/g, /확률과\s*통계|미적분|공통|문과|이과|인문|자연|문제|정답|해설|풀이|답지|및|고사/g, /수학\s*(?:I{1,2}|Ⅰ|Ⅱ|[12])|대수|미적분\s*Ⅰ?|확률과\s*통계|확통|기하|공통수학\s*[12]|수학\s*\((?:상|하)\)|수학/g, /내신|기출|시험지|문제지/g].forEach(x => { r = typeof x === 'string' ? r.split(x).join(' ') : r.replace(x, ' '); });
   r = r.replace(/[·\-]+/g, ' ').replace(/\s+/g, ' ').trim(); return m.school + (r ? ' · ' + r : ''); }
 const isPast = it => PAST_RE.test(String(it.src || '') + ' ' + String(it.bn || '')) || !!examMeta(it.bn);
 const SJ_ORDER = ['C1', 'C2', 'M1', 'M2', 'PS'];
@@ -1793,14 +1794,15 @@ const SOLP = /정답|해설|풀이|답\s*[:：]/g, ANSL = /(^|\s)\d{1,4}\s*[\)�
 async function readOne(f) {
   const file = f.file || (f.handle && await f.handle.getFile()); f.size = file.size;
   const doc = await PDFJS.getDocument({ cMapUrl: new URL('lib/cmaps/', location.href).href, cMapPacked: true, data: new Uint8Array(await file.arrayBuffer()) }).promise, N = doc.numPages; f.pages = N; f.pg = 0;
-  let chars = 0, solRun = 0, solFrom = 0, mc = 0;
+  let chars = 0, solRun = 0, solFrom = 0, mc = 0; const ex = !!examMeta(f.name);
   for (let i = 1; i <= N; i++) { if (S.readStop) break;
-    const tc = await (await doc.getPage(i)).getTextContent(), t = tc.items.map(x => x.str).join(' ');
+    const tc = await (await doc.getPage(i)).getTextContent(), t = tc.items.map(x => x.str).join(' ').replace(/[➀-➄]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x2780 + 0x2460));
     chars += t.replace(/\s/g, '').length; f.pg = i;
     if (i === 3 && chars < 60) { f.scan = true; f.pg = N; break; }
     const sol = (t.match(SOLP) || []).length + (t.match(ANSL) || []).length;
     const choiceSets = (t.match(/⑤/g) || []).length;
     if (sol >= 4 && choiceSets < 2) { solRun++; if (solRun === 2 && !solFrom) solFrom = i - 1; if (N === 1 && !solFrom) solFrom = 1; } else solRun = 0;
+    if (!solFrom && ex && mc && sol >= 4 && sol > choiceSets) solFrom = i;   /* 시험지는 짧아서 '1. ③ 2. ④' 답이 몰린 쪽 하나면 해설 시작 (풀이 쪽엔 ⑤ 정답이 섞여 위 규칙에 안 걸림) */
     if (!solFrom) mc += (t.match(/①/g) || []).length;
     if (i % 3 === 0) render(); }
   try { doc.destroy(); } catch (e) {}
@@ -2549,7 +2551,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.182';
+const START_VER = '12-10.183';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
