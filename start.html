@@ -603,6 +603,29 @@ body.navoff .ttabs,body.navoff .lnav{display:none}body.tmode.navoff,html.desk bo
 .tvQ{align-items:flex-start!important;gap:12px;padding:18px 22px}.tvQsrc{align-self:flex-start;text-align:left!important;font-size:16px;color:#64748B;font-weight:600}
 .tvQ .qimg.qbig{max-width:100%;height:auto;max-height:none;margin:0;filter:url(#qDark)}
 .exDefB{background:none;border:0;font:inherit;font-size:14px;color:#64748B;text-decoration:underline;cursor:pointer;padding:4px 6px}.exDefS{font-size:14px;color:#64748B;padding:4px 6px}
+/* v12-10.179 기출로 내 유형 만들기 (learn) */
+.lpWrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:14px;align-items:stretch}
+.lpBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+.lpBar .lpT{font-size:20px;font-weight:800}
+.lpSj{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.lpSj button{border:1px solid #CBD5E1;background:#fff;border-radius:999px;padding:6px 14px;font-size:15px;cursor:pointer}
+.lpSj button.on{background:#2F5BFF;border-color:#2F5BFF;color:#fff;font-weight:700}
+.lpProg{font-size:15px;color:#475569;text-align:center}
+.lpCard{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.lpSrc{font-size:15px;color:#475569;font-weight:600}
+.lpImg{max-width:100%;width:760px;min-height:120px;display:flex;align-items:center;justify-content:center;background:#fff}
+.lpImg img{max-width:100%;height:auto;display:block}
+.lpQ{font-size:17px;font-weight:700}
+.lpCh{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:980px}
+.lpCh button{border:1px solid #CBD5E1;background:#fff;border-radius:12px;padding:10px 16px;font-size:16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:120px}
+.lpCh button small{font-size:12px;color:#64748B}
+.lpCh button.rec{border:2px solid #2F5BFF;background:#EEF2FF}
+.lpCh button.new{border-style:dashed;color:#2F5BFF;font-weight:700}
+.lpNew{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.lpNew input{font-size:16px;padding:10px 12px;border:1px solid #CBD5E1;border-radius:10px;min-width:280px}
+.lpFoot{display:flex;gap:10px;justify-content:center}
+.lpTys{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.lpTys span{background:#F1F5F9;border-radius:999px;padding:4px 12px;font-size:14px}
 </style>
 <style id="tmCss">
 html.tm{--tm-soft:color-mix(in srgb,var(--ink) 5%,var(--paper));--tm-asoft:color-mix(in srgb,var(--omr) 13%,var(--paper));--tm-aink:color-mix(in srgb,var(--omr) 72%,var(--ink))}
@@ -1097,7 +1120,7 @@ async function save() { LS.setItem(KEY, JSON.stringify(P)); const ac = A(); if (
 const bigOf = (T, code) => { for (const u of T.tree) for (const t of u.types) if (t.from.includes(code)) return t; return null; };
 const bigById = (T, id) => { for (const u of T.tree) for (const t of u.types) if (t.id === id) return t; return null; };
 /* 문제 하나의 우리 학원 유형: 선생님이 고친 게 있으면 그것, 없으면 엔진 유형이 든 가지 */
-function labelOf(T, it) { const c = (T.corrections || []).find(c => c.text === tk(it)) || (it.bt ? (T.corrections || []).find(c => c.text === 'bt:' + it.bn + '|' + it.bt) : null); return (c && bigById(T, c.to)) || (T.bookLabels && T.bookLabels[bookWord(it.src)] ? tocLabelOf(bookWord(it.src), it) : null) || bigOf(T, it.code); }
+function labelOf(T, it) { const c = (T.corrections || []).find(c => c.text === tk(it)) || (it.bt ? (T.corrections || []).find(c => c.text === 'bt:' + it.bn + '|' + it.bt) : null); return (c && bigById(T, c.to)) || (T.bookLabels && T.bookLabels[bookWord(it.src)] ? tocLabelOf(bookWord(it.src), it) : null) || splitOf(T, it) || bigOf(T, it.code); }
 /* 모은 문제집: 과목마다 책 이름 첫 낱말 (고쟁이·블랙라벨·자이스토리·마플). 모은 책 문제만 찾기·문제 만들기에 나옴 */
 const COLLKEY = 'qlear.coll.me', bookWord = src => String(src || '').split(' ')[0];
 const collOf = subj => { let c = {}; try { c = JSON.parse(LS.getItem(COLLKEY) || '{}'); } catch (e) {} return c[subj] || (P && P.subject === subj ? [bookWord(P.book)] : []); };
@@ -1596,7 +1619,7 @@ function renderTree(items) {
     return;
   }
   if (T.lv === 3) T.lv = 0;
-  app.append(h('div', { class: 'tvWrap' }, h('div', { class: 'tvHead' }, menuB, top), h('div', { class: 'tvCols' }, colS, colU, colT)));
+  app.append(h('div', { class: 'tvWrap' }, h('div', { class: 'tvHead' }, h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, menuB, h('button', { type: 'button', class: 'ghost tvMenu', onclick: () => { S.tab = 'learn'; S.lp = null; render(); window.scrollTo(0, 0); } }, '기출로 유형 만들기')), top), h('div', { class: 'tvCols' }, colS, colU, colT)));
 }
 function tvMsg(m) { const w = document.querySelector('.tvWrap'); if (!w) return; const d = h('div', { class: 'tvToast' }, m); w.prepend(d); setTimeout(() => d.remove(), 2600); }
 /* ── 문제집 라벨 붙이기: 차례(단원 + 시작 쪽)를 확인하면 그 책 문제 전체에 유형 라벨. 엔진과 다른 문제만 묻기 ── */
@@ -2466,7 +2489,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.178';
+const START_VER = '12-10.179';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2654,6 +2677,93 @@ function renderSheets() { const L0 = exams(), ST = shState();
     if (ST.msg) right.append(h('p', { class: 'shSub' }, ST.msg));
     right.append(h('button', { type: 'button', class: 'primary shGo', disabled: !ST.pick.size || !ok || ST.busy ? 'disabled' : null, onclick: () => shSend(cur, ST) }, ST.pick.size ? ST.pick.size + '명에게 보내기' : '학생을 고르세요')); }
   app.append(h('div', { class: 'shWrap' }, left, right)); }
+/* ── v12-10.179 원태 '유사 유형 기준을 학습하는 기능 … 기출팩을 받아서, 선생님이 결정하게 하고, 내 문제 유형 트리에 업데이트' → '기출로 트리 처음부터'
+   과목 하나를 고르면 기출(lib/pack)을 한 장씩 보여 주고, 선생님이 [내 유형]에 넣거나 [+ 새 유형]을 만든다. 답한 기출(P.learn[과목].ex)로
+   비슷한 기출을 추천하고(같은 엔진 유형 + 기출 요약 글 비슷함), [트리에 반영]하면 그 과목 단원·유형을 선생님 유형으로 바꾼다.
+   엔진 유형마다 답이 가장 많은 내 유형으로 from을 정하고, 답하지 않은 엔진 유형은 그 유형 기출 글로 가장 가까운 내 유형에 붙인다(못 정하면 엔진 유형 그대로).
+   한 엔진 유형을 둘 이상의 내 유형으로 나눈 경우는 P.splits[엔진 유형]에 예시 글을 남겨, 글이 있는 문제는 비슷한 예시 쪽으로 간다.
+   기출 그림은 팩 전체(85MB)를 받지 않고 필요한 그림만 범위 요청으로 받음(이 기기에 팩이 있으면 그것). */
+const LP = { hdr: null, base: 0, parts: null, local: false, info: null, img: new Map(), part: new Map(), err: '', loading: false };
+const LP_PART = 25165824;
+function lpDb() { return new Promise((ok, no) => { const r = indexedDB.open('qlpack', 1); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('img')) d.createObjectStore('img'); if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }   /* 학생 앱(lite)과 같은 모양 */
+const lpGet = (store, key) => lpDb().then(d => new Promise(ok => { try { const q = d.transaction(store).objectStore(store).get(key); q.onsuccess = () => { ok(q.result); d.close(); }; q.onerror = () => { ok(null); d.close(); }; } catch (e) { ok(null); d.close(); } })).catch(() => null);
+async function lpRange(part, a, b) {   /* part 파일의 a~b 바이트 (서버가 범위를 모르면 파일 전체를 한 번 받아 둠) */
+  if (LP.part.has(part)) return LP.part.get(part).slice(a, b + 1);
+  const r = await fetch('lib/pack/' + part, { headers: { Range: 'bytes=' + a + '-' + b } }); if (!r.ok) throw new Error('기출 팩을 받지 못했어요 (' + r.status + ')');
+  const buf = new Uint8Array(await r.arrayBuffer()); if (r.status === 206) return buf; LP.part.set(part, buf); return buf.slice(a, b + 1); }
+async function lpBytes(a, len) { const out = new Uint8Array(len); let got = 0; while (got < len) { const abs = a + got, pi = Math.floor(abs / LP_PART), off = abs - pi * LP_PART, n = Math.min(len - got, LP_PART - off); out.set(await lpRange(LP.parts[pi], off, off + n - 1), got); got += n; } return out; }
+async function lpLoad() { if (LP.hdr || LP.loading) return; LP.loading = true; LP.err = '';
+  try { const loc = await lpGet('kv', 'hdr');
+    if (loc && loc.items && loc.items.length) { LP.hdr = loc; LP.local = true; }
+    else { const mf = await (await fetch('lib/pack/manifest.json', { cache: 'no-store' })).json(); LP.parts = mf.parts;
+      const h0 = await lpBytes(0, 10); if (String.fromCharCode(...h0.subarray(0, 6)) !== 'QLPK1\n') throw new Error('기출 팩 모양이 달라요');
+      const len = h0[6] | h0[7] << 8 | h0[8] << 16 | h0[9] << 24; LP.hdr = JSON.parse(new TextDecoder().decode(await lpBytes(10, len))); LP.base = 10 + len; LP.part.clear(); }
+    if (!LP.info) { try { LP.info = await (await fetch('lib/packinfo-v3.json')).json(); } catch (e) { LP.info = {}; } }
+  } catch (e) { LP.err = String(e && e.message || e); LP.hdr = null; } finally { LP.loading = false; } render(); }
+async function lpImgUrl(it) { if (LP.img.has(it.c)) return LP.img.get(it.c); let blob = null;
+  if (LP.local) blob = await lpGet('img', it.c); else if (it.l) blob = new Blob([await lpBytes(LP.base + it.o, it.l)], { type: 'image/png' });
+  const u = blob ? URL.createObjectURL(blob) : ''; LP.img.set(it.c, u); return u; }
+const lpSum = c => { const m = LP.info && LP.info[c]; return m ? String(m[0] || '') : ''; };
+const lpSrc = it => [it.y && (it.y + (it.g === '대비' ? '학년도' : '년')), it.m && it.m + '월', it.e, it.n && it.n + '번', it.gr && it.gr !== '고3' ? it.gr : ''].filter(Boolean).join(' ');
+const lpSt = sj => { P.learn = P.learn || {}; return P.learn[sj] || (P.learn[sj] = { types: [], ex: [], skip: [] }); };
+const lpCodes = sj => Object.keys(E.names).filter(c => E.subjectOf(c) === sj);
+/* 추천: 답한 기출 중 비슷한 것(같은 엔진 유형 1 + 요약 글 비슷함 ×2)을 유형마다 위 5개까지 더함 */
+function lpPred(sj, it, noCode) { const L = lpSt(sj), by = new Map(LP.hdr.items.map(x => [x.c, x])), sa = lpSum(it.c), sc = {};
+  for (const e of L.ex) { const x = by.get(e.c); if (!x) continue; const s = (!noCode && x.b === it.b ? 1 : 0) + 2 * E.simText(sa, lpSum(e.c)); if (s < 0.15) continue; (sc[e.to] = sc[e.to] || []).push(s); }
+  const r = Object.entries(sc).map(([to, a]) => ({ to, s: a.sort((p, q) => q - p).slice(0, 5).reduce((p, q) => p + q, 0) })).sort((a, b) => b.s - a.s); const tot = r.reduce((a, b) => a + b.s, 0) || 1;
+  return r.map(x => Object.assign(x, { p: x.s / tot })); }
+/* 다음 기출: 아직 답이 적은 엔진 유형부터(한 유형 안에서 답이 갈리면 그 유형을 더), 평가원·최근 것 먼저 */
+function lpNext(sj) { const L = lpSt(sj), seen = new Set(L.ex.map(e => e.c).concat(L.skip)), pool = LP.hdr.items.filter(x => x.s === sj && !seen.has(x.c)); if (!pool.length) return null;
+  const st = {}; L.ex.forEach(e => { const x = LP.hdr.items.find(y => y.c === e.c); if (!x) return; const s = st[x.b] || (st[x.b] = { n: 0, t: new Set() }); s.n++; s.t.add(e.to); });
+  const pri = b => { const s = st[b] || { n: 0, t: new Set() }; const settled = s.n >= 3 && s.t.size === 1 || s.n >= 10; return (settled ? 100 : 0) + s.n - (s.t.size > 1 ? 0.5 : 0); };
+  const codes = [...new Set(pool.map(x => x.b))].sort((a, b) => pri(a) - pri(b) || a.localeCompare(b));
+  const c = codes[0], cand = pool.filter(x => x.b === c).sort((a, b) => (b.kice || 0) - (a.kice || 0) || (+b.y || 0) - (+a.y || 0));
+  if (st[c] && st[c].t.size > 1) { const top = cand.slice(0, 20).map(x => { const r = lpPred(sj, x); return { x, m: r.length > 1 ? r[0].p - r[1].p : 1 }; }).sort((a, b) => a.m - b.m); return top[0].x; }
+  return cand[0]; }
+const lpTyName = (L, id) => (L.types.find(t => t.id === id) || {}).name || id;
+function lpAnswer(sj, it, to) { const L = lpSt(sj); L.ex = L.ex.filter(e => e.c !== it.c); L.ex.push({ c: it.c, to }); S.lp.cur = null; S.lp.newOn = false; save(); render(); }
+function lpUndo(sj) { const L = lpSt(sj), e = L.ex.pop(); if (!e) return; S.lp.cur = e.c; save(); render(); }
+/* 트리에 반영: 그 과목 단원·유형을 선생님 유형으로 바꿈 */
+function lpApply(sj) { const L = lpSt(sj), by = new Map(LP.hdr.items.map(x => [x.c, x])); if (!L.types.length) return;
+  const dist = {}; L.ex.forEach(e => { const x = by.get(e.c); if (!x) return; const d = dist[x.b] || (dist[x.b] = {}); d[e.to] = (d[e.to] || 0) + 1; });
+  const from = {}, splits = {};
+  lpCodes(sj).forEach(code => { const d = dist[code];
+    if (d) { const r = Object.entries(d).sort((a, b) => b[1] - a[1]), n = r.reduce((a, b) => a + b[1], 0); (from[r[0][0]] = from[r[0][0]] || []).push(code);
+      if (r[1] && r[1][1] >= 2 && r[1][1] / n >= 0.25) splits[code] = L.ex.filter(e => (by.get(e.c) || {}).b === code).map(e => ({ text: lpSum(e.c), to: e.to })).filter(e => e.text); return; }
+    const v = {}; LP.hdr.items.filter(x => x.b === code).slice(0, 30).forEach(x => { const r = lpPred(sj, x, true)[0]; if (r && r.s >= 0.3) v[r.to] = (v[r.to] || 0) + r.s; });
+    const best = Object.entries(v).sort((a, b) => b[1] - a[1])[0]; if (best) (from[best[0]] = from[best[0]] || []).push(code); });
+  const unitOf = t => { const cs = (from[t.id] || []).concat(L.ex.filter(e => e.to === t.id).map(e => (by.get(e.c) || {}).b)).filter(Boolean); const f = {}; cs.forEach(c => { const u = CODE_UNIT[c] || '기타'; f[u] = (f[u] || 0) + 1; }); return (Object.entries(f).sort((a, b) => b[1] - a[1])[0] || ['기타'])[0]; };
+  const units = []; L.types.forEach(t => { const un = unitOf(t); let u = units.find(x => x.unit === un); if (!u) units.push(u = { unit: un, sj, types: [] }); u.types.push({ id: t.id, name: t.name, from: from[t.id] || [], made: true }); });
+  const order = lpCodes(sj).map(c => CODE_UNIT[c]); units.sort((a, b) => order.indexOf(a.unit) - order.indexOf(b.unit));
+  P.tree = P.tree.filter(u => uSj(u) !== sj).concat(units); P.splits = Object.assign({}, Object.fromEntries(Object.entries(P.splits || {}).filter(([c]) => E.subjectOf(c) !== sj)), splits);
+  L.applied = Date.now(); save(); addRealUnits(); const T = S.tv || (S.tv = {}); T.sj = sj; T.ui = null; T.tid = null; T.lv = 0; S.tab = 'find';
+  S.toast = SJN[sj] + ' 유형 트리를 바꿨어요 · 내 유형 ' + L.types.length + '개 · 엔진 유형 ' + Object.values(from).reduce((a, b) => a + b.length, 0) + '/' + lpCodes(sj).length + '개 연결'; render(); window.scrollTo(0, 0); }
+/* 엔진 유형 하나를 둘 이상으로 나눈 경우: 글이 있는 문제는 가장 비슷한 예시 쪽 유형 */
+function splitOf(T, it) { const sp = T.splits && it.code && T.splits[it.code]; if (!sp || !it.text) return null; const sc = {};
+  sp.forEach(e => { const s = E.simText(it.text, e.text); (sc[e.to] = sc[e.to] || []).push(s); }); const r = Object.entries(sc).map(([to, a]) => [to, a.sort((p, q) => q - p).slice(0, 3).reduce((p, q) => p + q, 0)]).sort((a, b) => b[1] - a[1])[0];
+  return r && r[1] > 0.05 ? bigById(T, r[0]) : null; }
+function renderLearn() { const lp = S.lp || (S.lp = { sj: (S.tv && S.tv.sj) || P.subject || 'M1', cur: null, newOn: false }); const sj = lp.sj;
+  const exit = h('button', { type: 'button', class: 'ghost tvMenu', onclick: () => { S.tab = 'find'; render(); window.scrollTo(0, 0); } }, '← 내 문제 유형');
+  const sjRow = h('div', { class: 'lpSj' }, ...Object.keys(SJN).map(k => h('button', { type: 'button', class: k === sj ? 'on' : '', onclick: () => { lp.sj = k; lp.cur = null; lp.newOn = false; render(); } }, SJN[k])));
+  const wrap = h('div', { class: 'lpWrap' }); app.append(wrap);
+  if (!LP.hdr) { wrap.append(h('div', { class: 'lpBar' }, exit, h('span', { class: 'lpT' }, '기출로 내 유형 만들기')), h('div', { class: 'lpCard' }, LP.err ? h('b', {}, LP.err) : h('b', {}, '기출을 불러오는 중…'), LP.err ? h('button', { type: 'button', class: 'primary', onclick: () => { LP.err = ''; lpLoad(); } }, '다시 해 보기') : null)); if (!LP.err) lpLoad(); return; }
+  const L = lpSt(sj), by = new Map(LP.hdr.items.map(x => [x.c, x])), total = LP.hdr.items.filter(x => x.s === sj).length;
+  const doneCodes = new Set(L.ex.map(e => (by.get(e.c) || {}).b).filter(Boolean)), allCodes = lpCodes(sj).length;
+  wrap.append(h('div', { class: 'lpBar' }, exit, h('span', { class: 'lpT' }, '기출로 내 유형 만들기'), h('button', { type: 'button', class: 'primary', disabled: L.types.length ? null : 'disabled', onclick: () => { if (confirm(SJN[sj] + ' 유형 트리를 지금 만든 내 유형 ' + L.types.length + '개로 바꿀까요?')) lpApply(sj); } }, '트리에 반영')), sjRow,
+    h('div', { class: 'lpProg' }, '답한 기출 ' + L.ex.length + ' / ' + total + ' · 내 유형 ' + L.types.length + '개 · 엔진 유형 ' + doneCodes.size + ' / ' + allCodes + '개 확인'));
+  let it = lp.cur ? by.get(lp.cur) : null; if (!it || it.s !== sj) { it = lpNext(sj); lp.cur = it ? it.c : null; }
+  if (!it) { wrap.append(h('div', { class: 'lpCard' }, h('b', {}, '이 과목 기출을 모두 봤어요'), h('span', {}, '[트리에 반영]을 눌러 주세요'))); return; }
+  const imgBox = h('div', { class: 'lpImg' }); const u0 = LP.img.get(it.c); if (u0) imgBox.append(h('img', { src: u0, alt: '기출 문제' })); else { imgBox.append(h('span', { class: 'note' }, '그림 받는 중…')); lpImgUrl(it).then(u => { if (!imgBox.isConnected) return; imgBox.innerHTML = ''; imgBox.append(u ? h('img', { src: u, alt: '기출 문제' }) : h('span', { class: 'note' }, lpSum(it.c) || '그림을 받지 못했어요')); }).catch(() => { imgBox.innerHTML = ''; imgBox.append(h('span', { class: 'note' }, lpSum(it.c) || '그림을 받지 못했어요')); }); }
+  const pred = lpPred(sj, it), pm = new Map(pred.map(r => [r.to, r.p])), recId = pred[0] && pred[0].p >= 0.4 ? pred[0].to : null;
+  const tys = L.types.slice().sort((a, b) => (pm.get(b.id) || 0) - (pm.get(a.id) || 0));
+  const cnt = {}; L.ex.forEach(e => { cnt[e.to] = (cnt[e.to] || 0) + 1; });
+  const ch = h('div', { class: 'lpCh' }, ...tys.map(t => h('button', { type: 'button', class: t.id === recId ? 'rec' : '', onclick: () => lpAnswer(sj, it, t.id) }, h('span', {}, t.name), h('small', {}, pm.get(t.id) ? Math.round(pm.get(t.id) * 100) + '%' : cnt[t.id] + '문제'))),
+    h('button', { type: 'button', class: 'new', onclick: () => { lp.newOn = true; render(); } }, '+ 새 유형'));
+  const mk = () => { const inp = wrap.querySelector('.lpNew input'), v = inp && inp.value.trim(); if (!v) return; let t = L.types.find(x => x.name === v); if (!t) { let n = 1; while (P.tree.some(u => u.types.some(x => x.id === 'SB-' + sj + n)) || Object.values(P.learn || {}).some(Lx => Lx.types.some(x => x.id === 'SB-' + sj + n))) n++; t = { id: 'SB-' + sj + n, name: v }; L.types.push(t); } lpAnswer(sj, it, t.id); };
+  const nw = lp.newOn ? h('div', { class: 'lpNew' }, h('input', { type: 'text', value: E.names[it.b] || '', 'aria-label': '새 유형 이름', onkeydown: e => { if (e.key === 'Enter') mk(); } }), h('button', { type: 'button', class: 'mini on', onclick: mk }, '만들고 넣기'), h('button', { type: 'button', class: 'mini', onclick: () => { lp.newOn = false; render(); } }, '취소')) : null;
+  wrap.append(h('div', { class: 'lpCard' }, h('span', { class: 'lpSrc' }, lpSrc(it)), imgBox, h('span', { class: 'lpQ' }, L.types.length ? '어느 유형에 넣을까요?' : '첫 유형을 만들어 주세요'), ch, nw,
+    h('div', { class: 'lpFoot' }, h('button', { type: 'button', class: 'mini', disabled: L.ex.length ? null : 'disabled', onclick: () => lpUndo(sj) }, '← 이전'), h('button', { type: 'button', class: 'mini', onclick: () => { L.skip.push(it.c); lp.cur = null; lp.newOn = false; save(); render(); } }, '건너뛰기'))));
+  if (lp.newOn) setTimeout(() => { const i = wrap.querySelector('.lpNew input'); if (i) { i.focus(); i.select(); } }, 0); }
 function renderBank() {
   addRealUnits();
   if (!S.tab || S.tab === 'home') S.tab = 'sheets';   /* v12-10.136 원태 '기본 화면은 내가 만든 문제집을 디스플레이' → '그렇게 해': 문제 은행 첫 화면 = 내가 만든 문제집(고르면 오른쪽 학생 명단) */   /* v12-10.129 원태 '두 홈 빼기': 문제 은행을 켜면 내 문제 은행(문제 수 · 유형 트리)이 바로 열림 */
@@ -2668,10 +2778,11 @@ function renderBank() {
   /* v12-10.39 원태 '내 문제 은행이라고 고치고 맨위에 넣어줘' */ /* 원태 '탭을 맨 위 말고 왼쪽에, 이름은 심플하게': 왼쪽 세로 메뉴 (모으기·찾기·문제 만들기) */
   /* v12-10.107 원태 '문제 만들기를 누르면 아예 새 화면으로' (시안 B): 옆 메뉴 없이 전체 화면, 왼쪽 위 [← 나가기]로 원래 탭 */
   /* v12-10.118 원태 '왼쪽 없애줘. 문제 은행의 모든 탭에 들어갈때 새창으로 띄우고, 나가기 버튼만 보이게 해줘', '화면을 넓게 쓰자': 왼쪽 메뉴 없앰. 첫 화면(무엇을 할까요?)에서 고르면 각 탭이 화면 전체로, 위에 [← 나가기]만 */
-  document.body.classList.toggle('bkfull', tab === 'exam' || tab === 'collect' || tab === 'review' || (tab === 'find' && !(S.sel && (S.sel.big === 'set' || S.sel.big === 'chk'))));   /* v12-10.136 [내 문제 은행]도 문제 만들기처럼 새 화면(왼쪽 메뉴 없음) + [← 나가기] */
+  document.body.classList.toggle('bkfull', tab === 'learn' || tab === 'exam' || tab === 'collect' || tab === 'review' || (tab === 'find' && !(S.sel && (S.sel.big === 'set' || S.sel.big === 'chk'))));   /* v12-10.136 [내 문제 은행]도 문제 만들기처럼 새 화면(왼쪽 메뉴 없음) + [← 나가기] */
   document.body.classList.remove('navoff');   /* v12-10.135 원태 '왼쪽 메뉴 탭이 사라져서 화면을 좀더 넓게': 내 문제 은행은 왼쪽 메뉴를 숨기고 넓게, [☰ 메뉴]로 엶 */
   if (tab !== 'home') try { LS.setItem('qlear.lastWork', JSON.stringify({ tab, at: Date.now() })); } catch (e) {}
   if (tab === 'exam') { app.classList.add('exfull'); app.append(examView(items)); return; }
+  if (tab === 'learn') return renderLearn();
   S.lastTab = tab;
   /* v12-10.120 원태 '학생 관리 인터페이스가 왼쪽에 메뉴가 있으니까, 문제 은행도 동일하게': 왼쪽 메뉴를 학생 관리와 같은 280px 한 줄로 되살림 (문제 만들기만 화면 전체 + [← 나가기]) */
   const nav = (k, name, extra) => h('button', { type: 'button', class: 'nitem' + (tab === k ? ' on' : ''), 'aria-current': tab === k ? 'page' : null, onclick: () => { S.tab = k; S.navOn = false; render(); window.scrollTo(0, 0); } }, h('span', {}, name), extra || null);   /* v12-10.35 원태 '옆에 메뉴 정렬, 이모티콘 빼줘': 글자만, 같은 왼쪽 줄 */
