@@ -504,7 +504,7 @@ body .collbig{zoom:1.15}
 .bigstep{display:flex;align-items:center;justify-content:center;gap:22px}
 .bigstep button{width:56px;height:56px;border-radius:50%;border:1px solid #CBD5E1;background:#fff;font-size:28px;line-height:1;cursor:pointer;color:#0F172A}
 .bigstep b{font-family:'Space Grotesk',sans-serif;font-size:52px;min-width:120px;display:flex;align-items:baseline;justify-content:center;gap:6px}.bigstep b span{font-family:inherit;font-size:19px;color:#475569}
-.bmQuick{justify-content:center;margin-top:2px}.bmPkSt{font-size:16px;padding:16px 0;display:flex;align-items:center;justify-content:center;gap:12px}.bmAll{margin-top:4px}
+.bmQuick{justify-content:center;margin-top:2px}.bmPkSt{font-size:16px;padding:16px 0;display:flex;align-items:center;justify-content:center;gap:12px}.exam .bmSt{justify-content:center;gap:10px}.bmSt .sp{font-size:17px;padding:8px 14px}.bmSt .sp:disabled{cursor:default}.bmSt .sp i{width:26px;height:26px;font-size:15px}@media(max-width:600px){.exam .bmSt{gap:0}.bmSt .sp{font-size:14px;padding:6px}.exam .bmTabs button{font-size:14px;padding:10px 6px}.exam .bmTn{margin-left:4px;font-size:12px;min-width:20px;padding:0 5px;line-height:20px}}.bmOne{width:100%;max-width:980px;margin:0 auto;box-sizing:border-box;gap:16px}.bmSj{display:flex;flex-direction:column;align-items:center;gap:10px;padding:4px 0 18px;border-bottom:1px solid #E2E8F0}.bmSjh{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;padding:6px 10px}.bmSjh:focus-visible{outline:2px solid #2F5BFF;border-radius:8px}.bmSjh span{font-size:14px;font-weight:600;color:#2F5BFF}.bmEn{text-align:center}.bmR.zero{opacity:.45;cursor:default}.bmS3{gap:24px}.bmS3 .note{text-align:center}.bmAll{align-self:center}.bmTabs{margin:0 -20px;flex-shrink:0}.bmTabs button{font-size:18px;padding:12px 16px 11px}.bmTn{display:inline-block;min-width:24px;box-sizing:border-box;padding:0 7px;margin-left:7px;border-radius:12px;background:#2F5BFF;color:#fff;font-size:14px;font-weight:800;line-height:24px;text-align:center}
 .exlv{justify-content:center}.exlv button{font-size:17px;padding:9px 22px}
 .exmix{font-size:18px;font-weight:700;color:#334155}
 .exdir{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:center}.exdir .note{font-size:17px}
@@ -647,7 +647,6 @@ body.navoff .ttabs,body.navoff .lnav{display:none}body.tmode.navoff,html.desk bo
 .lpPb i{display:block;height:100%;background:#2F5BFF;border-radius:999px}
 /* v12-10.180 교재 만들기 */
 .bmSrc{align-items:stretch;gap:18px;padding:0 20px 22px}.bmG{display:flex;flex-direction:column;gap:2px}
-.bmGh{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:10px;border-bottom:1px solid #E2E8F0;font-size:18px;font-weight:800;cursor:pointer}
 .bmR{display:grid;grid-template-columns:30px minmax(0,1fr) 72px;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;cursor:pointer;font-size:17px;text-align:center}.bmR:hover{background:#F8FAFC}.bmR.on{background:#EEF2FF}
 .bmR>span{min-width:0;word-break:keep-all}.bmR small{display:block;font-size:14px;color:#64748B}.bmR .bmN{font-size:15px;color:#64748B}
 .bmF{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}.bmF>b{font-size:16px;color:#475569}.bmF .seg button{font-size:16px;padding:8px 18px}
@@ -1003,6 +1002,10 @@ html.tm .bkc.on span{color:var(--tm-aink)}
 html.tm .bkc.more{color:var(--muted)}
 html.tm .bigstep button{border:1px solid var(--line);background:var(--paper);color:var(--ink)}
 html.tm .bigstep b span{color:var(--muted)}
+html.tm .bmSj{border-bottom:1px solid var(--line)}
+html.tm .bmSjh:focus-visible{outline:2px solid var(--omr)}
+html.tm .bmSjh span{color:var(--tm-aink)}
+html.tm .bmTn{background:var(--omr);color:var(--on-acc,#fff)}
 html.tm .exmix{color:var(--ink)}
 html.tm .exsum{color:var(--ink)}
 html.tm .exsum>b{color:var(--ink)}
@@ -1117,7 +1120,6 @@ html.tm .lpSubT{color:var(--muted)}
 html.tm .lpSub{color:var(--muted)}
 html.tm .lpPb{background:var(--line)}
 html.tm .lpPb i{background:var(--omr)}
-html.tm .bmGh{border-bottom:1px solid var(--line)}
 html.tm .bmR:hover{background:var(--tm-soft)}
 html.tm .bmR.on{background:var(--tm-asoft)}
 html.tm .bmR small{color:var(--muted)}
@@ -1263,7 +1265,7 @@ function pcCacheDb() { return new Promise((ok, no) => { const r = indexedDB.open
 async function pcCache(L) { try { const d = await pcCacheDb(); const v = await new Promise((ok, no) => { const t = d.transaction('kv', L ? 'readwrite' : 'readonly'), st = t.objectStore('kv'); if (L) { st.put(L, 'items'); st.put(Date.now(), 'at'); t.oncomplete = () => ok(L); } else { const q = st.get('items'), a = st.get('at'); t.oncomplete = () => { PC_CACHE_AT = a.result || 0; ok(q.result || null); }; } t.onerror = () => no(t.error); }); d.close(); return v; } catch (e) { return null; } }
 var REAL_AT = 0, PC_CACHE_AT = 0, REAL_CACHED = false, REAL_DONE = false;
 async function loadReal() { try { REAL_AT = Date.now(); let L; REAL_CACHED = false; if (typeof PCON !== 'undefined' && PCON) { L = await pcFetch('/items'); if (L && L.length) pcCache(L); } else if (LS.getItem('qlear.pc') === '1' && window.self === window.top) { L = (await pcCache()) || []; REAL_CACHED = L.length > 0; } else { const d = await qbankOpen(); L = await new Promise((ok, no) => { const q = d.transaction('items').objectStore('items').getAll(); q.onsuccess = () => ok(q.result || []); q.onerror = () => no(q.error); }); d.close(); }
-    REAL = L.filter(x => x.th && x.fk !== 'concept' && x.fk !== 'blank').sort((a, b) => String(a.book).localeCompare(String(b.book), 'ko') || a.page - b.page || (+a.q || 0) - (+b.q || 0)).map(x => ({ id: x.id, src: (x.bname || '') + ' p.' + x.page + ' ' + (x.qn || x.q) + '번', text: '', code: x.eng && x.eng[0] ? x.eng[0][0] : '', img: x.th, key: x.key || '', unit: x.unit || '', bn: String(x.bname || '').normalize('NFC'), pg: +x.page || 0, real: 1, chk: x.eng && x.eng.length && x.chk ? 1 : 0, bt: x.bt || '', fixB: x.engSrc === 'book' ? 1 : 0, bw: x.box && x.box.right > x.box.left ? x.box.right - x.box.left : 0, thk: +x.thk || 0, hq: +x.hq || 0, diff: x.df || '', dfw: x.dfw || '', dfv: +x.dfv || 0 })); const c = {}; REAL.forEach(it => { const sj = it.code && E.subjectOf(it.code); if (sj) c[sj] = (c[sj] || 0) + 1; }); pickSubject(c, '잘라 낸 문제'); addRealUnits(); } catch (e) { console.warn('[bank] 진짜 문제 읽기 실패', e); } }
+    REAL = L.filter(x => x.th && x.fk !== 'concept' && x.fk !== 'blank').sort((a, b) => String(a.book).localeCompare(String(b.book), 'ko') || a.page - b.page || (+a.q || 0) - (+b.q || 0)).map(x => ({ id: x.id, src: (x.bname || '') + ' p.' + x.page + ' ' + (x.qn || x.q) + '번', text: '', code: x.eng && x.eng[0] ? x.eng[0][0] : '', img: x.th, key: x.key || '', unit: x.unit || '', bn: String(x.bname || '').normalize('NFC'), pg: +x.page || 0, real: 1, chk: x.eng && x.eng.length && x.chk ? 1 : 0, bt: x.bt || '', fixB: x.engSrc === 'book' ? 1 : 0, bw: x.box && x.box.right > x.box.left ? x.box.right - x.box.left : 0, thk: +x.thk || 0, hq: +x.hq || 0, diff: x.df || '', dfw: x.dfw || '', dfv: +x.dfv || 0, eu: x.eu || null })); const c = {}; REAL.forEach(it => { const sj = it.code && E.subjectOf(it.code); if (sj) c[sj] = (c[sj] || 0) + 1; }); pickSubject(c, '잘라 낸 문제'); addRealUnits(); } catch (e) { console.warn('[bank] 진짜 문제 읽기 실패', e); } }
 loadReal().then(() => { const was = REAL_DONE; REAL_DONE = true; if (REAL_CACHED || !was) try { if (S.view === 'bank') render(); } catch (e) {} });
 
 /* ── 수식: 글 속 $…$ 를 KaTeX로 그림 (KaTeX가 없으면 글 그대로) ── */
@@ -1834,7 +1836,7 @@ function stuShow() { const url = TBACK + (TBACK.includes('?') ? '&' : '?') + 'ta
 function stuPaint() { if (!STU) return; const on = STU_ON && STU.ready; STU.style.visibility = on ? 'visible' : 'hidden'; document.documentElement.style.overflow = on ? 'hidden' : ''; app.inert = !!on; const n = document.getElementById('ttabs'); if (n) n.inert = !!on; }
 function stuHide() { if (!STU_ON) return; STU_ON = false; try { sessionStorage.removeItem('qlear.stuOn'); } catch (e) {} stuPaint(); window.focus(); try { qlTheme(); } catch (e) {}
   const go = REAL_DIRTY ? (REAL_DIRTY = false, loadReal()) : Promise.resolve(); go.then(() => { if (S.view === 'bank') render(); }); if (S.sh && S.sh.stu) shLoad(true); }
-addEventListener('message', e => { if (e.origin === location.origin && STU && e.source === STU.contentWindow && ['ql-tab', 'ql-upd'].includes((e.data || {}).type)) { if (e.data.type === 'ql-tab') stuHide(); else updNow(true); } });   /* v12-10.200 ql-upd: 학생 관리에서 업데이트를 누르면 문제 은행까지 함께 새로 열고, 보던 학생 관리로 돌아옴 */
+addEventListener('message', e => { if (e.origin === location.origin && STU && e.source === STU.contentWindow && ['ql-tab', 'ql-upd'].includes((e.data || {}).type)) { if (e.data.type === 'ql-tab') stuHide(); else updNow(true); } });   /* v12-10.201 ql-upd: 학생 관리에서 업데이트를 누르면 문제 은행까지 함께 새로 열고, 보던 학생 관리로 돌아옴 */
 const tBackBtn = () => null;   /* v12-10.112: [← 선생님 화면] 대신 맨 위 탭 줄 (tTabsBar) */
 /* v12-10.112 원태 '선생님 버전으로 들어갔을 때, 학생 관리와 문제은행 탭': 선생님 화면에서 왔으면 맨 위에 [학생 관리]·[문제 은행] 탭, [학생 관리]는 선생님 화면으로 */
 const tTabsBar = () => { if (!TBACK || document.getElementById('ttabs')) return; document.body.classList.add('tmode'); const lg = h('div', { class: 'tlogo' }); lg.innerHTML = '<span class="qlMark"><svg class="qlQ" width="26" height="31" viewBox="0 0 26 31" aria-hidden="true"><rect style="--i:1" x="4.80" y="0.40" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:2" x="9.20" y="0.40" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:3" x="13.60" y="0.40" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:4" x="18.00" y="0.40" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:5" x="0.40" y="4.80" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:6" x="22.40" y="4.80" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:7" x="0.40" y="9.20" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:8" x="22.40" y="9.20" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:9" x="0.40" y="13.60" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:10" x="22.40" y="13.60" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:11" x="0.40" y="18.00" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:12" x="13.60" y="18.00" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:13" x="22.40" y="18.00" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:14" x="0.40" y="22.40" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:15" x="18.00" y="22.40" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:16" x="4.80" y="26.80" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:17" x="9.20" y="26.80" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:18" x="13.60" y="26.80" width="3.61" height="3.61" rx="1.06" class="qlInk"/><rect style="--i:19" x="22.40" y="26.80" width="3.61" height="3.61" rx="1.06" class="qlAcc"/></svg></span><b>QLEAR</b>'; document.body.prepend(h('nav', { id: 'ttabs', class: 'ttabs', 'aria-label': '선생님 메뉴' }, lg, h('div', { class: 'tseg' }, h('button', { type: 'button', onclick: stuShow }, '학생 관리'), h('button', { type: 'button', class: 'on', 'aria-current': 'page', onclick: () => { S.tab = 'sheets'; S.sel = null; S.labelBook = null; S.fix = null; if (S.sh) { S.sh.sel = null; S.sh.pick = new Set(); S.sh.msg = ''; } if (S.tv) { S.tv.lv = 0; S.tv.ed = false; } render(); window.scrollTo(0, 0); } }, '문제 은행')   /* v12-10.137 원태 '문제 은행 탭을 누르면 항상 첫화면으로' */))); };
@@ -2059,7 +2061,7 @@ function onBankStatus(d) {
   if (!PCON && d.loaded && d.ver && !d.busy) (d.bl || []).forEach(x => { if (x[1] === 'err' && /^스캔 쪽에서 문제 번호를 하나도/.test(x[3] || '')) { const k = 'qlear.scanRe.' + d.ver + '.' + x[0]; if (!LS.getItem(k)) { LS.setItem(k, '1'); bankPost({ type: 'qlbank-reread', name: String(x[0]) }); } } });
   { const sg = moveSig(d); if (sg !== MOVE_SIG) { MOVE_SIG = sg; MOVE_AT = Date.now(); } else if (PCON && (d.busy || d.cls) && Date.now() - MOVE_AT > 300e3) { const last = +LS.getItem('qlear.stallRe') || 0; if (!S.engRe && Date.now() - last > 600e3) { LS.setItem('qlear.stallRe', String(Date.now())); engRestart(true); } } }
   const was = S.bank; S.bank = d; if (d.paused || (!d.busy && !d.cls)) S.pausing = false; if (d.loaded && !(d.busy && d.cur) && !d.paused && ((d.wait && d.need > 0 && !d.busy) || (d.bl || []).some(x => x[1] === 'wait' || x[1] === 'part' || x[1] === 'run')) && S.dirHandle && !IN_FRAME && !AUTO_RES) { AUTO_RES = 1; S.dirHandle.queryPermission({ mode: 'read' }).then(st => { if (st === 'granted') bankPost({ type: 'qlbank-start', hint: S.handoff || null, handle: S.dirHandle, files: null }); }).catch(() => {}); }   /* 허용이 남아 있으면 새로고침 뒤에도 묻지 않고 이어서 */ if (d.loaded) { CLS_HIST.push([Date.now(), d.eng || 0]); while (CLS_HIST.length > 2 && CLS_HIST[CLS_HIST.length - 1][0] - CLS_HIST[0][0] > 10 * 60000) CLS_HIST.shift(); if (CLS_HIST.length > 400) CLS_HIST.splice(1, 200); } if (d.loaded && !BANK_READY) { BANK_READY = true; bankSend(); }
-  if (!was || was.items !== d.items || was.eng !== d.eng || was.keys !== d.keys || was.hq !== d.hq || (was.df || 0) !== (d.df || 0) || Math.floor((was.hqd || 0) / 10) !== Math.floor((d.hqd || 0) / 10)) { clearTimeout(REAL_T); REAL_T = setTimeout(async () => { if (STU_ON) { REAL_DIRTY = true; return; } if (!was && !d.busy && Date.now() - REAL_AT < 20000) return; await loadReal(); if (S.view === 'bank') render(); }, 1200); }
+  if (!was || was.items !== d.items || was.eng !== d.eng || (was.eu || 0) !== (d.eu || 0) || was.keys !== d.keys || was.hq !== d.hq || (was.df || 0) !== (d.df || 0) || Math.floor((was.hqd || 0) / 10) !== Math.floor((d.hqd || 0) / 10)) { clearTimeout(REAL_T); REAL_T = setTimeout(async () => { if (STU_ON) { REAL_DIRTY = true; return; } if (!was && !d.busy && Date.now() - REAL_AT < 20000) return; await loadReal(); if (S.view === 'bank') render(); }, 1200); }
   if (S.view === 'bank' && (!was || !!was.wait !== !!d.wait || !!was.busy !== !!d.busy || (was.need > 0) !== (d.need > 0) || (was.fail > 0) !== (d.fail > 0) || was.ver !== d.ver || Math.floor((was.hqd || 0) / Math.max(1, was.hqt || 1) * 20) !== Math.floor((d.hqd || 0) / Math.max(1, d.hqt || 1) * 20) || !!was.hqOn !== !!d.hqOn)) { const ae = document.activeElement; if (!ae || !/INPUT|SELECT|TEXTAREA/.test(ae.tagName)) { render(); bgKeep(d); return; } }
   const bb = document.getElementById('bankBar'), sb = document.querySelector('.card.steps'); if (bb) { const inS = sb && sb.contains(bb), nb = bankBar(); if (inS) { sb.replaceWith(sb.classList.contains('job') && jobOn() ? jobCard() : leftJoin(stepBar(), nb)); } else { bb.replaceWith(nb); if (sb) sb.replaceWith(stepBar()); } const oc = document.getElementById('bookCard'); if (oc && bankLst.card) oc.replaceWith(bankLst.card); else if (oc) oc.remove(); } else if (sb) sb.replaceWith(stepBar()); { const cc = document.getElementById('chkCard'); if (cc) cc.replaceWith(chkCard()); } if (!S.bookMenu) { const rs = document.getElementById('rvStrip'); if (rs) rs.replaceWith(rvStrip()); const br = document.getElementById('bookRows'); if (br) br.replaceWith(bookRows()); } if (!PCON) bgKeep(d); }
 /* ── v12-09.19 원태 'PC용 작은 프로그램': QLEAR PC(설치 프로그램)가 이 PC에서 창 없이 폴더를 읽으면, 시험판은 127.0.0.1:47821 에서 진행·문제를 받아 보여 줌. 화면을 꺼도 PC 프로그램이 계속 읽음 ── */
@@ -2624,7 +2626,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.200';
+const START_VER = '12-10.201';
 async function updNow(stu) { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2791,96 +2793,121 @@ function tocPng(rows, W, H) { const k = 4, top = 74, rh = Math.min(34, (H - top)
 const exItems = ids => (ids || []).map(id => realById(id) || (typeof ITEMS !== 'undefined' ? ITEMS.find(x => x.id === id) : null)).filter(Boolean);
 function shEdit(ex) { if (ex.bk) return bmEdit(ex); const c = examCfg(); c.picked = (ex.ids || []).slice(); c.title = ex.name || ''; c.per = exPer(ex.per); c.editId = shKey(ex); S.exStep = 2; S.tab = 'exam'; render(); window.scrollTo(0, 0); }
 /* ── 교재 만들기 (v12-10.180) 원태 '교재 만들기 탭을 하나 만들자', '지금 가지고 있는 문제집 문제와 기출 시험지 문제를 다 섞을 수 있게' ──
-   1 재료(문제집 + 기출 시험지)와 문제 수를 고름 → 2 장마다 문제 확인(바꾸기·빼기) → PDF(표지·차례·장·빠른 정답) / 저장.
-   묶기: '모두 섞기' = 20문제씩 1회·2회…, 회마다 문제집·기출이 고르게 / '단원별' = 유형이 속한 단원마다 한 장, 유형이 없는 시험지 문제는 맨 뒤 '내신 기출' 장 (원태 12-21 '시험지는 유형 분류하지 말고').
+   v12-10.200 원태 '1번 단원 선택, 2번 자료 선택, 3 교재 모양 선택 순서로': 1 단원(c.on) → 2 자료(탭 셋) → 3 교재 모양(문제 수·묶기·한 쪽에·이름) → 4 장마다 문제 확인(바꾸기·빼기) → PDF(표지·차례·장·빠른 정답) / 저장.
+   묶기: '모두 섞기' = 20문제씩 1회·2회…, 회마다 문제집·기출이 고르게 / '단원별' = 단원마다 한 장. 내신 기출도 단원은 있음(bmExUnits, 유형은 나누지 않음).
    저장은 첫 화면 목록(qlear.exams.me)에 bk { parts: [{ name, n }], … }를 붙여 함께 → 보기·보내기는 그대로, PDF·수정만 교재 방식 */
-const BM_MAX = 300, BM_SEC = 20, BM_ACA = 'qlear.bookAca', BM_NOU = '유형 안 정한 문제';
-const bmNew = () => ({ step: 1, src: new Set(), off: new Set(), group: '모두 섞기', n: 100, ex: null, pk: { s: '', g: '', y: '' }, per: 4, title: '', aca: LS.getItem(BM_ACA) || (AC && !AC.demo && AC.name) || '', parts: [], open: null, seed: 1, editId: null });
+const BM_MAX = 300, BM_SEC = 20, BM_ACA = 'qlear.bookAca', BM_NOU = '단원 안 정한 문제';
+const bmNew = () => ({ step: 1, src: new Set(), on: new Set(), group: '모두 섞기', n: 100, ex: null, pk: { g: '', y: '' }, per: 4, title: '', aca: LS.getItem(BM_ACA) || (AC && !AC.demo && AC.name) || '', parts: [], open: null, seed: 1, editId: null });
 const bmCfg = () => S.bm || (S.bm = bmNew());
 const bmIsEx = it => !it.pk && !!examMeta(bookOf(it.src));
 /* v12-10.194 원태 '교재 만들기에 모의고사 기출은 따로 선택하게 해줘': 기본 기출팩은 문제집과 다른 묶음, 고른 과목·학년·연도(시험 본 해)만 재료로 */
 const bmYear = x => (+x.y || 0) - (x.g === '대비' ? 1 : 0);
 const bmPkLast = () => PACK.reduce((m, it) => it.pk.g === '실시' ? Math.max(m, +it.pk.y || 0) : m, 0);
-function bmPkOk(c) { const f = c.pk, y0 = f.y ? bmPkLast() - f.y + 1 : 0; return it => (!f.s || E.subjectOf(it.code) === f.s) && (!f.g || it.pk.gr === f.g) && (!y0 || bmYear(it.pk) >= y0); }
-const bmUnit = it => { const lb = labelOf(P, it), u = lb && P.tree[unitIdxOf(lb.id)]; return u ? u.unit : BM_NOU; };
+function bmPkOk(c) { const f = c.pk, y0 = f.y ? bmPkLast() - f.y + 1 : 0; return it => (!f.g || it.pk.gr === f.g) && (!y0 || bmYear(it.pk) >= y0); }
+/* v12-10.200 원태 '내신 기출에도 단원 붙이기': 시험지 문항은 유형 없이 단원만. 엔진 순위(it.eu)를 단원끼리 더해 가장 큰 것.
+   한 시험지는 범위가 정해져 있으므로 그 시험지에서 몫이 10%가 안 되는 단원은 범위 밖으로 보고 뺌 (시험지 4개 87문제: 76 → 79문제 맞음) */
+let BM_EU = null;
+const bmCodeU = {}, bmCU = c => { if (!(c in bmCodeU)) { const b = bigOf(P, c), u = b && P.tree[unitIdxOf(b.id)]; bmCodeU[c] = u ? u.unit : CODE_UNIT[c] || BM_NOU; } return bmCodeU[c]; };
+function bmExUnits() { Object.keys(bmCodeU).forEach(k => delete bmCodeU[k]); const M = new Map(), B = {}; REAL.forEach(it => { if (it.eu && it.eu.length) (B[it.bn] = B[it.bn] || []).push(it); });
+  Object.values(B).forEach(L => { const sh = {}, V = L.map(it => { const v = {}; let t = 0; it.eu.forEach(([c, p]) => { const u = bmCU(c); v[u] = (v[u] || 0) + p; t += p; }); Object.keys(v).forEach(u => { sh[u] = (sh[u] || 0) + v[u] / (t || 1) / L.length; }); return v; });
+    L.forEach((it, i) => { const K = Object.keys(V[i]).sort((a, b) => V[i][b] - V[i][a]); M.set(it.id, K.find(u => sh[u] >= 0.1) || K[0]); }); }); return M; }
+const bmUnit = it => { if (bmIsEx(it)) return (BM_EU = BM_EU || bmExUnits()).get(it.id) || BM_NOU; const lb = labelOf(P, it), u = lb && P.tree[unitIdxOf(lb.id)]; return u ? u.unit : BM_NOU; };
 const bmUnitOrd = () => { const L = P.tree.slice().sort((a, b) => SJ_ORDER.indexOf(uSj(a)) - SJ_ORDER.indexOf(uSj(b))).map(u => u.unit); return u => u === BM_NOU ? 1e6 : L.indexOf(u); };
 /* 묶음(책·단원, 시험지)마다 하나씩 돌아가며 꺼내 한쪽으로 쏠리지 않게 */
+/* 씨앗만 바꾼 hash는 모든 문제에 같은 값이 더해질 뿐이라 차례가 그대로 → 한 번 더 섞음 */
+const bmH = (x, seed) => { let v = hash(x + seed) | 0; v = Math.imul(v ^ (v >>> 15), 0x85ebca6b); v = Math.imul(v ^ (v >>> 13), 0xc2b2ae35); return (v ^ (v >>> 16)) >>> 0; };
 function bmSpread(list, keyOf, seed) { const B = {}; list.forEach(it => { const k = keyOf(it); (B[k] = B[k] || []).push(it); });
-  const Q = Object.keys(B).sort((a, b) => hash(a + seed) - hash(b + seed)).map(k => B[k].sort((x, y) => hash(x.id + seed) - hash(y.id + seed))), out = [];
+  const Q = Object.keys(B).sort((a, b) => bmH(a, seed) - bmH(b, seed)).map(k => B[k].sort((x, y) => bmH(x.id, seed) - bmH(y.id, seed))), out = [];
   for (let i = 0; out.length < list.length; i++) Q.forEach(q => { if (i < q.length) out.push(q[i]); }); return out; }
-function bmPool(items, c) { const okP = bmPkOk(c), L = items.filter(it => c.src.has(it.pk ? it.bn : bookOf(it.src)) && (!it.pk || okP(it))), ex = L.filter(bmIsEx), all = L.filter(it => !bmIsEx(it)), on = all.filter(it => !c.off.has(bmUnit(it))); return { ex, all, tb: on.filter(it => !it.pk), mk: on.filter(it => it.pk) }; }
+function bmPool(items, c) { const okP = bmPkOk(c), L = items.filter(it => c.src.has(it.pk ? it.bn : bookOf(it.src)) && (!it.pk || okP(it))), on = L.filter(it => c.on.has(bmUnit(it))), ex = on.filter(bmIsEx); return { ex, tb: on.filter(it => !it.pk && !bmIsEx(it)), mk: on.filter(it => it.pk) }; }
 /* 몇 문제씩: 모의고사는 수가 훨씬 많아(5천여) 가진 수대로 나누면 거의 모의고사만 남음 → 고른 묶음(문제집·시험지·모의고사) 수로 똑같이 나눈 몫. 나머지는 문제집·시험지를 가진 문제 수대로(예전에 저장한 기출 비율 c.ex가 있으면 그만큼). 모자라면 서로 채움 */
 function bmCount(pool, c) { const E = pool.ex.length, T = pool.tb.length, M = pool.mk.length, n = Math.min(c.n, E + T + M, BM_MAX), m = Math.min(M, Math.max(Math.round(n / ((E ? 1 : 0) + (T ? 1 : 0) + 1)), n - E - T)), o = n - m;
   let e = Math.round(o * (c.ex == null ? E / (E + T || 1) : c.ex / 100)); if (E && T && c.ex == null && o > 1) e = Math.max(1, Math.min(o - 1, e)); e = Math.min(E, Math.max(e, o - T)); return { n, e, t: o - e, m }; }
 function bmDraw(items, c) { const pool = bmPool(items, c), k = bmCount(pool, c), seed = 's' + c.seed++;
-  const ub = it => bmUnit(it) + '|' + bookOf(it.src), tb = bmSpread(pool.tb, ub, seed).slice(0, k.t), mk = bmSpread(pool.mk, ub, seed).slice(0, k.m), ex = bmSpread(pool.ex, it => bookOf(it.src), seed).slice(0, k.e);
-  if (c.group === '단원별') { const G = {}, ord = bmUnitOrd(), D = it => '하중상'.indexOf(diffOf(it)); tb.concat(mk).forEach(it => { const u = bmUnit(it); (G[u] = G[u] || []).push(it); });
-    c.parts = Object.keys(G).sort((a, b) => ord(a) - ord(b)).map(u => ({ name: u, ids: G[u].sort((a, b) => D(a) - D(b)).map(it => it.id) })); if (ex.length) c.parts.push({ name: '내신 기출', ids: ex.map(it => it.id) }); }
+  const ub = it => bmUnit(it) + '|' + bookOf(it.src), tb = bmSpread(pool.tb, ub, seed).slice(0, k.t), mk = bmSpread(pool.mk, ub, seed).slice(0, k.m), ex = bmSpread(pool.ex, ub, seed).slice(0, k.e);
+  if (c.group === '단원별') { const G = {}, ord = bmUnitOrd(), D = it => '하중상'.indexOf(diffOf(it)); tb.concat(ex, mk).forEach(it => { const u = bmUnit(it); (G[u] = G[u] || []).push(it); });
+    c.parts = Object.keys(G).sort((a, b) => ord(a) - ord(b)).map(u => ({ name: u, ids: G[u].sort((a, b) => D(a) - D(b)).map(it => it.id) })); }
   else { const m = Math.max(1, Math.ceil(k.n / BM_SEC)), R = Array.from({ length: m }, () => []); ex.concat(mk).forEach((it, i) => R[i % m].push(it)); tb.forEach(it => R.reduce((a, r) => r.length < a.length ? r : a).push(it));
-    c.parts = R.map((r, i) => ({ name: (i + 1) + '회', ids: r.sort((a, b) => hash(a.id + seed + 'o') - hash(b.id + seed + 'o')).map(it => it.id) })); }
-  c.open = null; c.step = 2; }
+    c.parts = R.map((r, i) => ({ name: (i + 1) + '회', ids: r.sort((a, b) => bmH(a.id, seed + 'o') - bmH(b.id, seed + 'o')).map(it => it.id) })); }
+  c.open = null; c.step = 4; c.sig = bmSig(c, k.n); c.saved = 0; }
+/* 단원·자료·문제 수·묶기가 그대로면 이름만 고치고 돌아와도 바꾼 문제를 다시 뽑지 않음 */
+const bmSig = (c, n) => JSON.stringify([[...c.on].sort(), [...c.src].sort(), c.pk.g, c.pk.y, n, c.group]);
 /* 저장된 교재: 장 이름과 문제 수로 ids를 다시 나눔 */
 const bmParts = (ids, bk) => { let i = 0; return bk.parts.map(p => ({ name: p.name, ids: ids.slice(i, i += p.n) })); };
 const bmPdf = (name, ids, bk, per) => { const parts = bmParts(ids, bk).map(p => ({ name: p.name, its: exItems(p.ids) })); return exPdf(name || '교재', parts.flatMap(p => p.its), 0, per, { aca: bk.aca, parts }); };
-function bmEdit(ex) { const b = ex.bk; S.bm = Object.assign(bmNew(), { step: 2, src: new Set(b.src), off: new Set(b.off), group: b.group, n: b.n, ex: b.ex, pk: Object.assign({ s: '', g: '', y: '' }, b.pk), aca: b.aca || '', per: exPer(ex.per), title: ex.name || '', parts: bmParts(ex.ids || [], b), editId: shKey(ex) }); S.tab = 'book'; render(); window.scrollTo(0, 0); }
-function bookView(items) { const c = bmCfg(), go = n => { c.step = n; render(); window.scrollTo(0, 0); };
-  const books = {}; const okP = bmPkOk(c); items.forEach(it => { if (it.pk && !okP(it)) return; const b = it.pk ? it.bn : bookOf(it.src); books[b] = (books[b] || 0) + 1; });
+function bmEdit(ex) { const b = ex.bk, pk = b.pk || {}, on = b.on || P.tree.map(u => u.unit).concat(BM_NOU).filter(u => !(b.off || []).includes(u)); /* 예전(v12-10.199까지) 저장분은 뺀 단원(off)만 있음 */
+  const c = S.bm = Object.assign(bmNew(), { step: 4, src: new Set(b.src), on: new Set(on), group: b.group, n: b.n, ex: b.ex, pk: { g: pk.g || '', y: pk.y || '' }, aca: b.aca || '', per: exPer(ex.per), title: ex.name || '', parts: bmParts(ex.ids || [], b), editId: shKey(ex) });
+  c.sig = bmSig(c, bmCount(bmPool(itemsOf(), c), c).n); S.tab = 'book'; render(); window.scrollTo(0, 0); }
+function bookView(items) { BM_EU = null; const c = bmCfg(), go = n => { c.step = n; render(); window.scrollTo(0, 0); };
+  const okP = bmPkOk(c), books = {}, U = {}; items.forEach(it => { if (it.pk && !okP(it)) return; const b = it.pk ? it.bn : bookOf(it.src), u = bmUnit(it); books[b] = (books[b] || 0) + (c.on.has(u) ? 1 : 0); });
+  if (c.step === 1) items.forEach(it => { const u = bmUnit(it); U[u] = (U[u] || 0) + 1; });
+  const pool = bmPool(items, c), k = bmCount(pool, c), got = pool.ex.length + pool.tb.length + pool.mk.length, same = c.parts.length && c.sig === bmSig(c, k.n);
   const seg = (vals, cur, set) => h('div', { class: 'seg' }, vals.map(([v, t]) => h('button', { type: 'button', class: cur === v ? 'on' : '', 'aria-pressed': cur === v ? 'true' : 'false', onclick: () => { set(v); render(); } }, t)));
   const F = (t, ...k) => h('div', { class: 'bmF' }, h('b', {}, t), ...k);
-  const box = h('div', { class: 'exam' }, h('div', { class: 'extop' }, h('div', { class: 'exL' }, h('button', { type: 'button', class: 'exback', onclick: () => { S.tab = 'home'; if (c.saved) S.bm = null; render(); window.scrollTo(0, 0); } }, '← 나가기')), h('div', { class: 'exT' }, h('b', {}, '교재 만들기')), h('div', { class: 'exR' })));
+  const box = h('div', { class: 'exam' }, h('div', { class: 'extop' }, h('div', { class: 'exL' }, h('button', { type: 'button', class: 'exback', onclick: () => { S.tab = 'home'; if (c.saved) S.bm = null; render(); window.scrollTo(0, 0); } }, '← 나가기')), h('div', { class: 'exT' }, h('b', {}, '교재 만들기')), h('div', { class: 'exR' })),
+    h('div', { class: 'stepper bmSt' }, ['단원', '자료', '교재 모양', '확인'].map((t, i) => { const n = i + 1, can = n === c.step || (n === 1) || (n === 2 && c.step > 1) || (n === 2 && c.on.size) || (n === 3 && got && c.step > 1) || (n === 4 && same); return h('button', { type: 'button', class: 'sp' + (n === c.step ? ' on' : ''), 'aria-current': n === c.step ? 'step' : null, disabled: can ? null : 'disabled', onclick: () => go(n) }, h('i', {}, n), t); })));
+  /* 단계 아래 줄: 왼쪽 이전, 오른쪽 다음 (늘 보이게) */
+  const nav = (back, next) => h('div', { class: 'exnav stick' }, back ? h('button', { type: 'button', class: 'ghost', style: 'padding:0 20px', onclick: () => go(c.step - 1) }, back) : h('span'), next);
+  const nxt = (t, ok, f) => h('button', { type: 'button', class: 'primary', style: 'padding:0 26px', disabled: ok ? null : 'disabled', onclick: f }, t);
   if (S.toast) box.append(h('div', { class: 'warn', style: 'text-align:center;font-size:15px' }, S.toast));
   if (c.step === 1) {
-    const allB = Object.keys(books), txB = allB.filter(b => !examMeta(b) && !PKB.includes(b)).sort((a, b) => shortBook(a).localeCompare(shortBook(b), 'ko')), exB = allB.filter(b => examMeta(b)), { XM, L: exL, bar } = exPick(exB);
-    const row = (b, name, sub) => h('label', { class: 'bmR' + (c.src.has(b) ? ' on' : ''), title: b }, h('input', { type: 'checkbox', class: 'scb', checked: c.src.has(b) ? 'checked' : null, onchange: e => { e.target.checked ? c.src.add(b) : c.src.delete(b); render(); } }), h('span', {}, name, sub ? h('small', {}, sub) : null), h('span', { class: 'bmN' }, (books[b] || 0).toLocaleString() + '문제'));
-    const grp = (t, list) => h('label', { class: 'bmGh' }, scopeBoxAll(list, c, t), t);
-    const pickAll = [...txB, ...exL], srcAll = pickAll.length && pickAll.every(b => c.src.has(b));   /* v12-10.192 원태 '모두 선택 버튼' */
-    const left = h('div', { class: 'card bmSrc' }, h('div', { class: 'exh2' }, h('b', {}, '1. 섞을 자료 고르기'), pickAll.length ? h('button', { type: 'button', class: 'mini bmAll', onclick: () => { pickAll.forEach(b => srcAll ? c.src.delete(b) : c.src.add(b)); render(); } }, srcAll ? '모두 해제' : '모두 선택') : null),
-      txB.length ? h('div', { class: 'bmG' }, grp('문제집', txB), txB.map(b => row(b, shortBook(b)))) : null,
-      h('div', { class: 'bmG' }, exB.length ? grp('내신 기출', exL) : h('div', { class: 'bmGh', style: 'cursor:default' }, '내신 기출'), exB.length > 1 ? bar : null,
-        exB.length ? exL.map(b => { const m = XM.get(b); return row(b, exName(b), [m.y && m.y + '년', m.gk && '고' + m.gk, m.tk].filter(Boolean).join(' · ')); }) : h('div', { class: 'bkNone', style: 'font-size:16px;padding:16px 0' }, '아직 읽은 시험지가 없어요'),
-        exB.length && !exL.length ? h('div', { class: 'bkNone', style: 'font-size:16px;padding:16px 0' }, '고른 조건에 맞는 시험지가 없어요') : null),
-      bmMock(c, row, grp));
-    const pool = bmPool(items, c), k = bmCount(pool, c), got = pool.ex.length + pool.tb.length + pool.mk.length, have = Math.min(BM_MAX, got), set = n => { c.n = Math.max(1, Math.min(have || 1, n)); render(); };
-    const U = {}; pool.all.forEach(it => { const u = bmUnit(it); U[u] = (U[u] || 0) + 1; }); const ord = bmUnitOrd(), us = Object.keys(U).sort((a, b) => ord(a) - ord(b));
-    const right = h('div', { class: 'card exB2' }, h('div', { class: 'exh2' }, h('b', {}, '2. 교재 모양')));
-    if (!c.src.size) right.append(h('div', { class: 'exguide' }, '왼쪽에서 섞을 자료를 고르세요'));
-    else { const quick = [20, 30, 50, 100].filter(v => v < have); right.append(
-      us.length > 1 ? F('넣을 단원', h('div', { class: 'bmU' }, us.map(u => { const on = !c.off.has(u); return h('button', { type: 'button', class: 'bkc' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: () => { on ? c.off.add(u) : c.off.delete(u); render(); } }, u, h('span', {}, U[u])); }))) : '',
+    const G = {}; P.tree.forEach(u => { if (U[u.unit]) { const L = G[uSj(u)] = G[uSj(u)] || []; if (!L.includes(u.unit)) L.push(u.unit); } });
+    Object.keys(U).forEach(u => { if (u === BM_NOU || Object.values(G).some(L => L.includes(u))) return; const k = Object.keys(CODE_UNIT).find(c => CODE_UNIT[c] === u), s = (k && E.subjectOf(k)) || P.subject; (G[s] = G[s] || []).push(u); });   /* 내 유형 트리에 없는 단원(시험지에만 있는 과목) */
+    const sj = Object.keys(G).sort((a, b) => SJ_ORDER.indexOf(a) - SJ_ORDER.indexOf(b)), every = L => L.every(u => c.on.has(u)), flip = L => { const off = every(L); L.forEach(u => off ? c.on.delete(u) : c.on.add(u)); render(); };
+    const blk = (t, L) => h('div', { class: 'bmSj' }, h('button', { type: 'button', class: 'bmSjh', 'aria-pressed': every(L) ? 'true' : 'false', 'aria-label': t + (every(L) ? ' 모두 해제' : ' 모두 선택'), onclick: () => flip(L) }, t, h('span', {}, every(L) ? '모두 해제' : '모두 선택')),
+      h('div', { class: 'bmU' }, L.map(u => { const on = c.on.has(u); return h('button', { type: 'button', class: 'bkc' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: () => { on ? c.on.delete(u) : c.on.add(u); render(); } }, u, h('span', {}, U[u].toLocaleString())); })));
+    const any = sj.length || U[BM_NOU];
+    box.append(h('div', { class: 'card bmOne' }, h('div', { class: 'exh2' }, h('b', {}, '1. 단원 고르기')),
+      any ? [...sj.map(x => blk(SJN[x] || x, G[x])), U[BM_NOU] ? blk('그 밖', [BM_NOU]) : null] : h('div', { class: 'bkNone', style: 'font-size:16px;padding:28px 0' }, '단원이 나뉜 문제가 아직 없어요'),
+      nav(null, nxt('다음: 자료 →', c.on.size || !any, () => go(2))))); return box; }
+  if (c.step === 2) {
+    const allB = Object.keys(books), txB = allB.filter(b => !examMeta(b) && !PKB.includes(b)).sort((a, b) => !books[a] - !books[b] || shortBook(a).localeCompare(shortBook(b), 'ko')), exB = allB.filter(b => examMeta(b)), { XM, L: exL, bar } = exPick(exB);
+    const row = (b, name, sub) => h('label', { class: 'bmR' + (c.src.has(b) && books[b] ? ' on' : '') + (books[b] ? '' : ' zero'), title: b }, h('input', { type: 'checkbox', class: 'scb', disabled: books[b] ? null : 'disabled', checked: c.src.has(b) && books[b] ? 'checked' : null, onchange: e => { e.target.checked ? c.src.add(b) : c.src.delete(b); render(); } }), h('span', {}, name, sub ? h('small', {}, sub) : null), h('span', { class: 'bmN' }, (books[b] || 0).toLocaleString() + '문제'));
+    /* v12-10.200 원태 '아직까지 목록이 그대로 보여': 세 묶음이 한 줄로 길게 이어져 모의고사가 맨 아래에 묻힘 → 탭 셋, 고른 탭 목록만. 탭 옆 파란 숫자 = 그 탭에서 고른 수, [모두 선택]은 보고 있는 탭만 */
+    const T = [['tb', '문제집', txB], ['ex', '내신 기출', exB], ['mk', '모의고사 기출', PKB]], cur = T.some(t => t[0] === c.tab) ? c.tab : txB.length ? 'tb' : exB.length ? 'ex' : 'mk';
+    const exW = items.filter(it => bmIsEx(it) && !it.eu).length;   /* 아직 단원을 안 붙인 내신 문제 */
+    const see = (cur === 'tb' ? txB : cur === 'ex' ? exL : PKB).filter(b => books[b]), pkR = pkOn() && PACK.length > 0, srcAll = see.length > 0 && see.every(b => c.src.has(b)), none = t => h('div', { class: 'bkNone', style: 'font-size:16px;padding:28px 0' }, t);
+    box.append(h('div', { class: 'card bmOne' }, h('div', { class: 'exh2' }, h('b', {}, '2. 자료 고르기')),
+      h('div', { class: 'extabs bmTabs', role: 'tablist' }, T.map(([k, t, L]) => { const n = L.filter(b => c.src.has(b) && books[b]).length; return h('button', { type: 'button', role: 'tab', class: k === cur ? 'on' : '', 'aria-selected': k === cur ? 'true' : 'false', onclick: () => { c.tab = k; render(); } }, t, n ? h('span', { class: 'bmTn', 'aria-label': n + '개 고름' }, n) : null); })),
+      cur === 'ex' && exB.length > 1 ? bar : cur === 'mk' && pkR ? bmPkBar(c) : null,
+      cur === 'ex' && exW ? h('div', { class: 'note bmEn' }, '단원을 붙이는 중이에요 · ' + exW + '문제 남음') : null,
+      see.length > 1 ? h('button', { type: 'button', class: 'mini bmAll', onclick: () => { see.forEach(b => srcAll ? c.src.delete(b) : c.src.add(b)); render(); } }, srcAll ? '모두 해제' : '모두 선택') : null,
+      h('div', { class: 'bmG' }, cur === 'tb' ? (txB.length ? txB.map(b => row(b, shortBook(b))) : none('아직 읽은 문제집이 없어요'))
+        : cur === 'ex' ? (exL.length ? exL.map(b => { const m = XM.get(b); return row(b, exName(b), [m.y && m.y + '년', m.gk && '고' + m.gk, m.tk].filter(Boolean).join(' · ')); }) : none(exB.length ? '고른 조건에 맞는 시험지가 없어요' : '아직 읽은 시험지가 없어요'))
+        : pkR ? [row(PKB[0], PKN[PKB[0]], '평가원'), row(PKB[1], PKN[PKB[1]], '교육청')] : bmPkSt()),
+      nav('← 단원', nxt('다음: 교재 모양 →', got, () => go(3))))); return box; }
+  if (c.step === 3) {
+    const have = Math.min(BM_MAX, got), set = n => { c.n = Math.max(1, Math.min(have || 1, n)); render(); }, quick = [20, 30, 50, 100].filter(v => v < have);
+    box.append(h('div', { class: 'card bmOne bmS3' }, h('div', { class: 'exh2' }, h('b', {}, '3. 교재 모양 고르기')),
       F('문제 수', h('div', { class: 'bigstep' }, h('button', { type: 'button', 'aria-label': '10문제 줄이기', onclick: () => set(k.n % 10 ? k.n - k.n % 10 : k.n - 10) }, '−'), h('b', {}, k.n, h('span', {}, '문제')), h('button', { type: 'button', 'aria-label': '10문제 늘리기', onclick: () => set(k.n - k.n % 10 + 10) }, '+')),
-        h('div', { class: 'seg bmQuick' }, [...quick.map(v => h('button', { type: 'button', class: k.n === v ? 'on' : '', onclick: () => set(v) }, v + '문제')), h('button', { type: 'button', class: k.n >= have ? 'on' : '', onclick: () => set(have) }, (have < got ? '가장 많이 ' : '전부 ') + have)])),
+        h('div', { class: 'seg bmQuick' }, [...quick.map(v => h('button', { type: 'button', class: k.n === v ? 'on' : '', onclick: () => set(v) }, v + '문제')), h('button', { type: 'button', class: k.n >= have ? 'on' : '', onclick: () => set(have) }, (have < got ? '가장 많이 ' : '전부 ') + have)]),
+        h('div', { class: 'note' }, [k.t && '문제집 ' + k.t, k.e && '내신 ' + k.e, k.m && '모의고사 ' + k.m].filter(Boolean).join(' + '))),
       F('묶는 방법', seg([['모두 섞기', '모두 섞기'], ['단원별', '단원별']], c.group, v => { c.group = v; })),
-      h('div', { class: 'exsum' }, h('b', {}, [k.t && '문제집 ' + k.t, k.e && '내신 ' + k.e, k.m && '모의고사 ' + k.m].filter(Boolean).join(' + ') || '고른 조건에 맞는 문제가 없어요'), c.group === '단원별' && k.e ? h('span', { class: 'note' }, "내신 문제는 단원이 없어 맨 뒤 '내신 기출' 장에 모여요") : null),
-      h('button', { type: 'button', class: 'primary exgo', disabled: k.n ? null : 'disabled', onclick: () => { bmDraw(items, c); render(); window.scrollTo(0, 0); } }, '교재 만들기 →')); }
-    box.append(h('div', { class: 'exgrid' }, left, right)); return box; }
-  /* 2단계 */
+      F('한 쪽에', seg(EX_PER.map(n => [n, n ? n + '문제' : '빈틈없이']), c.per, v => { c.per = v; c.saved = 0; })),
+      h('div', { class: 'exc2' }, F('교재 이름', h('input', { class: 'txt', value: c.title, maxlength: 40, placeholder: '교재', 'aria-label': '교재 이름', oninput: e => { c.title = e.target.value; c.saved = 0; } })), F('표지에 넣을 학원 이름', h('input', { class: 'txt', value: c.aca, maxlength: 30, placeholder: '비워 두면 넣지 않아요', 'aria-label': '학원 이름', oninput: e => { c.aca = e.target.value; c.saved = 0; LS.setItem(BM_ACA, c.aca.trim()); } }))),
+      nav('← 자료', nxt('교재 만들기 →', k.n, () => { if (!same) bmDraw(items, c); go(4); })))); return box; }
+  /* 4단계 */
   const by = new Map(items.map(it => [it.id, it])), P2 = c.parts.map(p => ({ p, its: p.ids.map(id => by.get(id)).filter(Boolean) })), all = P2.flatMap(x => x.its), nKey = all.filter(it => !String(it.key || '').trim()).length;
-  const bk = () => ({ parts: c.parts.map(p => ({ name: p.name, n: p.ids.length })), src: [...c.src], off: [...c.off], group: c.group, n: c.n, ex: c.ex, pk: c.pk, aca: c.aca.trim() }), ids = () => c.parts.flatMap(p => p.ids), title = () => c.title.trim() || '교재';
+  const bk = () => ({ parts: c.parts.map(p => ({ name: p.name, n: p.ids.length })), src: [...c.src], on: [...c.on], group: c.group, n: c.n, ex: c.ex, pk: c.pk, aca: c.aca.trim() }), ids = () => c.parts.flatMap(p => p.ids), title = () => c.title.trim() || '교재';
   const say = t => { S.toast = t; render(); setTimeout(() => { S.toast = null; render(); }, 2400); };
   const drop = (p, id) => { c.saved = 0; p.ids = p.ids.filter(x => x !== id); c.parts = c.parts.filter(x => x.ids.length); render(); };
-  const swap = (p, it) => { const used = new Set(ids()), pool = bmPool(items, c), L = (it.pk ? pool.mk : bmIsEx(it) ? pool.ex : pool.tb).filter(x => !used.has(x.id)), u = bmUnit(it), same = x => bmIsEx(it) || bmUnit(x) === u;
+  const swap = (p, it) => { const used = new Set(ids()), pool = bmPool(items, c), L = (it.pk ? pool.mk : bmIsEx(it) ? pool.ex : pool.tb).filter(x => !used.has(x.id)), u = bmUnit(it), same = x => bmUnit(x) === u;
     const alt = L.find(x => same(x) && diffOf(x) === diffOf(it)) || L.find(same) || (c.group === '단원별' ? null : L[0]); if (!alt) return say('바꿀 문제가 더 없어요'); c.saved = 0; p.ids = p.ids.map(x => x === it.id ? alt.id : x); render(); };
   const save = () => { const d = new Date(), I = ids(), ex = { id: 'x' + Date.now().toString(36), name: title().slice(0, 40), date: (d.getMonth() + 1) + '/' + d.getDate(), n: I.length, per: exPer(c.per), ids: I, bk: bk() }; shSave(exams(), ex, c); c.editId = ex.id; c.saved = 1; say('저장했어요. 문제 은행 첫 화면에 있어요'); };
   let no = 0;
-  box.append(h('div', { class: 'card', style: 'gap:16px' },
-      h('div', { class: 'exc2' }, F('교재 이름', h('input', { class: 'txt', value: c.title, maxlength: 40, placeholder: '교재', 'aria-label': '교재 이름', oninput: e => { c.title = e.target.value; } })), F('표지에 넣을 학원 이름', h('input', { class: 'txt', value: c.aca, maxlength: 30, placeholder: '비워 두면 넣지 않아요', 'aria-label': '학원 이름', oninput: e => { c.aca = e.target.value; LS.setItem(BM_ACA, c.aca.trim()); } }))),
-      F('한 쪽에', seg(EX_PER.map(n => [n, n ? n + '문제' : '빈틈없이']), c.per, v => { c.per = v; }))),
-    h('div', { class: 'exsum' }, h('b', {}, all.length + '문제'), nKey ? h('span', { class: 'note' }, '정답이 없는 문제 ' + nKey + '개는 빠른 정답에 –로 나와요') : null),
+  box.append(h('div', { class: 'exsum' }, h('b', {}, title() + ' · ' + all.length + '문제'), h('button', { type: 'button', class: 'mini', onclick: () => { bmDraw(items, c); render(); } }, '다시 뽑기'), nKey ? h('span', { class: 'note' }, '정답이 없는 문제 ' + nKey + '개는 빠른 정답에 –로 나와요') : null),
     ...P2.map(({ p, its }, pi) => { const on = c.open === pi, a = no + 1, e = its.filter(bmIsEx).length, m = its.filter(it => it.pk).length; no += its.length;
       return h('div', { class: 'card bmP' }, h('button', { type: 'button', class: 'bmPh', 'aria-expanded': on ? 'true' : 'false', onclick: () => { c.open = on ? null : pi; render(); } }, (on ? '▾ ' : '▸ ') + p.name, h('span', {}, its.length + '문제' + (e && e < its.length ? ' · 내신 ' + e : '') + (m && m < its.length ? ' · 모의고사 ' + m : ''))),
         on ? h('div', { class: 'bmQs' }, its.map((it, i) => h('div', { class: 'pkrow' }, h('div', { class: 'pkhd' }, h('b', { class: 'pkno' }, a + i), dfTag(it), h('span', { class: 'bmSrcT' }, it.src),
           h('span', { class: 'pkbt' }, h('button', { type: 'button', class: 'mini', onclick: () => swap(p, it) }, '바꾸기'), h('button', { type: 'button', class: 'mini', onclick: () => drop(p, it.id) }, '빼기'))), h('div', { class: 'pkim' }, qBig(it))))) : null); }),
-    h('div', { class: 'card', style: 'position:sticky;bottom:0;z-index:6;padding:14px 20px' }, h('div', { class: 'exnav', style: 'margin:0' }, h('button', { type: 'button', class: 'ghost', style: 'padding:0 18px', onclick: () => go(1) }, '← 다시 고르기'),
+    h('div', { class: 'card', style: 'position:sticky;bottom:0;z-index:6;padding:14px 20px' }, h('div', { class: 'exnav', style: 'margin:0' }, h('button', { type: 'button', class: 'ghost', style: 'padding:0 18px', onclick: () => go(3) }, '← 교재 모양'),
       h('span', { style: 'display:flex;gap:10px' }, h('button', { type: 'button', class: 'ghost', style: 'padding:0 22px', disabled: all.length ? null : 'disabled', onclick: save }, '저장'), h('button', { type: 'button', class: 'primary', style: 'padding:0 24px', disabled: all.length ? null : 'disabled', onclick: () => bmPdf(title(), ids(), bk(), c.per) }, 'PDF 받기')))));
   return box; }
-/* 모의고사 기출 묶음: 처음엔 꺼짐, [모두 선택]에도 안 들어감. 고르면 과목·학년·연도 고르기가 나옴 */
-function bmMock(c, row, grp) { const f = c.pk, on = PKB.some(b => c.src.has(b)), t = '모의고사 기출', hd = h('div', { class: 'bmGh', style: 'cursor:default' }, t), say = (...k) => h('div', { class: 'bmG' }, hd, h('div', { class: 'bkNone bmPkSt' }, ...k));
-  if (!pkOn()) return say(h('span', {}, '지금은 빼 두었어요'), h('button', { type: 'button', class: 'mini', onclick: () => pkSet(true) }, '넣기'));
-  if (!PACK.length) return LP.err ? say(h('span', {}, '받지 못했어요'), h('button', { type: 'button', class: 'mini', onclick: () => pkSet(true) }, '다시 받기')) : say('불러오는 중');
-  const sel = (k, lab, vals) => h('select', { class: 'exfS' + (f[k] ? ' on' : ''), 'aria-label': '모의고사 ' + lab, onchange: e => { f[k] = e.target.value; render(); } }, h('option', { value: '' }, lab + ' 전체'), ...vals.map(([v, x]) => h('option', { value: v, selected: f[k] === v ? 'selected' : null }, x)));
-  return h('div', { class: 'bmG' }, grp(t, PKB), on ? h('div', { class: 'xsel' }, sel('s', '과목', SJ_ORDER.filter(s => SJN[s]).map(s => [s, SJN[s]])), sel('g', '학년', ['고1', '고2', '고3'].map(g => [g, g])), sel('y', '연도', ['3', '5', '10'].map(n => [n, '최근 ' + n + '년']))) : null,
-    row(PKB[0], PKN[PKB[0]], '평가원'), row(PKB[1], PKN[PKB[1]], '교육청')); }
-/* 묶음 머리 체크칸: 보이는 것 모두 고르기/빼기 */
-function scopeBoxAll(list, c, label) { const n = list.filter(b => c.src.has(b)).length, i = h('input', { type: 'checkbox', class: 'scb', 'aria-label': label + ' 모두 고르기', checked: n && n === list.length ? 'checked' : null, onchange: e => { list.forEach(b => e.target.checked ? c.src.add(b) : c.src.delete(b)); render(); } }); i.indeterminate = n > 0 && n < list.length; return i; }
+/* 모의고사 기출 탭: 처음엔 아무것도 안 고름. 학년·연도로(과목은 1단계 단원이 정함) 좁힘 / 기출팩이 없을 때 안내 */
+function bmPkBar(c) { const f = c.pk, sel = (k, lab, vals) => h('select', { class: 'exfS' + (f[k] ? ' on' : ''), 'aria-label': '모의고사 ' + lab, onchange: e => { f[k] = e.target.value; render(); } }, h('option', { value: '' }, lab + ' 전체'), ...vals.map(([v, x]) => h('option', { value: v, selected: f[k] === v ? 'selected' : null }, x)));
+  return h('div', { class: 'xsel' }, sel('g', '학년', ['고1', '고2', '고3'].map(g => [g, g])), sel('y', '연도', ['3', '5', '10'].map(n => [n, '최근 ' + n + '년']))); }
+function bmPkSt() { const say = (...k) => h('div', { class: 'bkNone bmPkSt' }, ...k), on = t => h('button', { type: 'button', class: 'mini', onclick: () => pkSet(true) }, t);
+  return !pkOn() ? say(h('span', {}, '지금은 빼 두었어요'), on('넣기')) : LP.err ? say(h('span', {}, '받지 못했어요'), on('다시 받기')) : say('불러오는 중'); }
 function shState() { return S.sh = S.sh || { sel: null, pick: new Set(), due: shDay(Date.now() + 3 * 864e5), stu: null, asg: null, err: '', msg: '', busy: false }; }
 function renderSheets() { const L0 = exams(), ST = shState();
   if (!ST.stu && !ST.loading) { ST.loading = 1; setTimeout(() => { ST.loading = 0; shLoad(); }, 0); }   /* v12-10.140 로그인 전엔 shLoad가 바로 render()를 불러 화면이 두 번 그려졌음 → 다음 틈에 */
