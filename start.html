@@ -1644,7 +1644,7 @@ function renderTree(items) {
   const top = h('div', { class: 'card tvTop' }, num(n(items.length), '문제'), num(n(books), '문제집'), num(n(sjs.filter(g => g.n).length), '과목'), num(n(nTy), '유형'),
     none || st.chk ? h('div', { class: 'tvTodo' }, none ? h('button', { type: 'button', class: 'mini', onclick: () => { S.sel = { big: 'set' }; render(); } }, '유형 안 정한 문제 ' + n(none) + '개 정하기') : null, st.chk ? h('button', { type: 'button', class: 'mini', onclick: () => { S.sel = { big: 'chk' }; render(); } }, '확인 필요 ' + n(st.chk) + '개 보기') : null) : null);
   const it = (on, label, c, click) => h('button', { type: 'button', class: 'tvIt' + (on ? ' on' : '') + (c ? '' : ' zero'), onclick: click }, h('span', {}, label), h('small', {}, n(c)));
-  const colS = h('div', { class: 'tvCol' }, h('h4', {}, '과목'), ...sjs.map(g => it(g.sj === T.sj, SJN[g.sj] || g.sj, g.n, () => { T.sj = g.sj; T.ui = null; T.tid = null; render(); })));
+  const colS = h('div', { class: 'tvCol' }, h('h4', {}, '과목'), ...sjs.map(g => it(g.sj === T.sj, SJN[g.sj] || g.sj, g.n, () => { T.sj = g.sj; T.ui = null; T.tid = null; if (!lpBuilt(g.sj)) { S.tab = 'learn'; S.lp = { sj: g.sj, first: true, cur: null, newOn: false }; window.scrollTo(0, 0); } render(); })));
   const colU = h('div', { class: 'tvCol' }, h('h4', {}, '단원'), h('div', { class: 'tvList' }, ...G.us.map(ui => it(ui === T.ui, P.tree[ui].unit, uN(P.tree[ui]), () => { T.ui = ui; T.tid = null; render(); }))),
     U ? h('div', { class: 'tvEd' }, h('input', { class: 'tvIn', value: U.unit, 'aria-label': '단원 이름', onkeydown: e => { if (e.key === 'Enter') e.target.nextSibling.firstChild.click(); } }),
       h('div', { class: 'tvBtns' }, h('button', { type: 'button', class: 'mini on', onclick: e => { const v = e.target.closest('.tvEd').querySelector('.tvIn').value.trim(); if (!v || v === U.unit) return; tvFreeze(); U.unit = v; done('단원 이름을 바꿨어요'); } }, '단원 이름 저장'),
@@ -2549,7 +2549,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.181';
+const START_VER = '12-10.182';
 async function updNow() { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -2891,6 +2891,7 @@ function lpApplyOne(sj) { const L = lpSt(sj), by = new Map(LP.hdr.items.map(x =>
     const best = Object.entries(v).sort((a, b) => b[1] - a[1])[0]; if (best) (from[best[0]] = from[best[0]] || []).push(code); });
   const unitOf = t => { const cs = (from[t.id] || []).concat(L.ex.filter(e => e.to === t.id).map(e => (by.get(e.c) || {}).b)).filter(Boolean); const f = {}; cs.forEach(c => { const u = CODE_UNIT[c] || '기타'; f[u] = (f[u] || 0) + 1; }); return (Object.entries(f).sort((a, b) => b[1] - a[1])[0] || ['기타'])[0]; };
   const units = []; L.types.forEach(t => { const un = unitOf(t); let u = units.find(x => x.unit === un); if (!u) units.push(u = { unit: un, sj, types: [] }); u.types.push({ id: t.id, name: t.name, from: from[t.id] || [], made: true }); });
+  { const linked = new Set(Object.values(from).flat()); lpCodes(sj).filter(c => !linked.has(c)).forEach(c => { const un = CODE_UNIT[c] || '기타'; let u = units.find(x => x.unit === un); if (!u) units.push(u = { unit: un, sj, types: [] }); u.types.push({ id: 'SB-' + c, name: E.names[c] || c, from: [c] }); }); }   /* 답·추천으로 못 정한 엔진 유형은 같은 이름 단원 안에 엔진 이름 그대로 (단원이 두 번 보이지 않게) */
   const order = lpCodes(sj).map(c => CODE_UNIT[c]); units.sort((a, b) => order.indexOf(a.unit) - order.indexOf(b.unit));
   P.tree = P.tree.filter(u => uSj(u) !== sj).concat(units); P.splits = Object.assign({}, Object.fromEntries(Object.entries(P.splits || {}).filter(([c]) => E.subjectOf(c) !== sj)), splits);
   L.applied = Date.now(); save(); addRealUnits(); return { n: L.types.length, link: Object.values(from).reduce((a, b) => a + b.length, 0), all: lpCodes(sj).length }; }
@@ -2905,6 +2906,8 @@ function lpSetupSkip() { P.setupSkip = Date.now(); save(); S.lp = null; S.tab = 
 function splitOf(T, it) { const sp = T.splits && it.code && T.splits[it.code]; if (!sp || !it.text) return null; const sc = {};
   sp.forEach(e => { const s = E.simText(it.text, e.text); (sc[e.to] = sc[e.to] || []).push(s); }); const r = Object.entries(sc).map(([to, a]) => [to, a.sort((p, q) => q - p).slice(0, 3).reduce((p, q) => p + q, 0)]).sort((a, b) => b[1] - a[1])[0];
   return r && r[1] > 0.05 ? bigById(T, r[0]) : null; }
+/* v12-10.182 원태 '처음 과목을 선택할 때, 가지고 있는 기출팩으로 유형 트리 만드는거 시작': 내 문제 유형에서 아직 기출로 만들지 않은 과목을 처음 고르면 그 과목 기출 나누기부터 (나중에 하기 = P.learnSkip[과목]) */
+const lpBuilt = sj => !!((P.learn && P.learn[sj] && P.learn[sj].applied) || (P.learnSkip && P.learnSkip[sj]));
 function renderLearn() { const lp = S.lp || (S.lp = { sj: (S.tv && S.tv.sj) || P.subject || 'M1', cur: null, newOn: false }); const su = lp.setup;
   const wrap = h('div', { class: 'lpWrap' }); app.append(wrap);
   if (su && !su.subs.length) {   /* 처음 시작 1단계: 가르치는 과목 */
@@ -2916,18 +2919,18 @@ function renderLearn() { const lp = S.lp || (S.lp = { sj: (S.tv && S.tv.sj) || P
     if (!LP.hdr && !LP.loading) lpLoad(); return; }
   if (su && !su.subs.includes(lp.sj)) lp.sj = su.subs[su.i || 0];
   const sj = lp.sj, si = su ? su.subs.indexOf(sj) : -1;
-  const exit = su ? h('button', { type: 'button', class: 'ghost tvMenu', onclick: () => { su.subs = []; render(); } }, '← 과목 다시 고르기') : h('button', { type: 'button', class: 'ghost tvMenu', onclick: () => { S.tab = 'find'; render(); window.scrollTo(0, 0); } }, '← 내 문제 유형');
-  const sjRow = h('div', { class: 'lpSj' }, ...(su ? su.subs : Object.keys(SJN)).map(k => h('button', { type: 'button', class: k === sj ? 'on' : '', onclick: () => { lp.sj = k; if (su) su.i = su.subs.indexOf(k); lp.cur = null; lp.newOn = false; render(); } }, SJN[k])));
+  const exit = su ? h('button', { type: 'button', class: 'ghost tvMenu', onclick: () => { su.subs = []; render(); } }, '← 과목 다시 고르기') : h('button', { type: 'button', class: 'ghost tvMenu', onclick: () => { if (lp.first) { P.learnSkip = Object.assign({}, P.learnSkip, { [lp.sj]: Date.now() }); save(); } S.tab = 'find'; S.lp = null; render(); window.scrollTo(0, 0); } }, lp.first ? '나중에 하기' : '← 내 문제 유형');
+  const sjRow = h('div', { class: 'lpSj' }, ...(su ? su.subs : lp.first ? [lp.sj] : Object.keys(SJN)).map(k => h('button', { type: 'button', class: k === sj ? 'on' : '', onclick: () => { lp.sj = k; if (su) su.i = su.subs.indexOf(k); lp.cur = null; lp.newOn = false; render(); } }, SJN[k])));
   if (!LP.hdr) { wrap.append(h('div', { class: 'lpBar' }, exit, h('span', { class: 'lpT' }, '기출로 내 유형 만들기')), h('div', { class: 'lpCard' }, LP.err ? h('b', {}, LP.err) : h('b', {}, '기출을 불러오는 중…'), LP.err ? h('button', { type: 'button', class: 'primary', onclick: () => { LP.err = ''; lpLoad(); } }, '다시 해 보기') : null)); if (!LP.err) lpLoad(); return; }
   const L = lpSt(sj), by = new Map(LP.hdr.items.map(x => [x.c, x])), total = LP.hdr.items.filter(x => x.s === sj).length;
   const doneCodes = new Set(L.ex.map(e => (by.get(e.c) || {}).b).filter(Boolean)), allCodes = lpCodes(sj).length;
   const last = su && si === su.subs.length - 1, cover = doneCodes.size >= allCodes;
   const goBtn = su ? h('button', { type: 'button', class: 'primary', onclick: () => { if (last) lpSetupDone(); else { su.i = si + 1; lp.sj = su.subs[su.i]; lp.cur = null; lp.newOn = false; render(); window.scrollTo(0, 0); } } }, last ? '유형 트리 만들기' : '다음 과목 →')
-    : h('button', { type: 'button', class: 'primary', disabled: L.types.length ? null : 'disabled', onclick: () => { if (confirm(SJN[sj] + ' 유형 트리를 지금 만든 내 유형 ' + L.types.length + '개로 바꿀까요?')) lpApply(sj); } }, '트리에 반영');
-  wrap.append(h('div', { class: 'lpBar' }, exit, h('span', { class: 'lpT' }, su ? '우리 학원 유형 만들기' + (su.subs.length > 1 ? ' · ' + (si + 1) + '/' + su.subs.length : '') : '기출로 내 유형 만들기'), goBtn), sjRow,
+    : h('button', { type: 'button', class: 'primary', disabled: L.types.length ? null : 'disabled', onclick: () => { if (lp.first || confirm(SJN[sj] + ' 유형 트리를 지금 만든 내 유형 ' + L.types.length + '개로 바꿀까요?')) { S.lp = null; lpApply(sj); } } }, lp.first ? '유형 트리 만들기' : '트리에 반영');
+  wrap.append(h('div', { class: 'lpBar' }, exit, h('span', { class: 'lpT' }, su ? '우리 학원 유형 만들기' + (su.subs.length > 1 ? ' · ' + (si + 1) + '/' + su.subs.length : '') : lp.first ? SJN[sj] + ' 유형 만들기' : '기출로 내 유형 만들기'), goBtn), sjRow,
     h('div', { class: 'lpProg' }, h('div', { class: 'lpPb' }, h('i', { style: 'width:' + Math.round(doneCodes.size / Math.max(1, allCodes) * 100) + '%' })),
       h('span', {}, cover ? '이 과목 기출 유형을 모두 봤어요 · 더 나누려면 계속 넣어 주세요' : '엔진 유형 ' + doneCodes.size + ' / ' + allCodes + ' · 내 유형 ' + L.types.length + '개 · 답한 기출 ' + L.ex.length)),
-    su ? h('button', { type: 'button', class: 'link dim', style: 'align-self:center', onclick: lpSetupSkip }, '나중에 하기') : null);
+    ...(su ? [h('button', { type: 'button', class: 'link dim', style: 'align-self:center', onclick: lpSetupSkip }, '나중에 하기')] : []));
   let it = lp.cur ? by.get(lp.cur) : null; if (!it || it.s !== sj) { it = lpNext(sj); lp.cur = it ? it.c : null; }
   if (!it) { wrap.append(h('div', { class: 'lpCard' }, h('b', {}, '이 과목 기출을 모두 봤어요'), h('span', {}, '[트리에 반영]을 눌러 주세요'))); return; }
   const imgBox = h('div', { class: 'lpImg' }); const u0 = LP.img.get(it.c); if (u0) imgBox.append(h('img', { src: u0, alt: '기출 문제' })); else { imgBox.append(h('span', { class: 'note' }, '그림 받는 중…')); lpImgUrl(it).then(u => { if (!imgBox.isConnected) return; imgBox.innerHTML = ''; imgBox.append(u ? h('img', { src: u, alt: '기출 문제' }) : h('span', { class: 'note' }, lpSum(it.c) || '그림을 받지 못했어요')); }).catch(() => { imgBox.innerHTML = ''; imgBox.append(h('span', { class: 'note' }, lpSum(it.c) || '그림을 받지 못했어요')); }); }
