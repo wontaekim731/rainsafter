@@ -33,6 +33,10 @@ h1{margin:0;font-size:28px;font-weight:900;line-height:1.3}.sub{margin:8px 0 0;f
 .opt .t{flex:1;display:flex;flex-direction:column;gap:3px}.opt .t b{font-size:17px}.opt .t span{font-size:13px;color:#64748B}
 .opt .go{color:#94A3B8;font-size:20px}
 .card{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.rtLine{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 20px;text-align:center}.rtBtns{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.rtCard{display:flex;flex-direction:column;gap:12px;padding:16px 20px}.rtTop{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}.rtTwo{display:grid;grid-template-columns:1fr 1fr;gap:24px}.rtTwo>div{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}.rtTwo>div+div{border-left:1px solid #E2E8F0;padding-left:24px}.rtImg{max-width:100%;height:auto;background:#fff}
+.rtEdit{align-self:stretch;width:100%;display:flex;flex-direction:column;gap:8px;align-items:center}.rtEd{width:100%;box-sizing:border-box;font:14px/1.6 ui-monospace,Consolas,monospace;padding:10px 12px;border:1px solid #CBD5E1;border-radius:10px;resize:vertical}
+@media(max-width:800px){.rtTwo{grid-template-columns:1fr}.rtTwo>div+div{border-left:0;padding-left:0;border-top:1px solid #E2E8F0;padding-top:14px}}
 .ptext{font-size:18px;line-height:1.9;display:block}.ptext.sm{font-size:15px}.katex{font-size:1.08em}
 .labels{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;border-top:1px solid #F1F5F9;padding-top:14px}
 .lab{flex:1 1 200px;display:flex;flex-direction:column;gap:5px;border-radius:12px;padding:12px 14px;background:#F8FAFC}
@@ -1143,6 +1147,7 @@ html.tm .ttabs{background:var(--bg);border-bottom-color:var(--line)}html.tm .tse
 <div class="wrap" id="app"></div>
 <link rel="stylesheet" href="lib/katex-0.16.47/katex.min.css">
 <script src="lib/katex-0.16.47/katex.min.js"></script>
+<script src="lib/retype/retype.js"></script>
 <script src="lib/qlear-engine.js"></script>
 <script src="lib/pdf.min.js"></script>
 <script>
@@ -1267,7 +1272,7 @@ function pcCacheDb() { return new Promise((ok, no) => { const r = indexedDB.open
 async function pcCache(L) { try { const d = await pcCacheDb(); const v = await new Promise((ok, no) => { const t = d.transaction('kv', L ? 'readwrite' : 'readonly'), st = t.objectStore('kv'); if (L) { st.put(L, 'items'); st.put(Date.now(), 'at'); t.oncomplete = () => ok(L); } else { const q = st.get('items'), a = st.get('at'); t.oncomplete = () => { PC_CACHE_AT = a.result || 0; ok(q.result || null); }; } t.onerror = () => no(t.error); }); d.close(); return v; } catch (e) { return null; } }
 var REAL_AT = 0, PC_CACHE_AT = 0, REAL_CACHED = false, REAL_DONE = false;
 async function loadReal() { try { REAL_AT = Date.now(); let L; REAL_CACHED = false; if (typeof PCON !== 'undefined' && PCON) { L = await pcFetch('/items'); if (L && L.length) pcCache(L); } else if (LS.getItem('qlear.pc') === '1' && window.self === window.top) { L = (await pcCache()) || []; REAL_CACHED = L.length > 0; } else { const d = await qbankOpen(); L = await new Promise((ok, no) => { const q = d.transaction('items').objectStore('items').getAll(); q.onsuccess = () => ok(q.result || []); q.onerror = () => no(q.error); }); d.close(); }
-    REAL = L.filter(x => x.th && x.fk !== 'concept' && x.fk !== 'blank').sort((a, b) => String(a.book).localeCompare(String(b.book), 'ko') || a.page - b.page || (+a.q || 0) - (+b.q || 0)).map(x => ({ id: x.id, src: (x.bname || '') + ' p.' + x.page + ' ' + (x.qn || x.q) + '번', text: '', code: x.eng && x.eng[0] ? x.eng[0][0] : '', img: x.th, key: x.key || '', unit: x.unit || '', bn: String(x.bname || '').normalize('NFC'), pg: +x.page || 0, real: 1, chk: x.eng && x.eng.length && x.chk ? 1 : 0, bt: x.bt || '', fixB: x.engSrc === 'book' ? 1 : 0, bw: x.box && x.box.right > x.box.left ? x.box.right - x.box.left : 0, thk: +x.thk || 0, hq: +x.hq || 0, diff: x.df || '', dfw: x.dfw || '', dfv: +x.dfv || 0, eu: x.eu || null })); const c = {}; REAL.forEach(it => { const sj = it.code && E.subjectOf(it.code); if (sj) c[sj] = (c[sj] || 0) + 1; }); pickSubject(c, '잘라 낸 문제'); addRealUnits(); } catch (e) { console.warn('[bank] 진짜 문제 읽기 실패', e); } }
+    REAL = L.filter(x => x.th && x.fk !== 'concept' && x.fk !== 'blank').sort((a, b) => String(a.book).localeCompare(String(b.book), 'ko') || a.page - b.page || (+a.q || 0) - (+b.q || 0)).map(x => ({ id: x.id, src: (x.bname || '') + ' p.' + x.page + ' ' + (x.qn || x.q) + '번', text: '', code: x.eng && x.eng[0] ? x.eng[0][0] : '', img: x.th, key: x.key || '', unit: x.unit || '', bn: String(x.bname || '').normalize('NFC'), pg: +x.page || 0, no: x.qn || x.q, real: 1, chk: x.eng && x.eng.length && x.chk ? 1 : 0, bt: x.bt || '', fixB: x.engSrc === 'book' ? 1 : 0, bw: x.box && x.box.right > x.box.left ? x.box.right - x.box.left : 0, thk: +x.thk || 0, hq: +x.hq || 0, diff: x.df || '', dfw: x.dfw || '', dfv: +x.dfv || 0, eu: x.eu || null })); const c = {}; REAL.forEach(it => { const sj = it.code && E.subjectOf(it.code); if (sj) c[sj] = (c[sj] || 0) + 1; }); pickSubject(c, '잘라 낸 문제'); addRealUnits(); if (window.RETYPE) { await RETYPE.ready; RETYPE.apply(REAL); } } catch (e) { console.warn('[bank] 진짜 문제 읽기 실패', e); } }
 loadReal().then(() => { const was = REAL_DONE; REAL_DONE = true; if (REAL_CACHED || !was) try { if (S.view === 'bank') render(); } catch (e) {} });
 
 /* ── 수식: 글 속 $…$ 를 KaTeX로 그림 (KaTeX가 없으면 글 그대로) ── */
@@ -2450,13 +2455,13 @@ function renderCollect() {
       return h('div', { class: 'twin' }, h('b', {}, w), base ? h('span', { class: 'fix', style: 'background:#EEF2FF;color:#2F5BFF' }, '기준 문제집') : null,
         h('span', { class: 'note' }, inn ? '예시 ' + books[w].length + '문제 · 유형으로 나눔' : '아직 안 넣음'),
         h('span', { style: 'margin-left:auto;display:flex;gap:6px;align-items:center' }, inn ? h('button', { type: 'button', class: 'mini' + (P.bookLabels && P.bookLabels[w] ? '' : ' on'), onclick: () => { S.labelBook = w; S.rows = null; render(); } }, P.bookLabels && P.bookLabels[w] ? '유형 라벨 ✓' : '유형 라벨') : h('button', { type: 'button', class: 'mini on', disabled: S.adding ? 'disabled' : null, onclick: () => add(w) }, '넣기'))); })));
-  if (!S.files && !S.walk) box.append(pkLine());
+  if (!S.files && !S.walk) { const rl = rtLine(); if (rl) box.append(rl); box.append(pkLine()); }
   if (!EMPTY && coll.length > 1 && !realOf(subj).length) box.append(h('button', { type: 'button', class: 'primary', onclick: () => { S.tab = 'find'; render(); } }, '모은 문제 보러 가기 →'));
   app.append(box);
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.210';
+const START_VER = '12-10.211';
 async function updNow(stu) { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -3037,6 +3042,37 @@ function renderLearn() { const lp = S.lp || (S.lp = { sj: (S.tv && S.tv.sj) || P
     h('div', { class: 'lpFoot' }, h('button', { type: 'button', class: 'mini', disabled: L.ex.length ? null : 'disabled', onclick: () => lpUndo(sj) }, '← 이전'), h('button', { type: 'button', class: 'mini', onclick: () => { L.skip.push(it.c); lp.cur = null; lp.newOn = false; save(); render(); } }, '건너뛰기'),
       h('button', { type: 'button', class: 'primary lpPut', disabled: sel.size ? null : 'disabled', onclick: go }, sel.size > 1 ? sel.size + '개 유형에 넣기' : '넣기'))));
   if (lp.newOn) setTimeout(() => { const i = wrap.querySelector('.lpNew input'); if (i) { i.focus(); i.select(); } }, 0); }
+/* ── 다시 만들기 (v12-10.211) 원태 '문제 자르고, 내 문제 은행 양식으로 다시 만들어야 할 것 같은데' → 카드 '모든 문제를 AI로' → '구독되어 있는 클로드로 활용 하는게 나으려나':
+   AI 키 없이, Claude 프로젝트에서 다시 만든 파일을 내 자료에서 넣음 (lib/retype/retype.js). 넣은 문제는 찾기·문제 만들기·교재·PDF·보내기에 모두 새 그림으로 나오고, 원본은 남아 언제든 되돌림 ── */
+if (window.RETYPE) RETYPE.on = () => { if (S.view === 'bank') render(); };
+async function rtLoad(J, bn) { S.rtAsk = null; S.rtMsg = '넣는 중'; render(); let t0 = 0;
+  try { const R = await RETYPE.load(J, bn, shortBook, (i, n) => { if (Date.now() - t0 > 400) { t0 = Date.now(); const e = document.getElementById('rtMsg'); if (e) e.textContent = '넣는 중 ' + Math.round(i / n * 100) + '%'; } });
+    if (R.ask) { S.rtMsg = null; S.rtAsk = { J, L: R.ask }; return render(); }
+    S.rtMsg = [R.ok ? R.ok + '문제를 바꿨어요' : '', R.chk ? R.chk + '문제는 확인이 필요해요' : '', R.kept ? '직접 정한 ' + R.kept + '문제는 그대로 뒀어요' : '', R.miss.length ? '내 자료에 없는 문제 ' + R.miss.length + '개: ' + R.miss.slice(0, 5).join(', ') + (R.miss.length > 5 ? ' …' : '') : ''].filter(Boolean).join(' · ') || '바꿀 문제가 없어요';
+    if (R.ok || R.chk) { S.rt = { f: R.chk ? 'chk' : 'ok' }; } }
+  catch (e) { console.warn('[retype]', e); S.rtMsg = '넣지 못했어요: ' + (e && e.message || e); } render(); }
+function rtPickFile() { const inp = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none' }); inp.addEventListener('change', async () => { const f = inp.files[0]; inp.remove(); if (!f) return; let J = null; try { J = JSON.parse(await f.text()); } catch (e) {} rtLoad(J); }); document.body.append(inp); inp.click(); }
+function rtLine() { if (!window.RETYPE || !REAL.length) return null; const st = RETYPE.stats(), A = S.rtAsk;
+  const card = h('div', { class: 'card rtLine' }, h('b', {}, '우리 양식으로 다시 만든 문제'), h('span', { class: 'note', id: 'rtMsg' }, S.rtMsg || (st.all ? st.ok.toLocaleString() + '문제 바꿈' + (st.chk ? ' · 확인할 문제 ' + st.chk : '') : 'Claude 프로젝트에서 받은 파일을 넣어 주세요')),
+    A ? h('div', { class: 'rtBtns' }, h('span', { class: 'note' }, '「' + A.J.book + '」이 어느 책인가요?'), ...A.L.map(b => h('button', { type: 'button', class: 'mini', onclick: () => rtLoad(A.J, b) }, shortBook(b))), h('button', { type: 'button', class: 'link', onclick: () => { S.rtAsk = null; render(); } }, '그만두기'))
+      : h('div', { class: 'rtBtns' }, h('button', { type: 'button', class: 'mini' + (st.all ? '' : ' on'), onclick: rtPickFile }, '파일 넣기'), st.all ? h('button', { type: 'button', class: 'mini on', onclick: () => { S.rt = { f: st.chk ? 'chk' : 'ok' }; S.tab = 'rt'; render(); window.scrollTo(0, 0); } }, '원본과 비교') : null));
+  return card; }
+function renderRt() { const R = S.rt || (S.rt = { f: 'ok' }), all = REAL.filter(it => it.rt), st = RETYPE.stats(), one = R.f === 'one', L = one ? all.filter(it => it.id === R.id) : all.filter(it => it.rt.st === R.f), n = R.n || 30;
+  const tabB = (f, t, c) => h('button', { type: 'button', class: 'mini' + (R.f === f ? ' on' : ''), onclick: () => { S.rt = { f }; render(); } }, t + ' ' + c.toLocaleString());
+  const box = h('div', { class: 'home-wrap ccen', style: 'max-width:1240px' }, h('div', { class: 'colHead' }, h('button', { type: 'button', class: 'ghost tvMenu', onclick: () => { S.tab = one ? 'find' : 'collect'; render(); window.scrollTo(0, 0); } }, one ? '← 문제 목록' : '← 내 자료')), h('h1', {}, '원본과 비교'),
+    one ? null : h('div', { class: 'rtBtns' }, tabB('chk', '확인할 문제', st.chk), tabB('ok', '바꾼 문제', st.ok), tabB('org', '원본을 쓰는 문제', st.org)));
+  if (S.toast) box.append(h('div', { class: 'warn' }, S.toast));
+  if (!L.length) box.append(h('div', { class: 'empty' }, h('b', {}, R.f === 'chk' ? '확인할 문제가 없어요' : '문제가 없어요')));
+  const act = async (it, f) => { try { await f(); } catch (e) { S.toast = e && e.message || String(e); setTimeout(() => { S.toast = null; render(); }, 4000); } render(); };
+  L.slice(0, n).forEach(it => { const r = it.rt, ed = R.ed === it.id, fit = (u, k, alt) => { const im = h('img', { class: 'rtImg', src: u, alt, decoding: 'async' }); im.addEventListener('load', () => { im.style.width = Math.round(im.naturalWidth / (k || 3) * 1.8) + 'px'; }); return im; };
+    const tx = ed ? h('textarea', { class: 'rtEd', rows: Math.min(14, r.text.split('\n').length + 5), 'aria-label': '문제 글' }) : null, ch = ed ? h('textarea', { class: 'rtEd', rows: Math.max(2, r.ch.length), 'aria-label': '보기 (한 줄에 하나)' }) : null; if (ed) { tx.value = r.text; ch.value = r.ch.join('\n'); }
+    box.append(h('div', { class: 'card rtCard' }, h('div', { class: 'rtTop' }, qSrc(it), r.why ? h('span', { class: 'btag bad' }, r.why) : r.st === 'org' ? h('span', { class: 'btag' }, '원본 사용 중') : null),
+      h('div', { class: 'rtTwo' }, h('div', {}, h('span', { class: 'note' }, '원본'), fit(it.img0, it.thk0, '원본 문제')), h('div', {}, h('span', { class: 'note' }, '다시 만든 문제'), r.u ? fit(r.u, 4, '다시 만든 문제') : h('span', { class: 'note' }, '그리지 못했어요'))),
+      ed ? h('div', { class: 'rtEdit' }, h('span', { class: 'note' }, '수식은 $ 사이에 써요. 보기는 한 줄에 하나씩.'), tx, ch) : null,
+      h('div', { class: 'rtBtns' }, ed ? [h('button', { type: 'button', class: 'mini on', onclick: () => act(it, async () => { await RETYPE.edit(it.id, tx.value, ch.value.split('\n').map(x => x.trim()).filter(Boolean)); R.ed = null; }) }, '저장'), h('button', { type: 'button', class: 'mini', onclick: () => { R.ed = null; render(); } }, '취소')]
+        : [r.st !== 'ok' && r.u ? h('button', { type: 'button', class: 'mini on', onclick: () => act(it, () => RETYPE.pick(it.id, 'ok')) }, '다시 만든 것 쓰기') : null, r.st !== 'org' ? h('button', { type: 'button', class: 'mini', onclick: () => act(it, () => RETYPE.pick(it.id, 'org')) }, '원본 쓰기') : null, h('button', { type: 'button', class: 'mini', onclick: () => { R.ed = it.id; render(); } }, '고치기')]))); });
+  if (L.length > n) box.append(h('button', { type: 'button', class: 'mini', onclick: () => { R.n = n + 30; render(); } }, '더 보기 (' + (L.length - n) + '문제)'));
+  app.append(box); }
 function renderBank() {
   addRealUnits();
   if (!P.setupDone && !P.setupSkip && !(S.lp && S.lp.setup === false)) { if (S.tab !== 'learn' || !S.lp || !S.lp.setup) { S.tab = 'learn'; S.lp = { setup: { subs: [], i: 0 }, cur: null, newOn: false }; } }
@@ -3052,7 +3088,7 @@ function renderBank() {
   /* v12-10.39 원태 '내 문제 은행이라고 고치고 맨위에 넣어줘' */ /* 원태 '탭을 맨 위 말고 왼쪽에, 이름은 심플하게': 왼쪽 세로 메뉴 (모으기·찾기·문제 만들기) */
   /* v12-10.107 원태 '문제 만들기를 누르면 아예 새 화면으로' (시안 B): 옆 메뉴 없이 전체 화면, 왼쪽 위 [← 나가기]로 원래 탭 */
   /* v12-10.118 원태 '왼쪽 없애줘. 문제 은행의 모든 탭에 들어갈때 새창으로 띄우고, 나가기 버튼만 보이게 해줘', '화면을 넓게 쓰자': 왼쪽 메뉴 없앰. 첫 화면(무엇을 할까요?)에서 고르면 각 탭이 화면 전체로, 위에 [← 나가기]만 */
-  document.body.classList.toggle('bkfull', tab === 'learn' || tab === 'exam' || tab === 'book' || tab === 'collect' || tab === 'review' || (tab === 'find' && !(S.sel && (S.sel.big === 'set' || S.sel.big === 'chk'))));   /* v12-10.136 [내 문제 은행]도 문제 만들기처럼 새 화면(왼쪽 메뉴 없음) + [← 나가기] */
+  document.body.classList.toggle('bkfull', tab === 'learn' || tab === 'exam' || tab === 'book' || tab === 'collect' || tab === 'review' || tab === 'rt' || (tab === 'find' && !(S.sel && (S.sel.big === 'set' || S.sel.big === 'chk'))));   /* v12-10.136 [내 문제 은행]도 문제 만들기처럼 새 화면(왼쪽 메뉴 없음) + [← 나가기] */
   document.body.classList.remove('navoff');   /* v12-10.135 원태 '왼쪽 메뉴 탭이 사라져서 화면을 좀더 넓게': 내 문제 은행은 왼쪽 메뉴를 숨기고 넓게, [☰ 메뉴]로 엶 */
   if (tab !== 'home') try { LS.setItem('qlear.lastWork', JSON.stringify({ tab, at: Date.now() })); } catch (e) {}
   if (tab === 'exam' || tab === 'book') { app.classList.add('exfull'); app.append(bookView(items)); return; }
@@ -3066,6 +3102,7 @@ function renderBank() {
   if (tab === 'home') { if (S.toast) app.append(h('div', { class: 'warn', style: 'max-width:1080px;margin:0 auto 12px;background:#EEF2FF;border-color:#C7D2FE;color:#1E3A8A' }, S.toast)); return renderHome(items); }
   if (tab === 'collect') return renderCollect();
   if (tab === 'sheets') return renderSheets();
+  if (tab === 'rt') return renderRt();
   /* v12-10.128 원태 '문제은행 메뉴 … [검토할 문제]': 지금 메뉴에 [검토할 문제]만 더함 = 문제집 정리의 '검토가 필요한 문제' 목록 + 고르면 그 아래에 조각·문제 목록 */
   if (tab === 'review') { if (S.toast) app.append(h('div', { class: 'warn', style: 'max-width:1200px;margin:0 auto 12px' }, S.toast)); const ic = issueCard(); app.append(h('div', { class: 'home-wrap ccen', style: 'max-width:1200px' }, h('div', { class: 'colHead' }, h('button', { type: 'button', class: 'ghost tvMenu', onclick: () => { S.tab = 'collect'; render(); window.scrollTo(0, 0); } }, '← 내 자료')), h('h1', {}, '검토할 문제'), chkCard(), ic || null)); return; }
   if (tab === 'find' && !(S.sel && (S.sel.big === 'set' || S.sel.big === 'chk'))) return renderTree(items);
@@ -3099,6 +3136,7 @@ function renderBank() {
               h('button', { type: 'button', class: 'addbtn' + (inCart ? ' on' : ''), onclick: () => { inCart ? S.cart.delete(it.id) : S.cart.add(it.id); render(); } }, inCart ? '✓ 담음' : '+ 담기'),
               menu ? h('div', { class: 'menu' }, h('button', { type: 'button', onclick: () => { S.similar = S.similar === it.id ? null : it.id; S.menu = null; render(); } }, '쌍둥이 찾기'),
                 h('button', { type: 'button', onclick: () => { S.fix = it.id; S.menu = null; S.pq = ''; render(); } }, '유형 바꾸기'),
+                it.rt ? h('button', { type: 'button', onclick: () => { S.menu = null; S.rt = { f: 'one', id: it.id }; S.tab = 'rt'; render(); window.scrollTo(0, 0); } }, '원본과 비교') : null,
                 ...notQBtns(it)) : null)),
           h('div', { class: 'qbody' }, QV('ptext sm', it),
           S.similar === it.id ? similarBox(it, items) : null,
