@@ -2461,7 +2461,7 @@ function renderCollect() {
 }
 /* ── 메인: 탭 2개 (문제 찾기 · 문제 만들기) + 고급 메뉴 ── */
 /* ── 최신 업데이트: 캐시를 건너뛰고 새 버전을 받아 다시 엶 (START_VER는 고칠 때마다 올림) ── */
-const START_VER = '12-10.211';
+const START_VER = '12-10.212';
 async function updNow(stu) { S.toast = '최신 버전을 확인하는 중…'; render(); let v = '';
   try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(); v = (t.match(/START_VER = '([^']+)'/) || [])[1] || '';
     await Promise.all([location.pathname, 'bank.html', 'lib/qlear-engine.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => 0))); } catch (e) {}
@@ -3044,7 +3044,7 @@ function renderLearn() { const lp = S.lp || (S.lp = { sj: (S.tv && S.tv.sj) || P
   if (lp.newOn) setTimeout(() => { const i = wrap.querySelector('.lpNew input'); if (i) { i.focus(); i.select(); } }, 0); }
 /* ── 다시 만들기 (v12-10.211) 원태 '문제 자르고, 내 문제 은행 양식으로 다시 만들어야 할 것 같은데' → 카드 '모든 문제를 AI로' → '구독되어 있는 클로드로 활용 하는게 나으려나':
    AI 키 없이, Claude 프로젝트에서 다시 만든 파일을 내 자료에서 넣음 (lib/retype/retype.js). 넣은 문제는 찾기·문제 만들기·교재·PDF·보내기에 모두 새 그림으로 나오고, 원본은 남아 언제든 되돌림 ── */
-if (window.RETYPE) RETYPE.on = () => { if (S.view === 'bank') render(); };
+if (window.RETYPE) RETYPE.on = () => { if (S.view === 'bank' && !(S.rt && S.rt.ed)) render(); };
 async function rtLoad(J, bn) { S.rtAsk = null; S.rtMsg = '넣는 중'; render(); let t0 = 0;
   try { const R = await RETYPE.load(J, bn, shortBook, (i, n) => { if (Date.now() - t0 > 400) { t0 = Date.now(); const e = document.getElementById('rtMsg'); if (e) e.textContent = '넣는 중 ' + Math.round(i / n * 100) + '%'; } });
     if (R.ask) { S.rtMsg = null; S.rtAsk = { J, L: R.ask }; return render(); }
